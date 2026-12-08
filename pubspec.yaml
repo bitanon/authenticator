@@ -1,0 +1,32 @@
+name: authenticator
+description: A local TOTP authenticator with encrypted, portable vault backups.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.13.0
+  cipherlib: ^0.7.2
+  file_picker: ^13.5.0
+  file_picker_web: ^4.2.3
+  flutter_secure_storage: ^11.2.0
+  hashlib: ^2.4.4
+  local_auth: ^3.0.2
+  mobile_scanner: ^7.5.0
+  path_provider: ^2.1.6
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  qr: ^4.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

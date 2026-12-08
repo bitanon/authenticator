@@ -1,0 +1,42 @@
+package dev.bitanon.authenticator
+
+import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.os.Build
+import android.os.PersistableBundle
+
+// FlutterFragmentActivity (instead of FlutterActivity) is required by
+// local_auth so the biometric prompt can attach to a FragmentActivity.
+class MainActivity : FlutterFragmentActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.bitanon.authenticator/clipboard")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "copySensitive") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val value = call.arguments as? String
+                if (value == null) {
+                    result.error("invalid_argument", "Expected text", null)
+                    return@setMethodCallHandler
+                }
+                val clip = ClipData.newPlainText("", value)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    clip.description.extras = PersistableBundle().apply {
+                        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                    }
+                }
+                try {
+                    getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                    result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                } catch (_: RuntimeException) {
+                    result.error("copy_failed", "Clipboard unavailable", null)
+                }
+            }
+    }
+}
