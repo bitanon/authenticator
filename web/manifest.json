@@ -1,12 +1,11 @@
 {
     "name": "Bitanon Authenticator",
-    "short_name": "Bitanon",
+    "short_name": "Authenticator",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#0A0B0E",
+    "theme_color": "#0A0B0E",
     "description": "Local authenticator codes and encrypted vault backups.",
-    "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
         {

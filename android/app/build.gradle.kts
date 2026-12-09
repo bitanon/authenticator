@@ -9,6 +9,16 @@ plugins {
 val releaseKeys = Properties()
 val keyFile = rootProject.file("key.properties")
 if (keyFile.isFile) keyFile.inputStream().use { releaseKeys.load(it) }
+val ciKeystore = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
+
+fun releaseProperty(name: String, environment: String): String {
+    val value = if (ciKeystore == null) {
+        releaseKeys.getProperty(name)
+    } else {
+        providers.environmentVariable(environment).orNull
+    }
+    return value ?: error("Missing Android release signing property: $name")
+}
 
 android {
     namespace = "dev.bitanon.authenticator"
@@ -21,10 +31,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "dev.bitanon.authenticator"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = "dev.bitanon.authenticator.v2"
         // Biometrics (local_auth), mobile_scanner and flutter_secure_storage
         // require API 23+.
         minSdk = maxOf(flutter.minSdkVersion, 23)
@@ -33,19 +40,21 @@ android {
         versionName = flutter.versionName
     }
 
-    signingConfigs {
-        create("release") {
-            if (keyFile.isFile) {
-                storeFile = file(releaseKeys.getProperty("storeFile"))
-                storePassword = releaseKeys.getProperty("storePassword")
-                keyAlias = releaseKeys.getProperty("keyAlias")
-                keyPassword = releaseKeys.getProperty("keyPassword")
+    if (ciKeystore != null || keyFile.isFile) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(releaseProperty("storeFile", "ANDROID_KEYSTORE_PATH"))
+                storePassword = releaseProperty("storePassword", "ANDROID_STORE_PASSWORD")
+                keyAlias = releaseProperty("keyAlias", "ANDROID_KEY_ALIAS")
+                keyPassword = releaseProperty("keyPassword", "ANDROID_KEY_PASSWORD")
             }
         }
     }
 
     buildTypes {
-        release { signingConfig = signingConfigs.getByName("release") }
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 }
 

@@ -1,0 +1,363 @@
+﻿name: Build packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v2*'
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-test:
+    name: Analyze and test
+    uses: ./.github/workflows/test.yml
+
+  android:
+    name: Android APK and App Bundle
+    needs: analyze-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Java 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter and dependencies
+        uses: ./.github/actions/setup-flutter
+
+      - name: Configure Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            ANDROID_KEYSTORE_PATH=$(mktemp "$RUNNER_TEMP/authenticator-keystore.XXXXXXXX")
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+            printf 'ANDROID_KEYSTORE_PATH=%s\n' "$ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build split APKs
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release --split-per-abi --no-pub
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload Android APK (ARMv7)
+        with:
+          name: android-apk-armeabi-v7a
+          path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload Android APK (ARM64)
+        with:
+          name: android-apk-arm64-v8a
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload Android APK (x86_64)
+        with:
+          name: android-apk-x86_64
+          path: build/app/outputs/flutter-apk/app-x86_64-release.apk
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+      - name: Build App Bundle
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build appbundle --release --no-pub
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload Android App Bundle
+        with:
+          name: android-app-bundle
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+      - name: Remove temporary signing keystore
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "${ANDROID_KEYSTORE_PATH:-}" ]; then
+            rm -f "$ANDROID_KEYSTORE_PATH"
+          fi
+
+  ios:
+    name: iOS
+    needs: analyze-test
+    runs-on: macos-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Flutter and dependencies
+        uses: ./.github/actions/setup-flutter
+
+      - name: Build unsigned iOS app
+        run: flutter build ios --release --no-codesign --no-pub
+
+      - name: Package unsigned iOS app
+        run: ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app Authenticator-iOS.zip
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload iOS archive
+        with:
+          name: ios
+          path: Authenticator-iOS.zip
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+  macos:
+    name: macOS (universal)
+    needs: analyze-test
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Flutter and dependencies
+        uses: ./.github/actions/setup-flutter
+
+      - name: Build universal macOS app
+        run: flutter build macos --release --no-pub
+
+      - name: Verify universal app
+        run: |
+          APP_PATH=$(find build/macos/Build/Products/Release -maxdepth 1 -type d -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "macOS app bundle not found" >&2
+            exit 1
+          fi
+          APP_EXECUTABLE="$APP_PATH/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Contents/Info.plist")"
+          lipo "$APP_EXECUTABLE" -verify_arch x86_64 arm64
+          printf 'APP_PATH=%s\n' "$APP_PATH" >> "$GITHUB_ENV"
+
+      - name: Package macOS ZIP
+        run: ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" Authenticator-macOS.zip
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload macOS ZIP
+        with:
+          name: macos-zip
+          path: Authenticator-macOS.zip
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+      - name: Prepare macOS disk image
+        run: |
+          DMG_ROOT="$RUNNER_TEMP/authenticator-dmg"
+          mkdir -p "$DMG_ROOT"
+          ditto "$APP_PATH" "$DMG_ROOT/Authenticator.app"
+          ln -s /Applications "$DMG_ROOT/Applications"
+          printf 'DMG_ROOT=%s\n' "$DMG_ROOT" >> "$GITHUB_ENV"
+
+      - name: Create macOS disk image
+        run: hdiutil create -volname "Authenticator" -srcfolder "$DMG_ROOT" -ov -format UDZO Authenticator-macOS.dmg
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload macOS DMG
+        with:
+          name: macos-dmg
+          path: Authenticator-macOS.dmg
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+  windows:
+    name: Windows x64
+    needs: analyze-test
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Flutter and dependencies
+        uses: ./.github/actions/setup-flutter
+
+      - name: Build Windows app
+        run: flutter build windows --release --no-pub
+
+      - name: Package Windows portable ZIP
+        shell: pwsh
+        run: Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "Authenticator-Windows-x64.zip"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload Windows portable ZIP
+        with:
+          name: windows-x64-portable
+          path: Authenticator-Windows-x64.zip
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Read app version
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content pubspec.yaml -Raw), '(?m)^version:\s*(\S+)').Groups[1].Value
+          if (-not $version) { throw "Could not read the app version from pubspec.yaml" }
+          Add-Content $env:GITHUB_ENV "APP_VERSION=$version"
+
+      - name: Compile Windows installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build\windows\installer | Out-Null
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $compiler "/DAppVersion=$env:APP_VERSION" "/DAppArchitecture=x64" windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload Windows installer
+        with:
+          name: windows-x64-installer
+          path: build/windows/installer/Authenticator-Windows-Setup-x64-*.exe
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+  linux:
+    name: Linux amd64
+    needs: analyze-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libjsoncpp-dev
+
+      - name: Set up Flutter and dependencies
+        uses: ./.github/actions/setup-flutter
+
+      - name: Build Linux app
+        run: flutter build linux --release --no-pub
+
+      - name: Locate Linux bundle and read version
+        run: |
+          bundle_dir=$(find build/linux -type d -path '*/release/bundle' -print -quit)
+          if [ -z "$bundle_dir" ]; then
+            echo "Flutter Linux bundle not found" >&2
+            exit 1
+          fi
+          version=$(awk '/^version:/ { sub(/\r$/, ""); print $2; exit }' pubspec.yaml)
+          if [ -z "$version" ]; then
+            echo "Could not read the app version from pubspec.yaml" >&2
+            exit 1
+          fi
+          printf 'LINUX_BUNDLE_DIR=%s\nLINUX_APP_VERSION=%s\n' "$bundle_dir" "$version" >> "$GITHUB_ENV"
+
+      - name: Package Linux portable archive
+        run: tar -C "$LINUX_BUNDLE_DIR" -czf Authenticator-Linux-amd64.tar.gz .
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload Linux portable archive
+        with:
+          name: linux-amd64-portable
+          path: Authenticator-Linux-amd64.tar.gz
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+      - name: Build Debian package
+        run: |
+          bash packaging/linux/build-deb.sh \
+            "$LINUX_BUNDLE_DIR" \
+            "$LINUX_APP_VERSION" \
+            amd64 \
+            "Authenticator-Linux-${LINUX_APP_VERSION}-amd64.deb"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload Linux Debian package
+        with:
+          name: linux-amd64-deb
+          path: Authenticator-Linux-*.deb
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+  web:
+    name: Web
+    needs: analyze-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Flutter and dependencies
+        uses: ./.github/actions/setup-flutter
+
+      - name: Build web app
+        run: |
+          node tool/prepare_web.mjs
+          dart compile js -O2 tool/vault_kdf_worker.dart -o web/vault-kdf.js
+          flutter build web --release --no-pub --no-web-resources-cdn
+
+      - name: Package web distribution
+        run: (cd build/web && zip -qr ../../Authenticator-Web.zip .)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload web archive
+        with:
+          name: Authenticator-Web
+          path: Authenticator-Web.zip
+          if-no-files-found: error
+          archive: false
+          retention-days: 7
+
+  release:
+    name: Stage GitHub release draft
+    if: startsWith(github.ref, 'refs/tags/v2')
+    needs:
+      - android
+      - ios
+      - macos
+      - windows
+      - linux
+      - web
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          path: release
+
+      - name: Stage candidate packages for signing and device checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Authenticator $GITHUB_REF_NAME" \
+            --draft --generate-notes \
+            release/android-*/* \
+            release/ios/* \
+            release/macos-*/* \
+            release/windows-x64-*/* \
+            release/linux-amd64-*/* \
+            release/Authenticator-Web/*.zip

@@ -5,8 +5,11 @@
     <!-- Biometric unlock (local_auth) -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application
-        android:label="authenticator"
+        android:label="Bitanon Authenticator"
         android:name="${applicationName}"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

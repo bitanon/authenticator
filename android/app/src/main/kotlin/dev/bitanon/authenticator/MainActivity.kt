@@ -8,10 +8,17 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.os.Build
 import android.os.PersistableBundle
+import android.os.Bundle
+import android.view.WindowManager
 
 // FlutterFragmentActivity (instead of FlutterActivity) is required by
 // local_auth so the biometric prompt can attach to a FragmentActivity.
 class MainActivity : FlutterFragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.bitanon.authenticator/clipboard")

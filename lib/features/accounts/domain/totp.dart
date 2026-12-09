@@ -5,7 +5,6 @@ import 'package:hashlib/hashlib.dart'
     show BlockHashBase, HOTP, sha1, sha256, sha512;
 
 import 'account.dart';
-import 'totp_cache.dart';
 
 /// Real RFC 6238 TOTP generation backed by **hashlib** (HMAC-SHA + dynamic
 /// truncation over a base32-decoded secret).
@@ -46,16 +45,17 @@ class Totp {
     return 1 - (ms % period) / period;
   }
 
-  static BlockHashBase _algo(String a) {
-    switch (a.toUpperCase().replaceAll('-', '')) {
-      case 'SHA256':
-        return sha256;
-      case 'SHA512':
-        return sha512;
-      default:
-        return sha1;
-    }
-  }
+  /// Supported HMAC algorithms, in their stored spelling.
+  static const algorithms = ['SHA-1', 'SHA-256', 'SHA-512'];
+
+  /// Supported code lengths.
+  static const digitOptions = [6, 8];
+
+  static BlockHashBase _algo(String algorithm) => switch (algorithm) {
+    'SHA-256' => sha256,
+    'SHA-512' => sha512,
+    _ => sha1,
+  };
 
   /// Decode a base32 secret to bytes, tolerating spaces, lowercase and missing
   /// padding. Returns null if it isn't valid base32.
@@ -148,5 +148,26 @@ class Totp {
       return '${code.substring(0, 4)} ${code.substring(4)}';
     }
     return code;
+  }
+}
+
+/// Keeps the two most recently generated codes for one account or draft.
+class TotpCache {
+  final _codes = <(String, int, int, String, int), String>{};
+
+  String read({
+    required String secret,
+    required int period,
+    required int digits,
+    required String algorithm,
+    required int counter,
+    required String Function() generate,
+  }) {
+    final key = (secret, period, digits, algorithm, counter);
+    final cached = _codes[key];
+    if (cached != null) return cached;
+    final code = generate();
+    if (_codes.length == 2) _codes.remove(_codes.keys.first);
+    return _codes[key] = code;
   }
 }

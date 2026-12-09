@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/theme.dart';
 import 'account.dart';
 import 'totp.dart';
 
@@ -28,48 +29,94 @@ class OtpAuth {
     Color(0xFF6366F1),
   ];
 
-  static Color colorForIssuer(String issuer) {
-    if (issuer.isEmpty) return _palette[0];
-    var h = 0;
-    for (final u in issuer.toLowerCase().codeUnits) {
-      h = (h * 31 + u) & 0x7FFFFFFF;
-    }
-    return _palette[h % _palette.length];
-  }
+  static Color colorForIssuer(String issuer) =>
+      stableColor(issuer.toLowerCase(), _palette);
 
-  static Uri setupUri(Account account) => Uri(
+  static Uri setupUri(Account account) => _setupUri(
+    issuer: account.issuer,
+    label: account.label,
+    secret: account.secret,
+    algorithm: account.algorithm,
+    digits: account.digits,
+    period: account.period,
+  );
+
+  static Uri _setupUri({
+    required String issuer,
+    required String label,
+    required String secret,
+    required String algorithm,
+    required int digits,
+    required int period,
+  }) => Uri(
     scheme: 'otpauth',
     host: 'totp',
-    pathSegments: ['${account.issuer}:${account.label}'],
+    pathSegments: ['$issuer:$label'],
     queryParameters: {
-      'secret': account.secret,
-      'issuer': account.issuer,
-      'algorithm': account.algorithm.replaceAll('-', ''),
-      'digits': '${account.digits}',
-      'period': '${account.period}',
+      'secret': secret,
+      'issuer': issuer,
+      'algorithm': algorithm.replaceAll('-', ''),
+      'digits': '$digits',
+      'period': '$period',
     },
   );
 
-  static String normalizeAlgorithm(String? raw) {
-    switch ((raw ?? '').toUpperCase().replaceAll('-', '')) {
-      case 'SHA256':
-        return 'SHA-256';
-      case 'SHA512':
-        return 'SHA-512';
-      default:
-        return 'SHA-1';
-    }
+  static Account createAccount({
+    required String issuer,
+    required String label,
+    required String secret,
+    required String algorithm,
+    required int digits,
+    required int period,
+    String? qrContent,
+  }) {
+    final normalizedSecret = secret.replaceAll(RegExp(r'\s'), '').toUpperCase();
+    final accountId = accountIdFromQr(
+      qrContent ??
+          _setupUri(
+            issuer: issuer,
+            label: label,
+            secret: normalizedSecret,
+            algorithm: algorithm,
+            digits: digits,
+            period: period,
+          ).toString(),
+    );
+    return Account(
+      id: accountId,
+      issuer: issuer,
+      label: label,
+      secret: normalizedSecret,
+      logo: issuer.toLowerCase(),
+      color: colorForIssuer(issuer),
+      period: period,
+      digits: digits,
+      algorithm: algorithm,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
   }
+
+  /// The stored spelling of an otpauth `algorithm` value, or null when it
+  /// is not supported.
+  static String? normalizeAlgorithm(String raw) =>
+      switch (raw.toUpperCase().replaceAll('-', '')) {
+        'SHA1' => 'SHA-1',
+        'SHA256' => 'SHA-256',
+        'SHA512' => 'SHA-512',
+        _ => null,
+      };
 
   /// Returns an [Account] from an otpauth URI, or null if it isn't a valid
   /// TOTP setup URI with a usable secret.
-  static Account? parse(String raw, {String? id}) {
-    Uri uri;
+  static Account? parse(String raw) {
     try {
-      uri = Uri.parse(raw.trim());
-    } catch (_) {
+      return _parse(Uri.parse(raw.trim()), raw);
+    } on FormatException {
       return null;
     }
+  }
+
+  static Account? _parse(Uri uri, String qrContent) {
     if (uri.scheme.toLowerCase() != 'otpauth') return null;
     if (uri.host.toLowerCase() != 'totp') return null; // HOTP not supported
 
@@ -77,9 +124,7 @@ class OtpAuth {
     if (!Totp.isValidSecret(secret)) return null;
 
     // Path is "/Issuer:Account" or "/Account".
-    var path = uri.path;
-    if (path.startsWith('/')) path = path.substring(1);
-    path = Uri.decodeComponent(path);
+    final path = uri.pathSegments.join('/');
     String issuer = uri.queryParameters['issuer'] ?? '';
     String label = path;
     if (path.contains(':')) {
@@ -89,20 +134,45 @@ class OtpAuth {
     }
     if (issuer.isEmpty) issuer = label.isEmpty ? 'Account' : label;
 
-    final digits = int.tryParse(uri.queryParameters['digits'] ?? '') ?? 6;
-    final period = int.tryParse(uri.queryParameters['period'] ?? '') ?? 30;
+    final parameters = uri.queryParameters;
+    final digits = int.tryParse(parameters['digits'] ?? '6');
+    final period = int.tryParse(parameters['period'] ?? '30');
+    final algorithm = normalizeAlgorithm(parameters['algorithm'] ?? 'SHA1');
 
-    if (period <= 0) return null;
-    return Account(
-      id: id ?? 'otp${DateTime.now().microsecondsSinceEpoch}',
+    if (period == null ||
+        period <= 0 ||
+        digits == null ||
+        !Totp.digitOptions.contains(digits) ||
+        algorithm == null) {
+      return null;
+    }
+    return createAccount(
+      qrContent: qrContent,
       issuer: issuer,
       label: label.isEmpty ? issuer : label,
-      secret: secret.replaceAll(RegExp(r'\s'), '').toUpperCase(),
-      logo: issuer.toLowerCase(),
-      color: colorForIssuer(issuer),
+      secret: secret,
       period: period,
-      digits: digits == 8 ? 8 : 6,
-      algorithm: normalizeAlgorithm(uri.queryParameters['algorithm']),
+      digits: digits,
+      algorithm: algorithm,
     );
   }
+}
+
+Account manualAccount({
+  required String issuerInput,
+  required String labelInput,
+  required String secretInput,
+  required int period,
+  required int digits,
+  required String algorithm,
+}) {
+  final issuer = issuerInput.trim();
+  return OtpAuth.createAccount(
+    issuer: issuer,
+    label: labelInput.trim().isEmpty ? issuer : labelInput.trim(),
+    secret: secretInput,
+    period: period,
+    digits: digits,
+    algorithm: algorithm,
+  );
 }

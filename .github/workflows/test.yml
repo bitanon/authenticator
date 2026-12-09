@@ -1,0 +1,26 @@
+﻿name: Test
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: ./.github/actions/setup-flutter
+      - name: Check locked packages for published advisories
+        run: |
+          flutter pub outdated --json --show-all > "$RUNNER_TEMP/pub-outdated.json"
+          jq -e '[.packages[] | select(.isCurrentAffectedByAdvisory or .isCurrentRetracted)] | length == 0' "$RUNNER_TEMP/pub-outdated.json"
+      - run: flutter analyze --no-pub

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -17,13 +17,15 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Local authenticator codes and encrypted vault backups.">
+  <meta name="theme-color" content="#0A0B0E">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Bitanon Authenticator">
+  <meta name="apple-mobile-web-app-title" content="Authenticator">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -31,6 +33,9 @@
 
   <title>Bitanon Authenticator</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    body { margin: 0; background: #0a0b0e; color: #f4f4f2; }
+  </style>
 </head>
 <body>
   <!--
@@ -42,5 +47,6 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <noscript>Bitanon Authenticator needs JavaScript to open your vaults.</noscript>
 </body>
 </html>
