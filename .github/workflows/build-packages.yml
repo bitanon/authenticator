@@ -16,7 +16,6 @@ jobs:
 
   android:
     name: Android APK and App Bundle
-    needs: analyze-test
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -27,9 +26,24 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Set up Flutter and dependencies
         uses: ./.github/actions/setup-flutter
+
+      # The project asks Gradle for an 8 GB heap, more than a hosted runner
+      # has, so the build would swap. Settings in the Gradle user home win.
+      # Task outputs are cached between runs along with the dependencies.
+      - name: Fit Gradle to the runner
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'PROPERTIES'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError
+          org.gradle.caching=true
+          org.gradle.parallel=true
+          kotlin.compiler.execution.strategy=in-process
+          PROPERTIES
 
       - name: Configure Android release signing
         env:
@@ -102,7 +116,6 @@ jobs:
 
   ios:
     name: iOS
-    needs: analyze-test
     runs-on: macos-latest
     steps:
       - name: Check out source
@@ -128,7 +141,6 @@ jobs:
 
   macos:
     name: macOS (universal)
-    needs: analyze-test
     runs-on: macos-15
     steps:
       - name: Check out source
@@ -185,7 +197,6 @@ jobs:
 
   windows:
     name: Windows x64
-    needs: analyze-test
     runs-on: windows-latest
     steps:
       - name: Check out source
@@ -239,7 +250,6 @@ jobs:
 
   linux:
     name: Linux amd64
-    needs: analyze-test
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -301,7 +311,6 @@ jobs:
 
   web:
     name: Web
-    needs: analyze-test
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -332,6 +341,7 @@ jobs:
     name: Stage GitHub release draft
     if: startsWith(github.ref, 'refs/tags/v')
     needs:
+      - analyze-test
       - android
       - ios
       - macos
