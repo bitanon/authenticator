@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../features/accounts/domain/account.dart';
+import '../features/vault/domain/vault_data.dart';
+import '../shared/errors.dart';
 import 'app_controller.dart';
 import 'shell/shell_state.dart';
 
@@ -23,3 +26,26 @@ class AppScope extends InheritedNotifier<Listenable> {
   static AppController appOf(BuildContext context) => _of(context).app;
   static ShellState shellOf(BuildContext context) => _of(context).shell;
 }
+
+/// The vault on screen: the one chosen in the shell, while it is in use and
+/// the app is unlocked. Pages opened over it belong to it, since choosing
+/// another vault closes them.
+Vault? selectedVault(BuildContext context) {
+  final id = AppScope.shellOf(context).vaultId;
+  return AppScope.appOf(context).vaults.where((v) => v.id == id).firstOrNull;
+}
+
+/// The ID of the vault on screen, for an action on it. Call it inside the
+/// action, as in `runAction`: it throws [AppError.staleRevision] when no
+/// vault is chosen, as when it went away meanwhile.
+String shownVaultId(BuildContext context) =>
+    AppScope.shellOf(context).vaultId ?? (throw AppError.staleRevision);
+
+/// Account [id] while it is still in the vault on screen.
+Account? accountOnScreen(BuildContext context, String? id) => selectedVault(
+  context,
+)?.contents.accounts.where((account) => account.id == id).firstOrNull;
+
+/// The chosen account, while it is still in the vault on screen.
+Account? selectedAccount(BuildContext context) =>
+    accountOnScreen(context, AppScope.shellOf(context).accountId);

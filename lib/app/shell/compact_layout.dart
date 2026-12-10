@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/accounts/presentation/detail/detail_screen.dart';
-import '../../features/unlock/presentation/create_vault.dart';
-import '../../features/unlock/presentation/unlock_screen.dart';
 import '../../features/vault/presentation/accounts/vault_screen.dart';
 import '../../features/vault/presentation/vault_list/vaults_screen.dart';
 import '../../shared/theme/tokens.dart';
@@ -19,31 +17,22 @@ class CompactLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
     final vault = selectedVault(context);
     final account = selectedAccount(context);
-    final glow = vault == null ? null : vaultColor(vault.id, vault.color);
+    final glow = vault == null
+        ? null
+        : vaultColor(vault.id, vault.record.color);
     return ShellNavigator(
       navigatorKey: navigatorKey,
       pages: [
-        shellPage(
-          ShellState.rootPage,
-          app.hasVaults
-              ? const VaultsScreen()
-              : const CreateVaultScreen(firstRun: true),
-          engraved: !app.hasVaults,
-        ),
+        shellPage(ShellState.rootPage, const VaultsScreen()),
         if (vault != null)
           shellPage(
             ShellState.vaultPage,
             glow: glow,
-            vault.id == app.openId
-                ? const VaultScreen()
-                : UnlockScreen(key: ValueKey(vault.id), vault: vault),
-            floatingActionButton: vault.id == app.openId
-                ? addAccountButton(context)
-                : null,
+            VaultScreen(key: ValueKey(vault.id)),
+            floatingActionButton: addAccountButton(context),
           ),
         if (account != null)
           shellPage(

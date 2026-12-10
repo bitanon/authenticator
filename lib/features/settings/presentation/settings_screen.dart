@@ -20,21 +20,16 @@ const settingsPage = ShellPage('settings', _build);
 
 Widget _build(BuildContext context) => const SettingsScreen();
 
-/// One settings page: the vault on screen first, when it is open, then the
-/// settings for every vault. Opened from the vault list, it shows only the
-/// ones for every vault. With no vault in use, as on first run, it leaves
-/// out Security, which has nothing to lock.
+/// One settings page: the vault on screen first, when there is one, then
+/// the settings for the whole app. While the app is locked, as on first
+/// run, it shows only Appearance, Keyboard and About.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.appOf(context);
-    final shown = AppScope.shellOf(context).vaultId;
-    final vault = switch (app.session.record) {
-      final open? when open.id == shown => open,
-      _ => null,
-    };
+    final vault = selectedVault(context);
     return BackPage(
       title: 'Settings',
       child: ListView(
@@ -49,14 +44,14 @@ class SettingsScreen extends StatelessWidget {
                   const SectionLabel('This vault'),
                   VaultSection(vault: vault),
                 ],
-                if (app.hasVaults) ...[
+                if (app.isUnlocked) ...[
                   const SectionLabel('Security'),
                   const SecuritySection(),
+                  const SectionLabel('Backup'),
+                  const BackupSection(),
                 ],
                 const SectionLabel('Appearance'),
                 const AppearanceSection(),
-                const SectionLabel('Backup'),
-                const BackupSection(),
                 if (hasKeyboardShortcuts) ...[
                   const SectionLabel('Keyboard'),
                   const KeyboardSection(),

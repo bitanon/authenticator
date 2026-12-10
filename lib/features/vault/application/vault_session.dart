@@ -1,81 +1,59 @@
 import 'dart:typed_data';
 
-import '../../accounts/domain/account.dart';
 import '../data/vault_codec.dart';
 import '../data/vault_crypto.dart';
+import '../domain/vault_data.dart';
 
-/// An unlocked vault: its key and decrypted contents.
+/// The unlocked app: the key made from the passphrase, its salt and every
+/// vault, decrypted.
 final class VaultSession {
-  VaultSession(this.id, this.key, this.salt, VaultPayload payload)
-    : _payload = _frozen(payload);
+  VaultSession(this.key, this.salt, VaultData data) : _data = data.frozen();
 
-  final String id;
   final Uint8List key;
   final Uint8List salt;
-  VaultPayload _payload;
+  VaultData _data;
 
-  /// Derives a key for [credential] under a fresh salt.
+  /// Derives a key for [passphrase] under a fresh salt.
   static Future<VaultSession> create(
-    String id,
-    String credential, {
-    VaultPayload payload = VaultCodec.empty,
+    String passphrase, {
+    required VaultData data,
   }) async {
     final salt = VaultCrypto.newSalt();
     return VaultSession(
-      id,
-      await VaultCrypto.deriveKey(credential, salt),
+      await VaultCrypto.deriveKey(passphrase, salt),
       salt,
-      payload,
+      data,
     );
   }
 
-  /// Reads an opened envelope. Wipes its key when the contents can't be read.
-  factory VaultSession.open(DecryptedVault data) {
+  /// Reads the opened envelope of the app's vaults. Wipes its key when the
+  /// contents can't be read.
+  factory VaultSession.open(OpenedEnvelope opened) {
     try {
       return VaultSession(
-        data.id,
-        data.key,
-        data.salt,
-        VaultCodec.decode(data.json),
+        opened.key,
+        opened.salt,
+        VaultCodec.decode(opened.json),
       );
     } catch (_) {
-      wipeKey(data.key);
+      wipeKey(opened.key);
       rethrow;
     }
   }
 
-  VaultPayload get payload => _payload;
-  set payload(VaultPayload next) => _payload = _frozen(next);
+  VaultData get data => _data;
+  set data(VaultData next) => _data = next.frozen();
 
-  List<Account> get accounts => _payload.accounts;
-
-  /// Credential fingerprints of accounts deleted from this vault.
-  Set<String> get deleted => _payload.deleted;
-
-  /// Deleted accounts that can still be restored.
-  List<TrashedAccount> get trash => _payload.trash;
-
-  /// Seals [next], or the current contents, for storage.
-  String seal([VaultPayload? next]) =>
-      VaultCrypto.seal(VaultCodec.encode(next ?? _payload), key, salt, id);
-
-  /// The same key and contents bound to another vault ID, with its own copy
-  /// of the key.
-  VaultSession copyFor(String newId, {VaultPayload? payload}) => VaultSession(
-    newId,
-    Uint8List.fromList(key),
+  /// Seals [next], or the current vaults, for storage.
+  String seal([VaultData? next]) => VaultCrypto.seal(
+    VaultCodec.encode(next ?? _data),
+    key,
     salt,
-    payload ?? _payload,
+    VaultCrypto.dataId,
   );
 
-  /// Overwrites the key so a locked vault leaves no usable copy behind.
+  /// Overwrites the key so a lock leaves no usable copy behind.
   void wipe() => wipeKey(key);
-
-  static VaultPayload _frozen(VaultPayload payload) => (
-    accounts: List.unmodifiable(payload.accounts),
-    deleted: Set.unmodifiable(payload.deleted),
-    trash: List.unmodifiable(payload.trash),
-  );
 }
 
 /// Overwrites [key] once it is no longer needed.

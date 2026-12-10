@@ -8,7 +8,7 @@ import '../shared/widgets/pages.dart';
 import 'app_scope.dart';
 import 'shell/shell.dart';
 
-/// Loads the vault catalog, then shows the shell. When the stored vaults
+/// Loads the stored revision, then shows the shell. When the stored vaults
 /// can't be read, offers to set them aside and start over.
 class Bootstrap extends StatefulWidget {
   const Bootstrap({super.key});

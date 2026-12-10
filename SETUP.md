@@ -71,13 +71,13 @@ The packaging workflow stages candidate artifacts as a draft. Before publication
 
 Install the packaged build on each shipping target and check:
 
-- First run: create a vault, and restore from a backup made on another platform.
-- Vault switching, locking, auto-lock and the lock button's countdown.
+- First run: set the passphrase, and on another install restore from a backup made on another platform, which then opens with the backup's passphrase.
+- Vault switching without a prompt, locking, auto-lock and the lock button's countdown.
 - Manual setup, and copying a live code.
 - Network time: with the device clock set 3 minutes off and automatic time turned off, a code still matches another authenticator after the app starts or returns. Turning automatic time back on while the app is open keeps the codes right.
 - Camera permission and scanning, and reading a QR code from an image (Android, iOS and macOS).
-- Biometric enrollment and unlock (Android, iOS and macOS). Creating a vault with biometric unlock on and cancelling the check leaves the form open, with no vault created. Android 6 to 8 shows no biometric unlock switch, since the secure storage there releases the key without a check. With biometric unlock on, Use biometrics works in Change passphrase, Move or copy, the access re-check and a restore, and cancelling it changes nothing. Turning biometric unlock off asks for the passphrase. On Android, after adding a fingerprint in the system settings, Use biometrics says biometric unlock was turned off, and turning it on again works.
-- Password managers and autofill don't offer to fill or save any passphrase or password, and Done or Enter in the Create vault form only closes the keyboard.
+- Biometric enrollment and unlock (Android, iOS and macOS). Setting the passphrase with biometric unlock on and cancelling the check leaves the form open, with nothing set. Android 6 to 8 shows no biometric unlock switch, since the secure storage there releases the key without a check. With biometric unlock on, Use biometrics works on the unlock screen and in the access re-check, and cancelling it changes nothing. Turning biometric unlock off asks for the passphrase. On Android, after adding a fingerprint in the system settings, Use biometrics says biometric unlock was turned off, and turning it on again works.
+- Password managers and autofill don't offer to fill or save any passphrase or password, and Done or Enter in the first-run form only closes the keyboard.
 - Screen capture: screenshots are blocked on Android, and the window is missing from screenshots and screen sharing on Windows and macOS. On iOS and Android, the app switcher shows a cover.
 - Clipboard: a copied code is gone from the clipboard after 30 seconds. It is missing from Windows clipboard history (Win+V) and from the Android clipboard preview, and on iOS it doesn't reach a Mac through Universal Clipboard.
 - Storage: on a desktop build, damage `vaults.json` and `vaults.copy.json` in the app's data folder; the app offers to set them aside, and a restore from a backup brings the vaults back.

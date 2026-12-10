@@ -4,12 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/app_actions.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../shared/actions.dart';
-import '../../../../shared/app_icons.dart';
-import '../../../../shared/forms.dart';
 import '../../../../shared/overlays.dart';
-import '../../../../shared/theme/tokens.dart';
 import '../../domain/vault.dart';
-import '../../domain/vault_name.dart';
+import '../vault_name_prompt.dart';
 
 /// Gives a vault card its Rename and Archive vault menu, also offered to screen
 /// readers as actions. The card reads as one button.
@@ -56,78 +53,6 @@ class _VaultMenuState extends State<VaultMenu> {
       ),
     );
   }
-}
-
-/// Asks for a new name for [vault].
-Future<void> renameVault(BuildContext context, VaultRecord vault) async {
-  final app = AppScope.appOf(context);
-  final others = [
-    for (final other in app.vaults)
-      if (other.id != vault.id) other.name,
-  ];
-  await showAdaptive<void>(
-    context,
-    title: 'Rename ${vault.name}',
-    builder: (context) => _RenameForm(
-      name: vault.name,
-      others: others,
-      onSubmit: (name) => app.vaultActions.rename(vault.id, name),
-    ),
-  );
-}
-
-class _RenameForm extends StatefulWidget {
-  const _RenameForm({
-    required this.name,
-    required this.others,
-    required this.onSubmit,
-  });
-
-  final String name;
-  final List<String> others;
-  final Future<void> Function(String name) onSubmit;
-
-  @override
-  State<_RenameForm> createState() => _RenameFormState();
-}
-
-class _RenameFormState extends State<_RenameForm> {
-  late final _name = TextEditingController(text: widget.name);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AppForm(
-    onSubmit: () async {
-      await widget.onSubmit(_name.text.trim());
-      if (context.mounted) Navigator.pop(context);
-    },
-    child: Builder(
-      builder: (context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Space.md,
-        children: [
-          TextFormField(
-            controller: _name,
-            autofocus: true,
-            maxLength: vaultNameMaxLength,
-            decoration: const InputDecoration(labelText: 'Vault name'),
-            validator: (value) =>
-                validateVaultName(value ?? '', existing: widget.others),
-            onFieldSubmitted: (_) => AppForm.of(context).submit(),
-          ),
-          const FormErrorText(),
-          const PromptButtons(
-            primary: SubmitButton('Rename', icon: AppIcon.edit),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 /// Moves [vault] to Archived vaults once confirmed, and offers Undo.

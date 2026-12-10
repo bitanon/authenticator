@@ -6,7 +6,7 @@ import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/brand_mark.dart';
 import '../../../settings/presentation/settings_screen.dart';
-import '../../../unlock/presentation/create_vault.dart';
+import '../vault_name_prompt.dart';
 import 'vault_card.dart';
 
 /// The vault list beside the accounts on wide windows.
@@ -46,9 +46,7 @@ class VaultRail extends StatelessWidget {
                   child: VaultCard(
                     vault: vault,
                     dense: true,
-                    open: vault.id == app.openId,
                     selected: vault.id == shell.vaultId,
-                    accountCount: app.accounts.length,
                     onTap: () => shell.selectVault(vault.id),
                   ),
                 ),
@@ -62,15 +60,16 @@ class VaultRail extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Space.xs,
             children: [
-              for (final (action, page) in [
-                (AppActions.newVault, createVaultPage),
-                (AppActions.settings, settingsPage),
+              for (final (action, run) in [
+                (AppActions.newVault, () => newVault(context)),
+                (AppActions.lock, app.session.lock),
+                (AppActions.settings, () => shell.open(settingsPage)),
               ])
                 ListTile(
                   dense: true,
                   leading: Icon(action.icon.data),
                   title: Text(action.label),
-                  onTap: () => shell.open(page),
+                  onTap: run,
                 ),
               Padding(
                 padding: const EdgeInsets.all(Space.sm),

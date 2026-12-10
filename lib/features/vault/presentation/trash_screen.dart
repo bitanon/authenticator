@@ -14,25 +14,25 @@ import '../../../shared/widgets/basics.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/pages.dart';
 import '../../accounts/presentation/detail/account_details_table.dart';
-import '../data/vault_codec.dart';
+import '../domain/vault_data.dart';
 import 'restorable_sheet.dart';
 
 const trashPage = ShellPage('trash', _build, ofVault: true);
 
 Widget _build(BuildContext context) => const TrashScreen();
 
-/// The open vault's deleted accounts, kept until they are restored or
-/// deleted forever.
+/// The deleted accounts of the vault on screen, kept until they are
+/// restored or deleted forever.
 class TrashScreen extends StatelessWidget {
   const TrashScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.appOf(context);
-    final trash = app.trash;
+    final vault = selectedVault(context);
+    final trash = vault?.contents.trash ?? const [];
     return BackPage(
       title: 'Trash',
-      subtitle: app.session.record?.name,
+      subtitle: vault?.name,
       actions: [
         if (trash.isNotEmpty)
           IconSquareButton.action(
@@ -61,7 +61,7 @@ class TrashScreen extends StatelessWidget {
                         'Restore puts an account back in its list.',
                         style: context.theme.caption,
                       ),
-                      for (final item in trash) _TrashRow(item),
+                      for (final item in trash) _TrashRow(item, vault: vault!),
                     ],
                   ),
                 ),
@@ -82,22 +82,28 @@ class TrashScreen extends StatelessWidget {
       destructive: true,
     );
     if (sure && context.mounted) {
-      await runAction(context, app.accountActions.emptyTrash);
+      await runAction(
+        context,
+        () => app.accountActions.emptyTrash(shownVaultId(context)),
+      );
     }
   }
 }
 
 class _TrashRow extends StatelessWidget {
-  const _TrashRow(this.trashed);
+  const _TrashRow(this.trashed, {required this.vault});
 
   final TrashedAccount trashed;
+
+  /// The vault whose trash holds [trashed].
+  final Vault vault;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.appOf(context);
     final account = trashed.account;
     final name = account.issuer.isEmpty ? account.label : account.issuer;
-    final vault = app.session.record?.name ?? 'this vault';
+    final vaultId = vault.id;
     final RestorableItem item = (
       name: name,
       color: account.color,
@@ -107,7 +113,7 @@ class _TrashRow extends StatelessWidget {
           ('Account', account.label),
         ('Type', otpKindLabel(account.kind)),
       ],
-      restoreNote: 'Restore puts $name back in $vault.',
+      restoreNote: 'Restore puts $name back in ${vault.name}.',
     );
     return RestorableRow(
       item: item,
@@ -116,10 +122,11 @@ class _TrashRow extends StatelessWidget {
         item: item,
         forgetWarning: 'The account and its setup key will be gone for good.',
         restore: () async {
-          final back = await app.accountActions.restore(account.id);
+          final back = await app.accountActions.restore(vaultId, account.id);
           if (!back) throw AppError.duplicate;
         },
-        deleteForever: () => app.accountActions.deleteForever(account.id),
+        deleteForever: () =>
+            app.accountActions.deleteForever(vaultId, account.id),
       ),
     );
   }

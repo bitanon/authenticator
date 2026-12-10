@@ -1,15 +1,15 @@
 import 'dart:math' show min;
 
-import '../domain/vault.dart';
+import '../domain/lock_state.dart';
 
 /// The wait after wrong passphrases. It lasts 1 second after the first
-/// wrong passphrase, then twice as long each time, up to [max]. Each vault
-/// keeps its [WrongTries] in its record, so leaving the unlock screen or
+/// wrong passphrase, then twice as long each time, up to [max]. The app
+/// keeps its [WrongTries] in its lock state, so leaving the unlock screen or
 /// restarting the app doesn't reset it.
 abstract final class PassphraseWait {
   static const max = Duration(seconds: 32);
 
-  /// How long a vault with [tries] waits at [now] before checking another
+  /// How long the app with [tries] waits at [now] before checking another
   /// passphrase. Past [max] only when the clock was set back.
   static Duration timeLeft(WrongTries? tries, DateTime now) {
     if (tries == null) return Duration.zero;

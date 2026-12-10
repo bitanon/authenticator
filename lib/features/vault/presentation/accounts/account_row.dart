@@ -90,9 +90,8 @@ class AccountRow extends StatelessWidget {
                     ),
                     onPressed: () => runAction(
                       context,
-                      () => AppScope.appOf(
-                        context,
-                      ).accountActions.advanceCounter(account.id),
+                      () => AppScope.appOf(context).accountActions
+                          .advanceCounter(shownVaultId(context), account.id),
                     ),
                   ),
                 IconButton(

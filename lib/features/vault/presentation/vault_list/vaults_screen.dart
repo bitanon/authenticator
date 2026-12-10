@@ -5,15 +5,13 @@ import '../../../../app/app_scope.dart';
 import '../../../../shared/layout.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
-import '../../../../shared/widgets/basics.dart';
-import '../../../../shared/widgets/brand_mark.dart';
-import '../../../settings/presentation/settings_screen.dart';
-import '../../../unlock/presentation/create_vault.dart';
+import '../brand_bar.dart';
+import '../vault_name_prompt.dart';
 import 'vault_card.dart';
 
 /// The start screen on phones and mid-size windows: every vault in use,
-/// then New vault. Restoring a backup is rare, so it opens from Settings,
-/// first run and the command palette.
+/// then New vault. Restoring a backup is rare, so it opens from Settings
+/// and the command palette.
 class VaultsScreen extends StatelessWidget {
   const VaultsScreen({super.key});
 
@@ -31,35 +29,29 @@ class VaultsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Space.md,
             children: [
-              Row(
-                spacing: Space.sm,
-                children: [
-                  const BrandMark(),
-                  Expanded(child: Text('Bitanon', style: theme.title)),
-                  IconSquareButton.action(
-                    AppActions.settings,
-                    onPressed: () => shell.open(settingsPage),
-                  ),
-                ],
-              ),
+              const BrandBar(),
               Semantics(
                 container: true,
                 header: true,
                 child: Text('Vaults', style: theme.display),
               ),
               const SizedBox(height: Space.xs),
+              if (app.vaults.isEmpty)
+                Text(
+                  'No vaults in use. Create one, or restore one from '
+                  'Archived vaults in Settings.',
+                  style: theme.secondary,
+                ),
               for (final vault in app.vaults)
                 VaultCard(
                   vault: vault,
-                  open: vault.id == app.openId,
-                  accountCount: app.accounts.length,
                   onTap: () => shell.selectVault(vault.id),
                 ),
               const SizedBox(height: Space.sm),
               FilledButton.icon(
                 icon: Icon(AppActions.newVault.icon.data),
                 label: Text(AppActions.newVault.label),
-                onPressed: () => shell.open(createVaultPage),
+                onPressed: () => newVault(context),
               ),
             ],
           ),

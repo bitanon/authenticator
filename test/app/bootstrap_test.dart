@@ -59,7 +59,7 @@ void main() {
       find.widgetWithText(FilledButton, 'Set aside and start over').last,
     );
     await _settle(tester);
-    expect(find.widgetWithText(FilledButton, 'Create vault'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Set passphrase'), findsOneWidget);
     final kept = (await tester.runAsync(
       () => directory.list().map((file) => file.uri.pathSegments.last).toList(),
     ))!;

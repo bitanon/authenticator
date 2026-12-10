@@ -6,7 +6,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../util.dart';
 
-/// Locks the open vault, and shows how long until it locks by itself.
+/// Locks the app, and shows how long until it locks by itself.
 class LockButton extends StatelessWidget {
   const LockButton({
     super.key,
@@ -17,7 +17,7 @@ class LockButton extends StatelessWidget {
 
   final String tooltip;
 
-  /// The time left before the vault locks by itself.
+  /// The time left before the app locks by itself.
   final Duration? Function() remaining;
   final VoidCallback onPressed;
 

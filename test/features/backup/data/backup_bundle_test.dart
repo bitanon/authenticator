@@ -1,65 +1,78 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:authenticator/features/backup/data/backup_bundle.dart';
 import 'package:authenticator/features/vault/data/vault_crypto.dart';
 import 'package:authenticator/features/vault/domain/vault.dart';
+import 'package:authenticator/features/vault/domain/vault_data.dart';
 import 'package:authenticator/shared/errors.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../support/harness.dart';
+import '../../../support/known_answers.dart';
 
 Matcher _throws(AppError error) => throwsA(same(error));
 
 void main() {
   final key = Uint8List.fromList(List.generate(32, (i) => i));
+  final otherKey = Uint8List.fromList(List.generate(32, (i) => 255 - i));
   final salt = Uint8List.fromList(List.generate(16, (i) => i));
   final created = DateTime.fromMillisecondsSinceEpoch(1700000000000);
 
-  BackupVault vault(String id, String name) => BackupVault(
-    record: VaultRecord(id: id, name: name, createdAt: created),
-    blob: VaultCrypto.seal('{"vault":"$id"}', key, salt, id),
+  Vault vault(String id, String name, {DateTime? archivedAt}) => Vault(
+    VaultRecord(id: id, name: name, createdAt: created, archivedAt: archivedAt),
+    (accounts: [testAccount(id.length)], deleted: const {}, trash: const []),
   );
 
-  final vaults = [vault('work', 'Work'), vault('home', 'Home')];
+  final vaults = [
+    vault('work', 'Work'),
+    vault('home', 'Home', archivedAt: created),
+  ];
 
   group('a sealed backup', () {
-    late String sealed;
-    setUpAll(() async {
-      sealed = await BackupBundle.seal(vaults, 'backup password');
-    });
+    final sealed = BackupBundle.seal(vaults, key, salt);
 
-    test('opens with its password to the same vaults', () async {
-      expect(VaultCrypto.envelopeId(sealed), allVaultsId);
-      final opened = await BackupBundle.open(sealed, 'backup password');
+    test('opens with the key it was sealed under', () {
+      expect(VaultCrypto.envelopeId(sealed), VaultCrypto.backupId);
+      expect(VaultCrypto.saltOf(sealed), salt);
+      final opened = VaultCrypto.open(
+        sealed,
+        key,
+        expectedId: VaultCrypto.backupId,
+      );
+      final read = BackupBundle.decode(opened.json);
       expect(
-        [for (final v in opened) v.record],
+        [for (final v in read) v.record],
         [for (final v in vaults) v.record],
       );
-      expect(
-        [for (final v in opened) v.blob],
-        [for (final v in vaults) v.blob],
-      );
+      expect(read.last.record.isArchived, isTrue);
+      expect(read.first.contents.accounts.single.id, testAccount(4).id);
     });
 
-    test('refuses a wrong password', () {
+    test('refuses another key', () {
       expect(
-        BackupBundle.open(sealed, 'wrong password'),
+        () => VaultCrypto.open(sealed, otherKey),
         _throws(AppError.wrongCredential),
       );
     });
+  });
 
-    test('refuses a vault\'s own envelope', () {
-      expect(
-        BackupBundle.open(vaults.first.blob, 'backup password'),
-        _throws(AppError.unsupportedFile),
-      );
-    });
+  test('opens a backup sealed outside Dart', () {
+    final text = File('test/fixtures/formats/backup.anon').readAsStringSync();
+    final opened = VaultCrypto.open(
+      text,
+      Uint8List.fromList(knownKey),
+      expectedId: VaultCrypto.backupId,
+    );
+    expectKnownVault(BackupBundle.decode(opened.json).single);
   });
 
   group('decode', () {
     Map<String, Object?> json() =>
         jsonDecode(BackupBundle.encode(vaults)) as Map<String, Object?>;
     final first =
-        (json()['vaults'] as List<Object?>).first as Map<String, Object?>;
+        (json()['vaults']! as List<Object?>).first! as Map<String, Object?>;
 
     test('round-trips with encode', () {
       final read = BackupBundle.decode(BackupBundle.encode(vaults));
@@ -70,21 +83,10 @@ void main() {
       final cases = <String, Object?>{
         'not JSON': '{',
         'unknown version': {...json(), 'version': 2},
+        'no vaults': json()..remove('vaults'),
         'repeated ID': {
           ...json(),
           'vaults': [first, first],
-        },
-        'envelope of another vault': {
-          ...json(),
-          'vaults': [
-            {...first, 'id': 'other'},
-          ],
-        },
-        'reserved ID': {
-          ...json(),
-          'vaults': [
-            {...first, 'id': allVaultsId},
-          ],
         },
         'no name': {
           ...json(),
@@ -92,15 +94,18 @@ void main() {
             {...first}..remove('name'),
           ],
         },
-        'not an envelope': {
+        'no accounts': {
           ...json(),
           'vaults': [
-            {...first, 'blob': 'text'},
+            {...first}..remove('accounts'),
           ],
         },
         'too many vaults': {
           ...json(),
-          'vaults': List.filled(BackupBundle.maxVaults + 1, first),
+          'vaults': [
+            for (var i = 0; i <= VaultData.maxVaults; i++)
+              {...first, 'id': 'v$i'},
+          ],
         },
       };
       cases.forEach((reason, value) {
@@ -114,7 +119,9 @@ void main() {
     });
 
     test('encode keeps to the vault limit', () {
-      final many = List.filled(BackupBundle.maxVaults + 1, vaults.first);
+      final many = [
+        for (var i = 0; i <= VaultData.maxVaults; i++) vault('v$i', 'V$i'),
+      ];
       expect(() => BackupBundle.encode(many), _throws(AppError.tooLarge));
     });
   });

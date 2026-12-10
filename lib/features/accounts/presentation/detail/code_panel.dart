@@ -79,9 +79,8 @@ class CodePanel extends StatelessWidget {
                       label: Text(AppActions.nextCode.label),
                       onPressed: () => runAction(
                         context,
-                        () => AppScope.appOf(
-                          context,
-                        ).accountActions.advanceCounter(account.id),
+                        () => AppScope.appOf(context).accountActions
+                            .advanceCounter(shownVaultId(context), account.id),
                       ),
                     ),
                 ],

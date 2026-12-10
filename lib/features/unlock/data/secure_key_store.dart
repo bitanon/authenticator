@@ -7,28 +7,28 @@ import 'package:local_auth/local_auth.dart';
 
 import '../../../shared/errors.dart';
 
-/// Caches a vault's derived key in the OS keystore or keychain so the vault
+/// Caches the app's derived key in the OS keystore or keychain so the app
 /// can be unlocked with biometrics. The OS releases the key only after a
-/// biometric check. The passphrase itself is never stored. Whether a vault
-/// uses this is kept in its catalog record.
+/// biometric check. The passphrase itself is never stored. Whether the app
+/// uses this is kept in its lock state.
 class SecureKeyStore {
   const SecureKeyStore();
 
-  static const _keyPrefix = 'bitanon_vault_key_';
+  static const _keyName = 'bitanon_app_key';
 
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions.biometric(
-      storageNamespace: 'bitanon_vault_keys',
+      storageNamespace: 'bitanon_keys',
       enforceBiometrics: true,
       requireBiometricsPerOperation: true,
       biometricType: AndroidBiometricType.strongBiometricOnly,
       // New fingerprints invalidate the Keystore key for good. Resetting
-      // drops the cached keys, so reads return null and each vault turns
-      // biometric unlock off, instead of failing on every try. Only cached
-      // keys live in this namespace; passphrases still open every vault.
+      // drops the cached key, so reads return null and the app turns
+      // biometric unlock off, instead of failing on every try. Only the
+      // cached key lives in this namespace; the passphrase still works.
       resetOnError: true,
       migrateOnAlgorithmChange: false,
-      biometricPromptTitle: 'Bitanon vault key',
+      biometricPromptTitle: 'Unlock Bitanon',
     ),
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.passcode,
@@ -75,12 +75,10 @@ class SecureKeyStore {
   static bool get _savingAsks =>
       defaultTargetPlatform == TargetPlatform.android;
 
-  String _key(String id) => '$_keyPrefix$id';
-
-  /// Saves [key] for vault [id] after exactly one biometric check, which
-  /// proves biometric unlock works before it is turned on. Throws
+  /// Saves [key] after exactly one biometric check, which proves biometric
+  /// unlock works before it is turned on. Throws
   /// [AppError.biometricCheckFailed] when the check fails or is cancelled.
-  Future<void> enroll(String id, Uint8List key) async {
+  Future<void> enroll(Uint8List key) async {
     if (!_savingAsks &&
         !await Biometric.instance.authenticate(
           reason: 'Turn on biometric unlock',
@@ -88,37 +86,37 @@ class SecureKeyStore {
       throw AppError.biometricCheckFailed;
     }
     try {
-      await saveKey(id, key);
+      await saveKey(key);
     } catch (_) {
       throw AppError.biometricCheckFailed;
     }
   }
 
-  /// Saves [key] for vault [id]. On Android this asks for biometrics.
-  Future<void> saveKey(String id, Uint8List key) async {
+  /// Saves [key]. On Android this asks for biometrics.
+  Future<void> saveKey(Uint8List key) async {
     if (!supportsBiometricCache) {
       throw UnsupportedError('Biometric key storage is unavailable');
     }
     try {
-      await _storage.write(key: _key(id), value: toBase64(key));
+      await _storage.write(key: _keyName, value: toBase64(key));
     } catch (_) {
-      await clear(id);
+      await clear();
       rethrow;
     }
   }
 
-  /// The key cached for vault [id], released after a biometric check. Null
-  /// when there is none, such as after the device's biometrics changed.
-  /// Throws when the check fails or is cancelled.
-  Future<Uint8List?> readKey(String id) async {
+  /// The cached key, released after a biometric check. Null when there is
+  /// none, such as after the device's biometrics changed. Throws when the
+  /// check fails or is cancelled.
+  Future<Uint8List?> readKey() async {
     if (!supportsBiometricCache) return null;
-    final value = await _storage.read(key: _key(id));
+    final value = await _storage.read(key: _keyName);
     return value == null ? null : tryFromBase64(value);
   }
 
-  Future<void> clear(String id) async {
+  Future<void> clear() async {
     if (!supportsBiometricCache) return;
-    await _storage.delete(key: _key(id));
+    await _storage.delete(key: _keyName);
   }
 }
 
@@ -146,7 +144,7 @@ class Biometric {
   }
 
   /// Prompts for biometric auth. Returns true on success.
-  Future<bool> authenticate({String reason = 'Unlock your vault'}) async {
+  Future<bool> authenticate({String reason = 'Unlock Bitanon'}) async {
     try {
       return await _auth.authenticate(
         localizedReason: reason,

@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart' show ThemeMode, immutable;
 /// The app's version. Keep it in step with `version` in pubspec.yaml.
 const appVersion = '1.0.0';
 
-/// Preferences kept with the vault catalog on this device.
+/// Preferences stored beside the sealed vaults, unencrypted, so they apply
+/// while the app is locked.
 @immutable
 class AppSettings {
   const AppSettings({
@@ -25,14 +26,14 @@ class AppSettings {
 
   final ThemeMode theme;
 
-  /// How long an open vault stays open while the app is idle or in the
+  /// How long the app stays unlocked while it is idle or in the
   /// background.
   final Duration lockAfter;
 
   /// Whether to lock as soon as the app is hidden.
   final bool lockOnLeave;
 
-  /// Whether a vault that changed since its last backup says so.
+  /// Whether the app says when something changed since the last backup.
   final bool backupReminder;
 
   AppSettings copyWith({

@@ -34,9 +34,6 @@ class AppFormState extends State<AppForm> {
   bool get busy => _busy;
   String? get error => _error;
 
-  /// Shows [message] as the form's error, as if [AppForm.onSubmit] failed.
-  void fail(String message) => setState(() => _error = message);
-
   Future<void> submit() async {
     if (_busy) return;
     setState(() {

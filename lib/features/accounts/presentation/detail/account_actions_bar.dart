@@ -34,14 +34,15 @@ class AccountActionsBar extends StatelessWidget {
           account.pinned ? AppActions.unpin : AppActions.pin,
           () => runAction(
             context,
-            () => app.accountActions.setPinned(account.id, !account.pinned),
+            () => app.accountActions.setPinned(
+              shownVaultId(context),
+              account.id,
+              !account.pinned,
+            ),
           ),
         ),
         button(AppActions.export, () async {
-          if (await confirmVaultAccess(
-            context,
-            action: AppActions.export.label,
-          )) {
+          if (await confirmAccess(context, action: AppActions.export.label)) {
             shell.open(exportPage([account]));
           }
         }),

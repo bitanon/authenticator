@@ -73,10 +73,10 @@ class ShellState extends ChangeNotifier {
     _ => close(name ?? ''),
   };
 
-  /// Clears everything, as when the vault locks.
+  /// Closes the chosen account and every page, as when the app locks. The
+  /// chosen vault stays, so unlocking returns to it.
   void reset() {
-    if (_vaultId == null && _accountId == null && _pages.isEmpty) return;
-    _vaultId = null;
+    if (_accountId == null && _pages.isEmpty) return;
     _accountId = null;
     _pages = const [];
     notifyListeners();

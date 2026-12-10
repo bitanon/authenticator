@@ -8,9 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../support/harness.dart';
 import '../support/widget_harness.dart';
 
-/// A shell showing the open vault, as after choosing it in the list.
-ShellState _showing(Harness harness) {
-  final shell = ShellState()..selectVault(harness.app.openId);
+/// A shell showing vault [id], as after choosing it in the list.
+ShellState _showing(String id) {
+  final shell = ShellState()..selectVault(id);
   addTearDown(shell.dispose);
   return shell;
 }
@@ -18,12 +18,14 @@ ShellState _showing(Harness harness) {
 void main() {
   startHeartbeat();
 
-  testWidgets('a first run shows Create vault at every width', (tester) async {
+  testWidgets('a first run asks for the passphrase at every width', (
+    tester,
+  ) async {
     final harness = await loadHarness(tester);
     for (final size in [phone, tablet, desktop]) {
       await pumpScreen(tester, const Shell(), harness: harness, size: size);
       expect(
-        find.widgetWithText(FilledButton, 'Create vault'),
+        find.widgetWithText(FilledButton, 'Set passphrase'),
         findsOneWidget,
         reason: '$size',
       );
@@ -34,18 +36,19 @@ void main() {
     tester,
   ) async {
     final harness = await loadHarness(tester);
-    await runReal(tester, () async {
-      await harness.createVault('Personal');
-      await harness.app.accountActions.import([
+    final id = (await runReal(tester, () async {
+      final id = await harness.setUp();
+      await harness.app.accountActions.import(id, [
         for (var n = 0; n < 3; n++) testAccount(n),
       ]);
-    });
+      return id;
+    }))!;
     for (final size in [phone, tablet, desktop]) {
       await pumpScreen(
         tester,
         const Shell(),
         harness: harness,
-        shell: _showing(harness),
+        shell: _showing(id),
         size: size,
       );
       expect(find.text('Issuer 1'), findsWidgets, reason: '$size');
@@ -56,10 +59,11 @@ void main() {
   testWidgets('a tap copies the code, and opens the account where it shows '
       'beside the list', (tester) async {
     final harness = await loadHarness(tester);
-    await runReal(tester, () async {
-      await harness.createVault('Personal');
-      await harness.app.accountActions.import([testAccount(1)]);
-    });
+    final id = (await runReal(tester, () async {
+      final id = await harness.setUp();
+      await harness.app.accountActions.add(id, testAccount(1));
+      return id;
+    }))!;
     // The runner's private copy, and the clipboard that clearing reads.
     String? copied;
     const runner = MethodChannel('dev.bitanon.authenticator/clipboard');
@@ -86,7 +90,7 @@ void main() {
       (tablet, true),
       (desktop, true),
     ]) {
-      final shell = _showing(harness);
+      final shell = _showing(id);
       await pumpScreen(
         tester,
         const Shell(),
@@ -105,7 +109,7 @@ void main() {
       expect(copied, isNotNull, reason: '$size');
       expect(
         shell.accountId,
-        opens ? harness.app.accounts.single.id : null,
+        opens ? harness.accountsOf(id).single.id : null,
         reason: '$size',
       );
       // Lets the snackbar and the clipboard clearing finish.
@@ -113,22 +117,58 @@ void main() {
     }
   });
 
-  testWidgets('locking hides the accounts', (tester) async {
+  testWidgets('switching vaults shows their accounts without a prompt', (
+    tester,
+  ) async {
     final harness = await loadHarness(tester);
-    await runReal(tester, () async {
-      await harness.createVault('Personal');
-      await harness.app.accountActions.import([testAccount(1)]);
-    });
+    final (personal, work) = (await runReal(tester, () async {
+      final personal = await harness.setUp();
+      final work = await harness.createVault('Work');
+      await harness.app.accountActions.add(personal, testAccount(1));
+      await harness.app.accountActions.add(work, testAccount(2));
+      return (personal, work);
+    }))!;
+    final shell = _showing(personal);
     await pumpScreen(
       tester,
       const Shell(),
       harness: harness,
-      shell: _showing(harness),
+      shell: shell,
       size: desktop,
     );
     expect(find.text('Issuer 1'), findsWidgets);
-    harness.app.session.lock();
+    shell.selectVault(work);
     await tester.pump();
+    expect(find.text('Issuer 2'), findsWidgets);
     expect(find.text('Issuer 1'), findsNothing);
+    expect(harness.app.isUnlocked, isTrue);
+  });
+
+  testWidgets('locking hides every vault and keeps the choice', (
+    tester,
+  ) async {
+    final harness = await loadHarness(tester);
+    final id = (await runReal(tester, () async {
+      final id = await harness.setUp();
+      await harness.app.accountActions.add(id, testAccount(1));
+      return id;
+    }))!;
+    final shell = _showing(id);
+    for (final size in [phone, desktop]) {
+      await runReal(tester, () => harness.app.session.unlock(passphrase));
+      await pumpScreen(
+        tester,
+        const Shell(),
+        harness: harness,
+        shell: shell,
+        size: size,
+      );
+      expect(find.text('Issuer 1'), findsWidgets, reason: '$size');
+      harness.app.session.lock();
+      await tester.pump();
+      expect(find.text('Issuer 1'), findsNothing, reason: '$size');
+      expect(find.text('Unlock Bitanon'), findsOneWidget, reason: '$size');
+      expect(shell.vaultId, id, reason: '$size');
+    }
   });
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/app_scope.dart';
 import '../../../app/shell/shell_state.dart';
 import '../../../shared/app_icons.dart';
+import '../../../shared/errors.dart';
 import '../../../shared/format.dart';
 import '../../../shared/forms.dart';
 import '../../../shared/layout.dart';
@@ -70,6 +71,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
   late final Set<String> _chosen;
   var _started = false;
 
+  /// The vault on screen when the list opened, which the accounts join.
+  late final String? _vaultId = AppScope.shellOf(context).vaultId;
+
   /// Marks duplicates and deleted accounts once, from the vault as it was
   /// when the list opened.
   @override
@@ -77,11 +81,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    final app = AppScope.appOf(context);
+    final held = AppScope.appOf(context).contentsOf(_vaultId);
     final fresh = {
-      for (final account in newAccounts(app.accounts, _items)) account.id,
+      for (final account in newAccounts(held.accounts, _items)) account.id,
     };
-    final deleted = app.session.current?.deleted ?? const <String>{};
+    final deleted = held.deleted;
     _held = {
       for (final account in _items)
         if (!fresh.contains(account.id)) account.id,
@@ -89,7 +93,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     _repeats = {
       for (final account in _items)
         if (_held.contains(account.id) &&
-            newAccounts(app.accounts, [account]).isNotEmpty)
+            newAccounts(held.accounts, [account]).isNotEmpty)
           account.id,
     };
     _deleted = {
@@ -103,7 +107,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
     final root = Navigator.of(context, rootNavigator: true).context;
-    final added = await app.accountActions.import([
+    final vaultId = _vaultId ?? (throw AppError.staleRevision);
+    final added = await app.accountActions.import(vaultId, [
       for (final account in _items)
         if (_chosen.contains(account.id)) account,
     ]);

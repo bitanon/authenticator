@@ -6,9 +6,9 @@ This policy covers the app on Android, iOS, macOS, Windows, Linux and the web. I
 
 ## What the app stores
 
-- **Vaults.** Your accounts, setup keys and settings are saved on your device, each vault encrypted under its own passphrase with Argon2id and AES-256-GCM. Bitanon can't read them, and a lost passphrase can't be recovered.
-- **Unencrypted details.** Vault names and colors, the times a vault was changed, backed up or archived, and the count of recent wrong passphrases are stored unencrypted on your device, so the app can show them and keep the wait between tries while the vaults are locked.
-- **Biometric unlock.** When you turn it on for a vault, the vault's key is kept in the system keystore or keychain, which releases it only after your fingerprint or face is checked. The app never sees your biometric data; the system checks it.
+- **Vaults.** Your vaults, with their names and accounts, are saved on your device, encrypted under your passphrase with Argon2id and AES-256-GCM. Bitanon can't read them, and a lost passphrase can't be recovered.
+- **Unencrypted details.** Your settings, whether biometric unlock is on and the count of recent wrong passphrases are stored unencrypted on your device, so the app can apply them and keep the wait between tries while it is locked.
+- **Biometric unlock.** When you turn it on, the app's key is kept in the system keystore or keychain, which releases it only after your fingerprint or face is checked. The app never sees your biometric data; the system checks it.
 - **Backups.** A backup is an encrypted file saved where you choose. It leaves your device only if you move it.
 - **On the web,** vaults are saved in the browser's storage for the page's address. Clearing the site's data removes them.
 

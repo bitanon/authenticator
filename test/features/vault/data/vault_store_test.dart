@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:authenticator/features/settings/domain/app_settings.dart';
 import 'package:authenticator/features/vault/data/vault_storage.dart';
 import 'package:authenticator/features/vault/data/vault_store.dart';
+import 'package:authenticator/features/vault/domain/lock_state.dart';
 import 'package:authenticator/shared/errors.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,10 +13,11 @@ void main() {
   VaultStore newStore() =>
       VaultStore(repository: VaultRepository(directory: directory));
 
-  CatalogState withLockAfter(VaultStore store, int seconds) =>
-      store.catalog.copyWith(
-        settings: AppSettings(lockAfter: Duration(seconds: seconds)),
-      );
+  Future<void> setLockAfter(VaultStore store, int seconds) => store.queue(
+    () => store.commit(
+      settings: AppSettings(lockAfter: Duration(seconds: seconds)),
+    ),
+  );
 
   setUp(() async {
     directory = await Directory.systemTemp.createTemp('bitanon-store-');
@@ -27,13 +29,14 @@ void main() {
     final store = newStore();
     await store.load();
     expect(store.revision.number, 0);
-    await store.queue(() => store.commitCatalog(withLockAfter(store, 30)));
+    expect(store.hasData, isFalse);
+    await setLockAfter(store, 30);
     expect(store.revision.number, 1);
 
     final reopened = newStore();
     await reopened.load();
     expect(reopened.revision.number, 1);
-    expect(reopened.catalog.settings.lockAfter, const Duration(seconds: 30));
+    expect(reopened.settings.lockAfter, const Duration(seconds: 30));
   });
 
   test('runs queued actions in order, past a failed one', () async {
@@ -62,27 +65,32 @@ void main() {
     var reloads = 0;
     mine.onReload = () => reloads++;
 
-    await theirs.queue(() => theirs.commitCatalog(withLockAfter(theirs, 60)));
-    await expectLater(
-      mine.queue(() => mine.commitCatalog(withLockAfter(mine, 30))),
-      throwsA(AppError.staleRevision),
-    );
+    await setLockAfter(theirs, 60);
+    await expectLater(setLockAfter(mine, 30), throwsA(AppError.staleRevision));
     expect(reloads, 1);
     expect(mine.revision.number, 1);
-    expect(mine.catalog.settings.lockAfter, const Duration(minutes: 1));
+    expect(mine.settings.lockAfter, const Duration(minutes: 1));
 
     // After the reload, the next change lands.
-    await mine.queue(() => mine.commitCatalog(withLockAfter(mine, 30)));
+    await setLockAfter(mine, 30);
     expect(mine.revision.number, 2);
   });
 
-  test('a vault that is gone or archived is not active', () async {
+  test('a commit replaces only the parts it is given', () async {
     final store = newStore();
     await store.load();
-    expect(
-      () => store.activeRecord('missing'),
-      throwsA(AppError.staleRevision),
+    final data = File('test/fixtures/formats/vaults.txt').readAsStringSync();
+    await store.queue(() => store.commit(data: data));
+    await setLockAfter(store, 30);
+    await store.queue(
+      () => store.commit(lock: const LockState(biometric: true)),
     );
-    expect(() => store.blob('missing'), throwsA(AppError.staleRevision));
+    final reopened = newStore();
+    await reopened.load();
+    expect(reopened.data, data);
+    expect(reopened.hasData, isTrue);
+    expect(reopened.settings.lockAfter, const Duration(seconds: 30));
+    expect(reopened.lock.biometric, isTrue);
+    expect(reopened.revision.number, 3);
   });
 }

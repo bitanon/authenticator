@@ -6,10 +6,9 @@ import '../../features/backup/presentation/backup_actions.dart';
 import '../../features/backup/presentation/restore/restore_wizard.dart';
 import '../../features/settings/presentation/settings_commands.dart';
 import '../../features/settings/presentation/settings_screen.dart';
-import '../../features/unlock/presentation/create_vault.dart';
-import '../../features/vault/domain/vault.dart';
 import '../../features/vault/presentation/accounts/account_row.dart';
 import '../../features/vault/presentation/trash_screen.dart';
+import '../../features/vault/presentation/vault_name_prompt.dart';
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/command_palette.dart';
@@ -19,11 +18,13 @@ import '../app_actions.dart';
 import '../app_scope.dart';
 import 'compact_layout.dart';
 import 'expanded_layout.dart';
+import 'locked_layout.dart';
 import 'medium_layout.dart';
 import 'shell_state.dart';
 
-/// The app once storage is loaded: one layout for the window size, the
-/// app-wide shortcuts and the command palette.
+/// The app once storage is loaded: first run or the unlock screen while it
+/// is locked, otherwise one layout for the window size, with the app-wide
+/// shortcuts and the command palette.
 class Shell extends StatefulWidget {
   const Shell({super.key});
 
@@ -41,7 +42,6 @@ class _ShellState extends State<Shell> {
     return ListenableBuilder(
       listenable: Listenable.merge([app, shell]),
       builder: (context, _) {
-        final size = app.hasVaults ? context.windowSize : WindowSize.compact;
         return CallbackShortcuts(
           bindings: {
             for (final (action, run) in _shortcuts(context))
@@ -49,11 +49,19 @@ class _ShellState extends State<Shell> {
           },
           child: FocusScope(
             autofocus: true,
-            child: switch (size) {
-              WindowSize.compact => CompactLayout(navigatorKey: _navigator),
-              WindowSize.medium => MediumLayout(navigatorKey: _navigator),
-              WindowSize.expanded => ExpandedLayout(navigatorKey: _navigator),
-            },
+            child: !app.isUnlocked
+                ? LockedLayout(navigatorKey: _navigator)
+                : switch (context.windowSize) {
+                    WindowSize.compact => CompactLayout(
+                      navigatorKey: _navigator,
+                    ),
+                    WindowSize.medium => MediumLayout(
+                      navigatorKey: _navigator,
+                    ),
+                    WindowSize.expanded => ExpandedLayout(
+                      navigatorKey: _navigator,
+                    ),
+                  },
           ),
         );
       },
@@ -76,34 +84,36 @@ class _ShellState extends State<Shell> {
   List<Command> _commands() {
     final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
+    final vault = selectedVault(context);
     Command command(AppAction action, VoidCallback run) =>
         Command(action.label, action.icon, run, hint: action.keys);
     return [
       if (app.isUnlocked) ...[
         command(AppActions.lock, app.session.lock),
-        command(AppActions.addAccount, () => openAddAccount(context)),
-        command(AppActions.trash, () => shell.open(trashPage)),
+        if (vault != null) ...[
+          command(AppActions.addAccount, () => openAddAccount(context)),
+          command(AppActions.trash, () => shell.open(trashPage)),
+        ],
+        command(AppActions.newVault, () => newVault(context)),
+        command(AppActions.backUpAll, () => backUpAllVaults(context)),
       ],
       command(AppActions.settings, () => shell.open(settingsPage)),
-      command(AppActions.backUpAll, () => backUpAllVaults(context)),
-      command(AppActions.restoreBackup, () => shell.open(restorePage)),
-      command(AppActions.newVault, () => shell.open(createVaultPage)),
+      if (app.isUnlocked || !app.hasPassphrase)
+        command(AppActions.restoreBackup, () => shell.open(restorePage)),
       for (final vault in app.vaults)
         Command(
           'Open ${vault.name}',
-          vault.id == app.openId ? AppIcon.unlocked : AppIcon.lock,
+          AppIcon.vault,
           () => shell.selectVault(vault.id),
         ),
       // The palette can outlive the vault, as when it locks while open, so
-      // each copy looks the account up in the vault open at that moment.
-      for (final account in app.accounts)
+      // each copy looks the account up in the vault on screen then.
+      for (final account in vault?.contents.accounts ?? const <Account>[])
         Command(
           'Copy ${account.issuer.isEmpty ? account.label : account.issuer}',
           AppIcon.copy,
           () {
-            final current = app.accounts
-                .where((item) => item.id == account.id)
-                .firstOrNull;
+            final current = accountOnScreen(context, account.id);
             if (current != null) copyCode(context, current);
           },
           hint: account.issuer.isEmpty ? null : account.label,
@@ -111,20 +121,6 @@ class _ShellState extends State<Shell> {
       ...settingsCommands(context),
     ];
   }
-}
-
-/// The chosen vault, while it is still in use.
-VaultRecord? selectedVault(BuildContext context) {
-  final id = AppScope.shellOf(context).vaultId;
-  return AppScope.appOf(context).vaults.where((v) => v.id == id).firstOrNull;
-}
-
-/// The chosen account, while its vault is open and it is still there.
-Account? selectedAccount(BuildContext context) {
-  final app = AppScope.appOf(context);
-  final id = AppScope.shellOf(context).accountId;
-  if (id == null || selectedVault(context)?.id != app.openId) return null;
-  return app.accounts.where((account) => account.id == id).firstOrNull;
 }
 
 /// The page for [child] in a shell navigator.

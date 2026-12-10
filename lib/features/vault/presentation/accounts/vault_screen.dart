@@ -15,8 +15,8 @@ import 'accounts_header.dart';
 import 'backup_banner.dart';
 import 'empty_vault.dart';
 
-/// The open vault's accounts: the header with search, the backup reminder,
-/// the rows and the Add account button.
+/// The accounts of the vault on screen: the header with search, the backup
+/// reminder, the rows and the Add account button.
 class VaultScreen extends StatefulWidget {
   const VaultScreen({super.key, this.switcher = true, this.inPane = false});
 
@@ -60,8 +60,8 @@ class _VaultScreenState extends State<VaultScreen> {
   Widget build(BuildContext context) {
     final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
-    final vault = app.session.record;
-    final matches = filterAccounts(app.accounts, _search.text);
+    final accounts = selectedVault(context)?.contents.accounts ?? const [];
+    final matches = filterAccounts(accounts, _search.text);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -70,13 +70,13 @@ class _VaultScreenState extends State<VaultScreen> {
           search: _search,
           onSearchSubmitted: () => _copyMatch(matches),
         ),
-        if (vault != null && vault.needsBackup && app.settings.backupReminder)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.lg, Space.md, Space.lg, 0),
-            child: BackupBanner(vault: vault),
+        if (app.data.needsBackup && app.settings.backupReminder)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(Space.lg, Space.md, Space.lg, 0),
+            child: BackupBanner(),
           ),
         Expanded(
-          child: app.accounts.isEmpty
+          child: accounts.isEmpty
               ? const EmptyVault()
               : matches.isEmpty
               ? EmptyState(
@@ -117,10 +117,12 @@ class _VaultScreenState extends State<VaultScreen> {
   }
 }
 
-/// The round Add account button for the open vault's page, or null while
-/// the vault is empty, since an empty vault shows its own add buttons.
+/// The round Add account button for the vault on screen, or null while the
+/// vault is empty, since an empty vault shows its own add buttons.
 Widget? addAccountButton(BuildContext context) =>
-    AppScope.appOf(context).accounts.isEmpty ? null : const AddAccountButton();
+    selectedVault(context)?.contents.accounts.isEmpty ?? true
+    ? null
+    : const AddAccountButton();
 
 /// The round Add account button.
 class AddAccountButton extends StatelessWidget {

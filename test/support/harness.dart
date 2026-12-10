@@ -11,9 +11,9 @@ import 'package:authenticator/shared/errors.dart';
 const passphrase = 'Correct horse 1!';
 const otherPassphrase = 'Battery staple 2?';
 
-/// Cached keys kept in memory instead of the system keystore.
+/// The cached key kept in memory instead of the system keystore.
 class MemoryKeyStore implements SecureKeyStore {
-  final keys = <String, Uint8List>{};
+  Uint8List? key;
 
   /// Makes every read fail, like a cancelled biometric check.
   bool failReads = false;
@@ -28,27 +28,27 @@ class MemoryKeyStore implements SecureKeyStore {
   int checks = 0;
 
   @override
-  Future<void> enroll(String id, Uint8List key) async {
+  Future<void> enroll(Uint8List key) async {
     checks++;
     if (failChecks) throw AppError.biometricCheckFailed;
-    await saveKey(id, key);
+    await saveKey(key);
   }
 
   @override
-  Future<void> saveKey(String id, Uint8List key) async {
+  Future<void> saveKey(Uint8List key) async {
     if (failSaves) throw StateError('Biometric check cancelled');
-    keys[id] = Uint8List.fromList(key);
+    this.key = Uint8List.fromList(key);
   }
 
   @override
-  Future<Uint8List?> readKey(String id) async {
+  Future<Uint8List?> readKey() async {
     if (failReads) throw StateError('Biometric check cancelled');
-    final key = keys[id];
-    return key == null ? null : Uint8List.fromList(key);
+    final cached = key;
+    return cached == null ? null : Uint8List.fromList(cached);
   }
 
   @override
-  Future<void> clear(String id) async => keys.remove(id);
+  Future<void> clear() async => key = null;
 }
 
 /// A clock that only moves when a test moves it.
@@ -97,11 +97,22 @@ class Harness {
     return other;
   }
 
-  /// Creates a vault, which opens it, and returns its ID.
-  Future<String> createVault(String name, {String secret = passphrase}) async {
-    await app.vaultActions.create(name, secret);
-    return app.openId!;
+  /// Sets the passphrase, which unlocks the app with one vault, Personal,
+  /// and returns that vault's ID.
+  Future<String> setUp() async {
+    await app.passphrase.setUp(passphrase);
+    return app.vaults.single.id;
   }
+
+  /// Adds a vault called [name], setting the passphrase first if it isn't
+  /// set yet, and returns its ID.
+  Future<String> createVault(String name) async {
+    if (!app.hasPassphrase) await setUp();
+    return app.vaultActions.create(name);
+  }
+
+  /// The accounts of vault [id].
+  List<Account> accountsOf(String id) => app.contentsOf(id).accounts;
 
   Future<void> dispose() async {
     app.dispose();

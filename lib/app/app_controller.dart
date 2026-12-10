@@ -1,22 +1,22 @@
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 
 import '../features/accounts/application/account_actions.dart';
-import '../features/accounts/domain/account.dart';
 import '../features/backup/application/backup.dart';
 import '../features/backup/application/restore.dart';
 import '../features/settings/domain/app_settings.dart';
+import '../features/unlock/application/passphrase_actions.dart';
 import '../features/unlock/data/secure_key_store.dart';
 import '../features/vault/application/session_controller.dart';
 import '../features/vault/application/vault_actions.dart';
-import '../features/vault/data/vault_codec.dart';
 import '../features/vault/data/vault_storage.dart';
 import '../features/vault/data/vault_store.dart';
 import '../features/vault/domain/vault.dart';
+import '../features/vault/domain/vault_data.dart';
 
-/// The app's state for the UI: the vaults, the open vault and the settings.
-/// [session], [vaultActions], [accountActions], [backups] and [restores]
-/// make the changes. Every change goes through the store's one queue and is
-/// saved as one revision.
+/// The app's state for the UI: whether it is unlocked, its vaults and the
+/// settings. [session], [passphrase], [vaultActions], [accountActions],
+/// [backups] and [restores] make the changes. Every change goes through
+/// the store's one queue and is saved as one revision.
 class AppController extends ChangeNotifier {
   AppController({
     VaultRepository repository = const VaultRepository(),
@@ -25,10 +25,11 @@ class AppController extends ChangeNotifier {
     this.now = DateTime.now,
   }) : store = VaultStore(repository: repository) {
     session = SessionController(store, keys, _changed, now);
-    vaultActions = VaultActions(store, session, keys, _changed, now, newId);
-    accountActions = AccountActions(store, session, _changed, now);
-    backups = BackupActions(store, _changed, now);
-    restores = RestoreActions(store, session, _changed, now, newId);
+    passphrase = PassphraseActions(store, session, keys, _changed, now, newId);
+    vaultActions = VaultActions(session, now, newId);
+    accountActions = AccountActions(session, now);
+    backups = BackupActions(session, now);
+    restores = RestoreActions(store, session, now, newId);
   }
 
   final VaultStore store;
@@ -36,35 +37,31 @@ class AppController extends ChangeNotifier {
   final String Function() newId;
   final DateTime Function() now;
   late final SessionController session;
+  late final PassphraseActions passphrase;
   late final VaultActions vaultActions;
   late final AccountActions accountActions;
   late final BackupActions backups;
   late final RestoreActions restores;
   bool _disposed = false;
 
-  /// The vaults in use.
-  List<VaultRecord> get vaults => store.catalog.activeVaults;
-  List<VaultRecord> get archivedVaults => [
-    for (final vault in store.records)
-      if (vault.isArchived) vault,
-  ];
-  bool get hasVaults => vaults.isNotEmpty;
-  VaultRecord? vaultById(String id) => store.record(id);
-
-  /// The vault opened last.
-  String? get activeId => store.catalog.activeId;
-  VaultRecord? get activeVault => switch (activeId) {
-    final id? => store.record(id),
-    null => null,
-  };
-
-  /// The open vault's ID, or null while every vault is locked.
-  String? get openId => session.current?.id;
+  /// Whether the passphrase is set. Until then the app shows first run.
+  bool get hasPassphrase => store.hasData;
   bool get isUnlocked => session.current != null;
-  List<Account> get accounts => session.current?.accounts ?? const [];
-  List<TrashedAccount> get trash => session.current?.trash ?? const [];
-  bool get biometricEnabled => session.record?.biometric ?? false;
-  AppSettings get settings => store.catalog.settings;
+
+  /// Every vault while the app is unlocked, or none while it is locked.
+  VaultData get data => session.data ?? VaultData.empty;
+
+  /// The vaults in use.
+  List<Vault> get vaults => data.active;
+  List<Vault> get archivedVaults => data.archived;
+
+  /// What vault [id] holds, or nothing when it is unknown or the app is
+  /// locked.
+  VaultContents contentsOf(String? id) =>
+      (id == null ? null : data.byId(id)?.contents) ?? emptyContents;
+
+  bool get biometricEnabled => store.lock.biometric;
+  AppSettings get settings => store.settings;
 
   Future<void> init() async {
     await store.load();
@@ -79,7 +76,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> updateSettings(AppSettings next) => store.queue(() async {
-    await store.commitCatalog(store.catalog.copyWith(settings: next));
+    await store.commit(settings: next);
     session.autoLock.touch();
     _changed();
   });

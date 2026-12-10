@@ -22,16 +22,14 @@ class _AccountDetailsTableState extends State<AccountDetailsTable> {
   var _revealed = false;
 
   Future<void> _toggle() async {
-    if (!_revealed &&
-        !await confirmVaultAccess(context, action: 'Show setup key')) {
+    if (!_revealed && !await confirmAccess(context, action: 'Show setup key')) {
       return;
     }
     if (mounted) setState(() => _revealed = !_revealed);
   }
 
   Future<void> _copy() async {
-    if (!await confirmVaultAccess(context, action: 'Copy setup key') ||
-        !mounted) {
+    if (!await confirmAccess(context, action: 'Copy setup key') || !mounted) {
       return;
     }
     await copyText(context, widget.account.secret, 'Setup key copied');

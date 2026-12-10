@@ -5,7 +5,6 @@ import 'package:authenticator/shared/errors.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/harness.dart';
-import 'backup_test.dart' show backupPassword;
 
 void main() {
   late Harness h;
@@ -13,216 +12,215 @@ void main() {
   late String work;
   late String backup;
   RestoreActions restores() => h.app.restores;
-  List<String> issuers() => [for (final a in h.app.accounts) a.issuer];
+  List<String> issuers(Harness on, String id) => [
+    for (final a in on.accountsOf(id)) a.issuer,
+  ];
+  const all = (mode: RestoreMode.merge, accountIds: null);
 
   RestoreEntry entryFor(OpenedBackup opened, String id) =>
       opened.entries.firstWhere((entry) => entry.id == id);
 
+  /// [opened] with every entry given its first mode.
+  Map<String, RestoreChoice> firstModes(OpenedBackup opened) => {
+    for (final entry in opened.entries)
+      entry.id: (mode: entry.modes.first, accountIds: null),
+  };
+
   setUp(() async {
     h = await Harness.create();
-    work = await h.createVault('Work', secret: otherPassphrase);
-    await h.app.accountActions.add(testAccount(9));
-    personal = await h.createVault('Personal');
-    await h.app.accountActions.import([testAccount(1), testAccount(2)]);
-    await h.app.accountActions.add(testAccount(4));
-    await h.app.accountActions.delete(testAccount(4).id);
-    backup = (await h.app.backups.exportAll(backupPassword)).text;
+    personal = await h.setUp();
+    work = await h.createVault('Work');
+    await h.app.accountActions.add(work, testAccount(9));
+    await h.app.vaultActions.archive(work);
+    await h.app.accountActions.import(personal, [
+      testAccount(1),
+      testAccount(2),
+      testAccount(4),
+    ]);
+    await h.app.accountActions.delete(personal, testAccount(4).id);
+    backup = (await h.app.backups.export()).text;
   });
 
   tearDown(() => h.dispose());
 
-  test('a fresh device adds every vault as it was', () async {
-    final fresh = await Harness.create();
-    addTearDown(fresh.dispose);
-    final restores = fresh.app.restores;
-    await expectLater(
-      restores.openBackup(backup, password: passphrase),
-      throwsA(AppError.wrongCredential),
-    );
-    final opened = await restores.openBackup(backup, password: backupPassword);
-    addTearDown(opened.dispose);
-    expect(
-      opened.entries.map((e) => e.modes.first),
-      everyElement(RestoreMode.add),
-    );
-    final result = await restores.applyRestore(opened, {
-      for (final entry in opened.entries)
-        entry.id: (mode: RestoreMode.add, accountIds: null),
+  group('on first run', () {
+    late Harness fresh;
+
+    setUp(() async {
+      fresh = await Harness.create();
+      addTearDown(fresh.dispose);
     });
-    expect(result, (vaults: 2, duplicates: 0));
-    expect(fresh.app.store.blob(personal), h.app.store.blob(personal));
-    expect(await fresh.app.session.unlock(personal, passphrase), isTrue);
-    expect(fresh.app.trash.single.account.issuer, 'Issuer 4');
+
+    test('the backup opens with the passphrase it was saved under', () async {
+      expect(fresh.app.restores.openWithAppKey(backup), isNull);
+      await expectLater(
+        fresh.app.restores.openWithPassphrase(backup, otherPassphrase),
+        throwsA(AppError.wrongCredential),
+      );
+      final opened = await fresh.app.restores.openWithPassphrase(
+        backup,
+        passphrase,
+      );
+      addTearDown(opened.dispose);
+      expect(
+        opened.entries.map((e) => e.modes.first),
+        everyElement(RestoreMode.add),
+      );
+    });
+
+    test('every vault comes back as it was, and the app unlocks', () async {
+      final opened = await fresh.app.restores.openWithPassphrase(
+        backup,
+        passphrase,
+      );
+      addTearDown(opened.dispose);
+      final result = await fresh.app.restores.applyRestore(
+        opened,
+        firstModes(opened),
+      );
+      expect(result, (vaults: 2, duplicates: 0));
+      expect(fresh.app.isUnlocked, isTrue);
+      expect(fresh.app.vaults.single.id, personal);
+      expect(fresh.app.archivedVaults.single.id, work);
+      expect(issuers(fresh, personal), ['Issuer 1', 'Issuer 2']);
+      expect(issuers(fresh, work), ['Issuer 9']);
+      expect(
+        fresh.app.contentsOf(personal).trash.single.account.issuer,
+        'Issuer 4',
+      );
+      expect(fresh.app.biometricEnabled, isFalse);
+    });
+
+    test("the backup's passphrase becomes the app's", () async {
+      final opened = await fresh.app.restores.openWithPassphrase(
+        backup,
+        passphrase,
+      );
+      await fresh.app.restores.applyRestore(opened, firstModes(opened));
+      opened.dispose();
+      fresh.app.session.lock();
+      expect(await fresh.app.session.unlock(passphrase), isTrue);
+      // Backups from either device open on the other without a prompt.
+      final again = (await fresh.app.backups.export()).text;
+      final reopened = restores().openWithAppKey(again);
+      expect(reopened, isNotNull);
+      reopened!.dispose();
+    });
+
+    test('skipping every vault sets nothing', () async {
+      final opened = await fresh.app.restores.openWithPassphrase(
+        backup,
+        passphrase,
+      );
+      addTearDown(opened.dispose);
+      final result = await fresh.app.restores.applyRestore(opened, {});
+      expect(result, (vaults: 0, duplicates: 0));
+      expect(fresh.app.hasPassphrase, isFalse);
+    });
   });
 
-  test(
-    'a merge keeps deletions made here and ignores the backup trash',
-    () async {
-      await h.app.accountActions.restore(testAccount(4).id);
-      await h.app.accountActions.delete(testAccount(1).id);
-      await h.app.accountActions.add(testAccount(3));
-      final opened = await restores().openBackup(
-        backup,
-        password: backupPassword,
-      );
-      addTearDown(opened.dispose);
-      final entry = entryFor(opened, personal);
-      expect(entry.modes.first, RestoreMode.merge);
-      expect(await restores().unlockEntry(entry), isTrue);
-      expect(entry.needsLocalPassphrase, isFalse);
-      await restores().applyRestore(opened, {
-        personal: (mode: RestoreMode.merge, accountIds: null),
-      });
-      expect(issuers(), unorderedEquals(['Issuer 2', 'Issuer 4', 'Issuer 3']));
-      expect(h.app.trash.single.account.issuer, 'Issuer 1');
-      expect(h.app.session.current!.deleted, {
-        accountCredentialFingerprint(testAccount(1)),
-      });
-    },
-  );
+  test('opens without a prompt while the passphrase is the same', () async {
+    final opened = restores().openWithAppKey(backup);
+    expect(opened, isNotNull);
+    addTearDown(opened!.dispose);
+    expect(entryFor(opened, personal).modes.first, RestoreMode.merge);
+    // An archived vault here can't be merged into.
+    expect(entryFor(opened, work).modes, [RestoreMode.copy, RestoreMode.skip]);
+  });
 
-  test(
-    'merging into a locked vault opens it with the same passphrase',
-    () async {
-      h.app.session.lock();
-      final opened = await restores().openBackup(
-        backup,
-        password: backupPassword,
-      );
-      addTearDown(opened.dispose);
-      final entry = entryFor(opened, personal);
-      expect(await restores().unlockEntry(entry), isFalse);
-      expect(
-        await restores().unlockEntry(entry, passphrase: passphrase),
-        isTrue,
-      );
-      expect(entry.needsLocalPassphrase, isFalse);
-      expect(entry.localPayload!.accounts, hasLength(2));
-      final result = await restores().applyRestore(opened, {
-        personal: (mode: RestoreMode.merge, accountIds: null),
-      });
-      expect(result, (vaults: 1, duplicates: 0));
-    },
-  );
-
-  test(
-    'after a passphrase change, a merge asks for this device\'s one',
-    () async {
-      await h.app.vaultActions.changePassphrase(
-        current: passphrase,
-        next: otherPassphrase,
-      );
-      h.app.session.lock();
-      final opened = await restores().openBackup(
-        backup,
-        password: backupPassword,
-      );
-      addTearDown(opened.dispose);
-      final entry = entryFor(opened, personal);
-      expect(
-        await restores().unlockEntry(entry, passphrase: passphrase),
-        isTrue,
-      );
-      expect(entry.needsLocalPassphrase, isTrue);
-      // The backup's passphrase was never tried here, so nothing waits.
-      expect(h.app.session.waitFor(personal), Duration.zero);
-      await expectLater(
-        restores().applyRestore(opened, {
-          personal: (mode: RestoreMode.merge, accountIds: null),
-        }),
-        throwsA(AppError.needsPassword),
-      );
-      await restores().unlockLocal(entry, otherPassphrase);
-      await restores().applyRestore(opened, {
-        personal: (mode: RestoreMode.merge, accountIds: null),
-      });
-      expect(await h.app.session.unlock(personal, otherPassphrase), isTrue);
-    },
-  );
-
-  test('a vault in Archived vaults only comes back as a copy', () async {
-    await h.app.vaultActions.archive(work);
-    final opened = await restores().openBackup(
-      backup,
-      password: backupPassword,
+  test('after a passphrase change, asks for the old one', () async {
+    await h.app.passphrase.changePassphrase(
+      current: passphrase,
+      next: otherPassphrase,
     );
+    expect(restores().openWithAppKey(backup), isNull);
+    final opened = await restores().openWithPassphrase(backup, passphrase);
     addTearDown(opened.dispose);
-    final entry = entryFor(opened, work);
-    expect(entry.modes, [RestoreMode.copy, RestoreMode.skip]);
+    await h.app.accountActions.delete(personal, testAccount(1).id);
+    await h.app.accountActions.emptyTrash(personal);
+    await restores().applyRestore(opened, {personal: all});
+    // The backup's passphrase was checked against the file, not the app,
+    // so nothing waits.
+    expect(h.app.session.wait, Duration.zero);
+    h.app.session.lock();
+    expect(await h.app.session.unlock(otherPassphrase), isTrue);
+    expect(issuers(h, personal), ['Issuer 2']);
+  });
+
+  test('a merge keeps deletions made here, ignores the backup trash', () async {
+    await h.app.accountActions.restore(personal, testAccount(4).id);
+    await h.app.accountActions.delete(personal, testAccount(1).id);
+    await h.app.accountActions.add(personal, testAccount(3));
+    final opened = restores().openWithAppKey(backup)!;
+    addTearDown(opened.dispose);
+    await restores().applyRestore(opened, {personal: all});
+    expect(
+      issuers(h, personal),
+      unorderedEquals(['Issuer 2', 'Issuer 4', 'Issuer 3']),
+    );
+    final held = h.app.contentsOf(personal);
+    expect(held.trash.single.account.issuer, 'Issuer 1');
+    expect(held.deleted, {accountCredentialFingerprint(testAccount(1))});
+  });
+
+  test('an archived vault here only comes back as a copy', () async {
+    final opened = restores().openWithAppKey(backup)!;
+    addTearDown(opened.dispose);
     await expectLater(
-      restores().applyRestore(opened, {
-        work: (mode: RestoreMode.merge, accountIds: null),
-      }),
+      restores().applyRestore(opened, {work: all}),
       throwsA(AppError.staleRevision),
     );
-    await restores().unlockEntry(entry, passphrase: otherPassphrase);
     await restores().applyRestore(opened, {
       work: (mode: RestoreMode.copy, accountIds: null),
     });
-    final copy = h.app.vaults.firstWhere((v) => v.id != personal);
+    // The copy is archived, as the backup held it.
+    final copy = h.app.archivedVaults.firstWhere((v) => v.id != work);
     expect((copy.id, copy.name), ('vault-3', 'Work'));
-    expect(h.app.archivedVaults.single.id, work);
-    expect(await h.app.session.unlock(copy.id, otherPassphrase), isTrue);
-    expect(issuers(), ['Issuer 9']);
+    expect(issuers(h, copy.id), ['Issuer 9']);
   });
 
-  test('choosing some accounts seals them again with an empty trash', () async {
-    final fresh = await Harness.create();
-    addTearDown(fresh.dispose);
-    final opened = await fresh.app.restores.openBackup(
-      backup,
-      password: backupPassword,
-    );
+  test('a vault deleted forever here comes back under its own ID', () async {
+    await h.app.vaultActions.deleteForever(work);
+    final opened = restores().openWithAppKey(backup)!;
     addTearDown(opened.dispose);
-    final choice = (mode: RestoreMode.add, accountIds: {testAccount(2).id});
-    await expectLater(
-      fresh.app.restores.applyRestore(opened, {personal: choice}),
-      throwsA(AppError.needsPassword),
-    );
-    final entry = entryFor(opened, personal);
-    await fresh.app.restores.unlockEntry(entry, passphrase: passphrase);
-    await fresh.app.restores.applyRestore(opened, {personal: choice});
-    expect(fresh.app.vaults.single.name, 'Personal');
-    expect(await fresh.app.session.unlock(personal, passphrase), isTrue);
-    expect([for (final a in fresh.app.accounts) a.issuer], ['Issuer 2']);
-    expect(fresh.app.trash, isEmpty);
+    expect(entryFor(opened, work).modes.first, RestoreMode.add);
+    await restores().applyRestore(opened, {
+      work: (mode: RestoreMode.add, accountIds: null),
+    });
+    expect(h.app.archivedVaults.single.id, work);
   });
 
-  test(
-    'the backup key opens this vault when its passphrase is unchanged',
-    () async {
-      h.app.session.lock();
-      final opened = await restores().openBackup(
-        backup,
-        password: backupPassword,
-      );
-      addTearDown(opened.dispose);
-      final entry = entryFor(opened, personal);
-      expect(
-        await restores().unlockEntry(entry, passphrase: passphrase),
-        isTrue,
-      );
-      expect(entry.needsLocalPassphrase, isFalse);
-    },
-  );
-
-  test('an entry closed during a slow unlock keeps no key', () async {
-    h.app.session.lock();
-    final opened = await restores().openBackup(
-      backup,
-      password: backupPassword,
-    );
-    final entry = entryFor(opened, personal);
-    final pending = restores().unlockEntry(entry, passphrase: passphrase);
-    opened.dispose();
-    await pending;
-    expect((entry.isOpen, entry.localPayload), (false, null));
+  test('choosing some accounts leaves the trash behind', () async {
+    final opened = restores().openWithAppKey(backup)!;
+    addTearDown(opened.dispose);
+    await restores().applyRestore(opened, {
+      personal: (mode: RestoreMode.copy, accountIds: {testAccount(2).id}),
+    });
+    final copy = h.app.vaults.firstWhere((v) => v.id != personal);
+    expect(copy.name, 'Personal 2');
+    expect(issuers(h, copy.id), ['Issuer 2']);
+    expect(h.app.contentsOf(copy.id).trash, isEmpty);
   });
 
-  test('a vault\'s own envelope is not a backup', () async {
-    await expectLater(
-      restores().openBackup(h.app.store.blob(personal), password: passphrase),
+  test("the app's own vaults are not a backup", () async {
+    final data = h.app.store.data!;
+    expect(
+      () => restores().openWithAppKey(data),
       throwsA(AppError.unsupportedFile),
+    );
+    await expectLater(
+      restores().openWithPassphrase(data, passphrase),
+      throwsA(AppError.unsupportedFile),
+    );
+  });
+
+  test('a restore needs the app unlocked once a passphrase is set', () async {
+    final opened = restores().openWithAppKey(backup)!;
+    addTearDown(opened.dispose);
+    h.app.session.lock();
+    await expectLater(
+      restores().applyRestore(opened, {personal: all}),
+      throwsA(AppError.sessionChanged),
     );
   });
 }

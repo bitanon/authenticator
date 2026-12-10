@@ -45,7 +45,6 @@ class _BitanonAppState extends State<BitanonApp> {
   final _messenger = GlobalKey<ScaffoldMessengerState>();
   var _covered = false;
   var _epoch = 0;
-  String? _openId;
 
   @override
   void initState() {
@@ -79,24 +78,20 @@ class _BitanonAppState extends State<BitanonApp> {
     return false;
   }
 
-  /// On a lock, clears the shell and closes prompts and menus, which may
-  /// show account names. When the open vault changes, drops messages such
-  /// as Undo that belong to the old one. Drops a chosen vault that was
-  /// deleted.
+  /// On a lock, closes pages, prompts, menus and messages, which may show
+  /// account names. Drops a chosen vault that is gone or archived.
   void _onAppChanged() {
     final epoch = _app.session.epoch;
-    final openId = _app.openId;
     if (epoch != _epoch) {
       _epoch = epoch;
       _shell.reset();
       _navigator.currentState?.popUntil((route) => route.isFirst);
-    }
-    if (openId != _openId) {
-      _openId = openId;
       _messenger.currentState?.clearSnackBars();
     }
     final chosen = _shell.vaultId;
-    if (chosen != null && !_app.vaults.any((vault) => vault.id == chosen)) {
+    if (_app.isUnlocked &&
+        chosen != null &&
+        !_app.vaults.any((vault) => vault.id == chosen)) {
       _shell.selectVault(null);
     }
   }

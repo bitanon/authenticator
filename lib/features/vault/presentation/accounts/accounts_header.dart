@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/app_actions.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../shared/app_icons.dart';
+import '../../../../shared/format.dart';
 import '../../../../shared/overlays.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/basics.dart';
-import '../../../../shared/widgets/lock_button.dart';
 import '../../../settings/presentation/settings_screen.dart';
+import '../brand_bar.dart';
 
 /// The accounts header: the vault name, the lock button and Settings, with
 /// the search field below.
@@ -28,10 +29,9 @@ class AccountsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
     final theme = context.theme;
-    final name = app.session.record?.name ?? '';
+    final name = selectedVault(context)?.name ?? '';
     final title = Text(
       name,
       maxLines: 1,
@@ -69,14 +69,7 @@ class AccountsHeader extends StatelessWidget {
                       )
                     : Semantics(container: true, header: true, child: title),
               ),
-              LockButton(
-                tooltip: AppActions.lock.tooltip,
-                remaining: () => switch (app.session.autoLock.deadline) {
-                  final deadline? => deadline.difference(app.now()),
-                  null => null,
-                },
-                onPressed: app.session.lock,
-              ),
+              const AppLockButton(),
               IconSquareButton.action(
                 AppActions.settings,
                 onPressed: () => shell.open(settingsPage),
@@ -107,12 +100,14 @@ class AccountsHeader extends StatelessWidget {
               ListTile(
                 leading: MonogramTile(
                   text: vault.name,
-                  color: vaultColor(vault.id, vault.color),
+                  color: vaultColor(vault.id, vault.record.color),
                   size: 36,
                 ),
                 title: Text(vault.name),
-                subtitle: Text(vault.id == app.openId ? 'Unlocked' : 'Locked'),
-                selected: vault.id == app.openId,
+                subtitle: Text(
+                  countLabel(vault.contents.accounts.length, 'account'),
+                ),
+                selected: vault.id == shell.vaultId,
                 onTap: () => choose(vault.id),
               ),
             ListTile(

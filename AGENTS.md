@@ -23,9 +23,9 @@ Put new code in the feature that owns the behavior, in `presentation`, `applicat
 
 ## App structure
 
-- `AppController` composes `VaultStore` (the revision, catalog and write queue), `SessionController` (unlock, lock, the wrong-passphrase wait, the access re-check and auto-lock), `VaultActions`, `AccountActions`, `BackupActions` and `RestoreActions`. Screens reach them with `AppScope.appOf(context)`, which rebuilds them on any change.
+- `AppController` composes `VaultStore` (the revision and the write queue), `SessionController` (unlock, lock, the wrong-passphrase wait, the access re-check and auto-lock), `PassphraseActions` (first run, Change passphrase and biometric unlock), `VaultActions`, `AccountActions`, `BackupActions` and `RestoreActions`. Screens reach them with `AppScope.appOf(context)`, which rebuilds them on any change.
 - The data and application layers throw `AppError` from `shared/errors.dart`. Each case is one user-facing message. Anything else shows one generic message.
-- `ShellState` (`AppScope.shellOf(context)`) holds the selected vault, the selected account and the open pages. The shell picks a layout from `context.windowSize`: compact under 700 px, medium to 1099 px, expanded from 1100 px.
+- The app has one passphrase, and unlocking opens every vault. `ShellState` (`AppScope.shellOf(context)`) holds the selected vault, the selected account and the open pages; a lock closes the account and pages but keeps the selected vault. Account actions name their vault: read it with `shownVaultId(context)`. The shell picks a layout from `context.windowSize`: compact under 700 px, medium to 1099 px, expanded from 1100 px.
 
 ## UI conventions
 
@@ -37,7 +37,7 @@ Put new code in the feature that owns the behavior, in `presentation`, `applicat
 
 ## Wording
 
-- A vault has a **passphrase**; a backup or import file has a **password**. Say **account**, not entry or token, and **code**, not OTP.
+- The app has one **passphrase**, which opens every vault and every backup made under it; an import file has a **password**. Say **account**, not entry or token, and **code**, not OTP.
 - The account trash is **Trash**. **Delete** moves an account to it. A vault is never deleted in one step: **Archive vault** moves it to **Archived vaults**. **Delete forever** and **Empty trash** remove for good. Archived vaults has no Empty and opens only from Settings.
 - Name buttons after their action, in sentence case. Never OK, Yes or Submit.
 - Messages read like "GitHub copied", "GitHub moved to Trash" with Undo, or "Backup checked and saved".
@@ -45,17 +45,17 @@ Put new code in the feature that owns the behavior, in `presentation`, `applicat
 
 ## Vaults, accounts and formats
 
-- There is one vault format: an Argon2id key and an AES-256-GCM envelope bound to the vault ID. Passphrases are normalized to NFC (`unorm_dart`) before key derivation, so the same passphrase typed on any keyboard opens the vault. Slow key derivation runs through `deriveKeyInBackground` (`shared/key_derivation.dart`), which the web runs in `web/kdf-worker.js`; rebuild it with `dart compile js -O2 tool/kdf_worker.dart -o web/kdf-worker.js` after changing `key_derivation.dart` or `derive_vault_key.dart`.
-- The vault payload, the catalog and the backup bundle are all at version 1, and nothing reads older data. Until the first release, formats may change freely. After it, any change to a stored format bumps its version and adds a migration with tests. Test formats against pinned known answers computed outside Dart, not only round trips.
+- Every vault, its name and dates included, is sealed in one envelope: an Argon2id key and AES-256-GCM, with the envelope ID `vaults` for the app's data and `backup` for a backup file, so neither opens as the other. Only the settings and the lock state (biometric flag and wrong-passphrase wait) are stored unencrypted. Passphrases are normalized to NFC (`unorm_dart`) before key derivation, so the same passphrase typed on any keyboard opens the vaults. Slow key derivation runs through `deriveKeyInBackground` (`shared/key_derivation.dart`), which the web runs in `web/kdf-worker.js`; rebuild it with `dart compile js -O2 tool/kdf_worker.dart -o web/kdf-worker.js` after changing `key_derivation.dart` or `derive_vault_key.dart`.
+- The stored revision, the sealed vault data and the backup are all at version 1, and nothing reads older data. Until the first release, formats may change freely. After it, any change to a stored format bumps its version and adds a migration with tests. Test formats against pinned known answers computed outside Dart, not only round trips (`test/fixtures/formats`, `test/support/known_answers.dart`).
 - Keep passphrases, setup keys, codes and decrypted payloads out of logs and error messages.
-- Route vault changes through the write queue and save each as one revision. Check every vault passphrase through `SessionController.checkPassphrase`, so the wrong-passphrase wait applies everywhere, or through `checkCredential` where a biometric check may stand in for it. The wait is kept in the vault's record, so it outlasts a restart.
+- Route vault changes through the write queue and save each as one revision. Check the passphrase through `SessionController.checkPassphrase`, so the wrong-passphrase wait applies everywhere. The wait is kept in the stored lock state, so it outlasts a restart. A backup saved under an older passphrase is checked against the file instead, which adds no wait.
 - Native storage keeps two copies, `vaults.json` and `vaults.copy.json`, each written to a `.pending` file and renamed. When neither reads, loading throws `AppError.storageDamaged` and the app offers Set aside and start over, which renames them to `unreadable-*`. Never delete stored vaults in code.
 - Copy codes and setup keys only with `copyText`, which keeps them out of clipboard history where the platform allows and clears them after 30 seconds. Each runner implements its `copySensitive` channel.
 - Never generate a passphrase. The user always types their own.
 - Type passphrases and passwords only in `PassphraseField`, which keeps password managers, autofill, keyboard learning and the clipboard out. Never wrap a form in an `AutofillGroup`. A form that sets a new passphrase or password submits only with its button, never with Enter (`NewPassphraseFields` does this). `web/no-autofill.js` asks browser extensions to skip every field.
-- Nothing is deleted automatically. A deleted account goes to its vault's Trash and an archived vault to Archived vaults; only Delete forever or Empty trash removes data. Archive vault, Delete forever and Empty trash ask only for confirmation. Archiving keeps the vault's cached biometric key; Delete forever removes it.
-- Every prompt for a vault's passphrase offers **Use biometrics** (`BiometricOption`) while that vault's biometric unlock is on. Turning biometric unlock off and Change passphrase are the exceptions: they ask for the passphrase only.
-- A merge never brings back deleted accounts; Add and Add as copy restore a vault as the backup held it. Accounts merge by ID, the newer edit wins and a tie keeps this device's copy. Update [restore and trash](docs/restore.md) when restore or merge behavior changes.
+- Nothing is deleted automatically. A deleted account goes to its vault's Trash and an archived vault to Archived vaults; only Delete forever or Empty trash removes data. Archive vault, Delete forever and Empty trash ask only for confirmation. Backups include archived vaults.
+- There is one cached biometric key for the app. The unlock screen and the access re-check offer **Use biometrics** (`BiometricOption`) while biometric unlock is on. Turning biometric unlock off and Change passphrase ask for the passphrase only.
+- A merge never brings back deleted accounts; Add and Add as copy restore a vault as the backup held it, archived or not. On first run, the passphrase that opens a backup becomes the app's. Accounts merge by ID, the newer edit wins and a tie keeps this device's copy. Update [restore and trash](docs/restore.md) when restore or merge behavior changes.
 - Codes read the time from `CodeTime.now()`, never `DateTime.now()`, so they follow network time and a device clock changed while the app runs. `TimeSync` measures the offset; it asks cloudflare.com only when the system has no network time, at most once an hour. Add no other request to another site.
 - Change the version only with `dart run tool/bump_version.dart`, which keeps `appVersion` in step with `pubspec.yaml`. The consistency guard and the release job check both.
 

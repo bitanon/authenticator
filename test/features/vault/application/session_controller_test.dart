@@ -14,59 +14,63 @@ void main() {
 
   setUp(() async {
     h = await Harness.create();
-    id = await h.createVault('Personal');
-    await h.app.accountActions.add(testAccount(1));
+    id = await h.setUp();
+    await h.app.accountActions.add(id, testAccount(1));
   });
 
   tearDown(() => h.dispose());
 
-  test('unlock opens the vault and records it as last used', () async {
-    final second = await h.createVault('Work');
-    expect(h.app.activeId, second);
+  test('one unlock opens every vault, archived ones included', () async {
+    final work = await h.createVault('Work');
+    await h.app.accountActions.add(work, testAccount(2));
+    await h.app.vaultActions.archive(work);
     session().lock();
-    expect(await session().unlock(id, passphrase), isTrue);
-    expect(h.app.openId, id);
-    expect(h.app.activeId, id);
-    expect(h.app.accounts.single.issuer, 'Issuer 1');
+    expect(h.app.vaults, isEmpty);
+    expect(h.accountsOf(id), isEmpty);
+    expect(await session().unlock(passphrase), isTrue);
+    expect(h.accountsOf(id).single.issuer, 'Issuer 1');
+    expect(h.accountsOf(work).single.issuer, 'Issuer 2');
+    expect(h.app.archivedVaults.single.id, work);
   });
 
   test(
-    'a wrong passphrase makes the vault wait, wherever it is retried',
+    'a wrong passphrase makes the app wait, wherever it is retried',
     () async {
       session().lock();
       await expectLater(
-        session().unlock(id, 'Wrong horse 1!'),
+        session().unlock('Wrong horse 1!'),
         throwsA(AppError.wrongCredential),
       );
-      expect(session().waitFor(id), const Duration(seconds: 1));
+      expect(session().wait, const Duration(seconds: 1));
       // Every other passphrase check waits the same.
       await expectLater(
-        session().checkPassphrase(id, passphrase),
+        h.app.store.queue(() => session().checkPassphrase(passphrase)),
         throwsA(AppError.tooManyTries),
       );
       h.clock.advance(const Duration(seconds: 1));
       await expectLater(
-        session().unlock(id, 'Wrong horse 2!'),
+        session().unlock('Wrong horse 2!'),
         throwsA(AppError.wrongCredential),
       );
-      expect(session().waitFor(id), const Duration(seconds: 2));
+      expect(session().wait, const Duration(seconds: 2));
       h.clock.advance(const Duration(seconds: 2));
-      expect(await session().unlock(id, passphrase), isTrue);
-      expect(session().waitFor(id), Duration.zero);
+      expect(await session().unlock(passphrase), isTrue);
+      expect(session().wait, Duration.zero);
+      expect(h.app.store.lock.wrongTries, isNull);
     },
   );
 
   test('the wait outlasts a restart of the app', () async {
     session().lock();
     await expectLater(
-      session().unlock(id, 'Wrong horse 1!'),
+      session().unlock('Wrong horse 1!'),
       throwsA(AppError.wrongCredential),
     );
     final restarted = await h.secondWindow();
     addTearDown(restarted.dispose);
-    expect(restarted.session.waitFor(id), const Duration(seconds: 1));
+    expect(restarted.session.wait, const Duration(seconds: 1));
     await expectLater(
-      restarted.session.unlock(id, passphrase),
+      restarted.session.unlock(passphrase),
       throwsA(AppError.tooManyTries),
     );
   });
@@ -74,25 +78,33 @@ void main() {
   test('a clock set back waits no longer than the longest wait', () async {
     session().lock();
     await expectLater(
-      session().unlock(id, 'Wrong horse 1!'),
+      session().unlock('Wrong horse 1!'),
       throwsA(AppError.wrongCredential),
     );
     h.clock.advance(const Duration(hours: -5));
-    expect(session().waitFor(id), PassphraseWait.max);
+    expect(session().wait, PassphraseWait.max);
     await expectLater(
-      session().unlock(id, passphrase),
+      session().unlock(passphrase),
       throwsA(AppError.tooManyTries),
     );
     h.clock.advance(PassphraseWait.max);
-    expect(await session().unlock(id, passphrase), isTrue);
-    expect(h.app.vaultById(id)!.wrongTries, isNull);
+    expect(await session().unlock(passphrase), isTrue);
   });
 
   test('a lock cancels an unlock that is still waiting', () async {
     session().lock();
-    final pending = session().unlock(id, passphrase);
+    final pending = session().unlock(passphrase);
     session().lock();
     expect(await pending, isFalse);
+    expect(h.app.isUnlocked, isFalse);
+  });
+
+  test('an unlock no longer requested leaves the app locked', () async {
+    session().lock();
+    expect(
+      await session().unlock(passphrase, stillRequested: () => false),
+      isFalse,
+    );
     expect(h.app.isUnlocked, isFalse);
   });
 
@@ -101,41 +113,41 @@ void main() {
     session().lock();
     expect(key, everyElement(0));
     await expectLater(
-      h.app.accountActions.add(testAccount(2)),
+      h.app.accountActions.add(id, testAccount(2)),
       throwsA(AppError.sessionChanged),
     );
   });
 
   group('biometric unlock', () {
-    setUp(() => h.app.vaultActions.enableBiometric());
+    setUp(() => h.app.passphrase.enableBiometric());
 
     test('opens with the cached key', () async {
-      expect(h.keys.keys[id], session().current!.key);
+      expect(h.keys.key, session().current!.key);
       session().lock();
-      expect(await session().unlockWithCachedKey(id), isTrue);
-      expect(h.app.accounts, hasLength(1));
+      expect(await session().unlockWithCachedKey(), isTrue);
+      expect(h.accountsOf(id), hasLength(1));
     });
 
-    test('a cancelled check leaves the vault locked', () async {
+    test('a cancelled check leaves the app locked', () async {
       session().lock();
       h.keys.failReads = true;
-      expect(await session().unlockWithCachedKey(id), isFalse);
-      expect(h.app.vaultById(id)!.biometric, isTrue);
+      expect(await session().unlockWithCachedKey(), isFalse);
+      expect(h.app.biometricEnabled, isTrue);
     });
 
     test('a key that is gone turns it off', () async {
       session().lock();
-      h.keys.keys.remove(id);
-      expect(await session().unlockWithCachedKey(id), isFalse);
-      expect(h.app.vaultById(id)!.biometric, isFalse);
+      h.keys.key = null;
+      expect(await session().unlockWithCachedKey(), isFalse);
+      expect(h.app.biometricEnabled, isFalse);
     });
 
     test('a key that no longer fits is forgotten', () async {
       session().lock();
-      h.keys.keys[id] = Uint8List(32);
-      expect(await session().unlockWithCachedKey(id), isFalse);
-      expect(h.keys.keys, isEmpty);
-      expect(h.app.vaultById(id)!.biometric, isFalse);
+      h.keys.key = Uint8List(32);
+      expect(await session().unlockWithCachedKey(), isFalse);
+      expect(h.keys.key, isNull);
+      expect(h.app.biometricEnabled, isFalse);
     });
   });
 
@@ -158,7 +170,7 @@ void main() {
     });
 
     test('passes with biometrics after the grace period', () async {
-      await h.app.vaultActions.enableBiometric();
+      await h.app.passphrase.enableBiometric();
       h.clock.advance(const Duration(minutes: 2));
       expect(await session().verifyAccess(), isTrue);
       h.clock.advance(const Duration(minutes: 2));
@@ -166,7 +178,7 @@ void main() {
       expect(await session().verifyAccess(), isFalse);
     });
 
-    test('needs an open vault', () async {
+    test('needs the app unlocked', () async {
       session().lock();
       await expectLater(
         session().verifyAccess(),
@@ -175,7 +187,8 @@ void main() {
     });
   });
 
-  test('auto-lock follows the settings', () async {
+  test('auto-lock follows the settings and locks every vault', () async {
+    await h.createVault('Work');
     final lockAfter = h.app.settings.lockAfter;
     h.clock.advance(lockAfter - const Duration(seconds: 1));
     session().autoLock.touch();
@@ -184,20 +197,22 @@ void main() {
     h.clock.advance(lockAfter);
     expect(session().autoLock.check(), isTrue);
     expect(h.app.isUnlocked, isFalse);
+    expect(h.app.vaults, isEmpty);
   });
 
-  test('a save from another window locks the open vault', () async {
+  test('a save from another window locks the app', () async {
     final other = await h.secondWindow();
     addTearDown(other.dispose);
+    expect(await other.session.unlock(passphrase), isTrue);
     await other.vaultActions.rename(id, 'Renamed');
     await expectLater(
-      h.app.accountActions.add(testAccount(2)),
+      h.app.accountActions.add(id, testAccount(2)),
       throwsA(AppError.staleRevision),
     );
     expect(h.app.isUnlocked, isFalse);
-    expect(h.app.vaultById(id)!.name, 'Renamed');
-    expect(await session().unlock(id, passphrase), isTrue);
-    expect(await h.app.accountActions.add(testAccount(2)), isTrue);
-    expect(h.app.accounts, hasLength(2));
+    expect(await session().unlock(passphrase), isTrue);
+    expect(h.app.data.byId(id)!.record.name, 'Renamed');
+    expect(await h.app.accountActions.add(id, testAccount(2)), isTrue);
+    expect(h.accountsOf(id), hasLength(2));
   });
 }

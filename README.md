@@ -6,27 +6,27 @@ See [features](docs/features.md) for everything the app does, and [restore and t
 
 ## Get started
 
-1. Create your first vault: give it a name and choose its passphrase, or select **Restore from backup**. The passphrase needs at least 8 characters with a letter, a number and a symbol. Several unrelated words make a strong one. Bitanon can't recover a lost passphrase.
+1. Choose your passphrase, or select **Restore from backup**. One passphrase opens all your vaults. It needs at least 8 characters with a letter, a number and a symbol. Several unrelated words make a strong one. Bitanon can't recover a lost passphrase.
 2. Select **Add account** to scan a QR code, enter a setup key, or import a file from Aegis, 2FAS, Bitwarden, andOTP or Ente Auth.
 3. Select an account to copy its code; on wide windows its details open beside the list. Search finds accounts even with a typo, and Ctrl+K (Cmd+K on Apple devices) opens the command palette.
 
-Each vault has its own passphrase, with optional biometric unlock on Android 9 and later, iOS and macOS. Deleted accounts go to a trash and archived vaults to Archived vaults, and both stay recoverable until you delete them forever.
+Add vaults to keep groups of accounts apart, such as work and family. Biometric unlock is optional on Android 9 and later, iOS and macOS. Deleted accounts go to a trash and archived vaults to Archived vaults, and both stay recoverable until you delete them forever.
 
 ## Security
 
-- Each vault is encrypted with AES-256-GCM under a key derived from its passphrase with Argon2id (64 MiB, 3 passes), and bound to its vault ID.
-- An open vault locks after 2 minutes without input or in the background. You can choose 30 seconds to 5 minutes, or lock as soon as you leave the app. Locking overwrites the key in memory.
+- Every vault, its name included, is encrypted with AES-256-GCM under a key derived from the passphrase with Argon2id (64 MiB, 3 passes).
+- The app locks after 2 minutes without input or in the background. You can choose 30 seconds to 5 minutes, or lock as soon as you leave the app. Locking overwrites the key in memory.
 - Copied codes and setup keys are cleared from the clipboard after 30 seconds and kept out of clipboard history where the platform allows.
 - Codes follow network time, so a wrong device clock doesn't break them. Android 13 and later and the web use time they already have. Elsewhere the app reads the time from cloudflare.com over HTTPS at most once an hour, its only request to another site. It sends no cookies and nothing from your vaults, but Cloudflare sees your IP address.
-- Biometric unlock keeps the vault key in the system's secure storage. The passphrase is never stored.
+- Biometric unlock keeps the app's key in the system's secure storage. The passphrase is never stored.
 - Android blocks screenshots, Windows and macOS keep the window out of screen capture and sharing, and iOS and Android hide the app in the app switcher.
-- Vault names, colors and change times are stored unencrypted so the locked vault list can show them. Vaults stay on the device: Android cloud backup and device transfer are turned off, and on the web, clearing site data removes them.
+- Only the settings, whether biometric unlock is on and the wrong-passphrase count are stored unencrypted. Vaults stay on the device: Android cloud backup and device transfer are turned off, and on the web, clearing site data removes them.
 
 ## Back up and restore
 
-**Back up all vaults** saves every vault in one encrypted `.anon` file under a password you choose; each vault inside still needs its own passphrase. Each backup is checked before it is saved, and a banner reminds you when a vault has changed since its last backup.
+**Back up all vaults** saves every vault, archived ones included, in one encrypted `.anon` file that opens with your passphrase. Each backup is checked before it is saved, and a banner reminds you when something has changed since the last backup.
 
-**Restore from backup** opens a wizard where you choose which vaults and accounts to bring, and whether to merge each vault or add it as a copy. Merging never brings back accounts you deleted.
+**Restore from backup** opens a wizard where you choose which vaults and accounts to bring, and whether to merge each vault or add it as a copy. Merging never brings back accounts you deleted. On a new device, the backup's passphrase becomes the app's.
 
 ## Develop
 

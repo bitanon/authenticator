@@ -94,7 +94,10 @@ class _ManualAddScreenState extends State<ManualAddScreen> {
     );
     final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
-    if (!await app.accountActions.add(account)) throw AppError.duplicate;
+    final vaultId = shownVaultId(context);
+    if (!await app.accountActions.add(vaultId, account)) {
+      throw AppError.duplicate;
+    }
     if (!mounted) return;
     showSnack(context, '${account.name} added');
     shell.close(manualAddPage.name);

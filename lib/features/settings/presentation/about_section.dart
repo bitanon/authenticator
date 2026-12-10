@@ -39,7 +39,7 @@ class AboutSection extends StatelessWidget {
         _Fact(
           AppIcon.encryption,
           'Argon2id and AES-256-GCM',
-          'Each vault is sealed under its own passphrase, with cipherlib.',
+          'Every vault is sealed under your passphrase, with cipherlib.',
         ),
         _Fact(
           AppIcon.codes,

@@ -4,8 +4,8 @@ import '../../../shared/app_icons.dart';
 import '../../../shared/overlays.dart';
 import '../data/secure_key_store.dart';
 
-/// The biometric unlock switch of a form that sets a vault's passphrase:
-/// Create vault and Change passphrase. Show it only where
+/// The biometric unlock switch of a form that sets the passphrase: first
+/// run and Change passphrase. Show it only where
 /// [SecureKeyStore.supportsBiometricCache]. Turning it on first checks that
 /// the device has biometrics.
 class BiometricSwitch extends StatelessWidget {
@@ -36,7 +36,7 @@ class BiometricSwitch extends StatelessWidget {
     secondary: Icon(AppIcon.biometric.data),
     title: const Text('Biometric unlock'),
     subtitle: const Text(
-      'Open this vault with your fingerprint or face. Its key stays in your '
+      'Unlock Bitanon with your fingerprint or face. The key stays in your '
       "device's secure storage.",
     ),
   );

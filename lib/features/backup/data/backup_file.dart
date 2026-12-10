@@ -7,25 +7,24 @@ import 'package:flutter/foundation.dart'
 import '../../../shared/errors.dart';
 import '../../../shared/read_picked.dart';
 import '../../vault/data/vault_crypto.dart';
-import '../../vault/domain/vault.dart';
 import 'save_options.dart' if (dart.library.js_interop) 'save_options_web.dart';
 
-/// Saving and picking `.anon` backup files. A backup holds every vault in
-/// use, sealed under the envelope ID [allVaultsId].
+/// Saving and picking `.anon` backup files. A backup holds every vault,
+/// sealed under the envelope ID [VaultCrypto.backupId].
 abstract final class BackupFile {
   static const extension = 'anon';
 
   static String nameFor(DateTime timestamp) {
     final seconds =
         timestamp.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond;
-    return 'bitanon-all-${seconds.toRadixString(16)}.$extension';
+    return 'bitanon-backup-${seconds.toRadixString(16)}.$extension';
   }
 
   /// Asks where to save [text]. Returns false when the user cancels. A
   /// browser that downloads instead can't cancel, so it returns true.
   static Future<bool> save(String text, {required String fileName}) async {
     final bytes = utf8.encode(text);
-    if (bytes.length > VaultCrypto.maxBundleLength) throw AppError.tooLarge;
+    if (bytes.length > VaultCrypto.maxLength) throw AppError.tooLarge;
     final uri = await FilePicker.saveFile(
       dialogTitle: 'Save encrypted backup',
       fileName: fileName,
@@ -38,7 +37,7 @@ abstract final class BackupFile {
 
   /// Lets the user choose a backup. Returns its text, or null when nothing
   /// was chosen. Throws [AppError.unsupportedFile] for any other file, before
-  /// its password is asked for.
+  /// a passphrase is asked for.
   static Future<String?> pick() async {
     // Android and Apple pickers resolve extensions through system file types,
     // and file providers can omit the type for .anon, so the name is checked
@@ -62,9 +61,9 @@ abstract final class BackupFile {
     }
     final text = (await readPickedText(
       file,
-      VaultCrypto.maxBundleLength,
+      VaultCrypto.maxLength,
     )).trim();
-    if (VaultCrypto.envelopeId(text) != allVaultsId) {
+    if (VaultCrypto.envelopeId(text) != VaultCrypto.backupId) {
       throw AppError.unsupportedFile;
     }
     return text;

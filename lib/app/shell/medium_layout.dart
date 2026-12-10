@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/accounts/presentation/detail/detail_screen.dart';
-import '../../features/unlock/presentation/unlock_screen.dart';
 import '../../features/vault/presentation/accounts/vault_screen.dart';
 import '../../features/vault/presentation/vault_list/vaults_screen.dart';
 import '../../shared/app_icons.dart';
@@ -21,16 +20,11 @@ class MediumLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
     final vault = selectedVault(context);
-    final open = vault != null && vault.id == app.openId;
-    final glow = vault == null ? null : vaultColor(vault.id, vault.color);
-    final Widget main = switch (vault) {
-      null => const VaultsScreen(),
-      _ when open => const AccountsAndDetail(switcher: true),
-      _ => UnlockScreen(key: ValueKey(vault.id), vault: vault),
-    };
+    final glow = vault == null
+        ? null
+        : vaultColor(vault.id, vault.record.color);
     return ShellNavigator(
       navigatorKey: navigatorKey,
       pages: [
@@ -41,10 +35,12 @@ class MediumLayout extends StatelessWidget {
             onPopInvokedWithResult: (didPop, _) {
               if (!didPop) shell.selectVault(null);
             },
-            child: main,
+            child: vault == null
+                ? const VaultsScreen()
+                : AccountsAndDetail(key: ValueKey(vault.id), switcher: true),
           ),
           glow: glow,
-          floatingActionButton: open ? addAccountButton(context) : null,
+          floatingActionButton: addAccountButton(context),
           floatingActionButtonLocation: const ListPaneEndFloat(),
         ),
         ...openPages(shell, glow: glow),
@@ -71,7 +67,7 @@ class ListPaneEndFloat extends FloatingActionButtonLocation {
   );
 }
 
-/// The open vault's accounts beside the chosen account's detail.
+/// The accounts of the vault on screen beside the chosen account's detail.
 class AccountsAndDetail extends StatelessWidget {
   const AccountsAndDetail({super.key, required this.switcher});
 

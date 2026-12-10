@@ -1,14 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/app_actions.dart';
 import '../../../app/app_scope.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/format.dart';
 import '../../../shared/overlays.dart';
+import '../../unlock/data/secure_key_store.dart';
+import '../../unlock/presentation/credential_prompt.dart';
 import '../domain/app_settings.dart';
+import 'change_passphrase_form.dart';
 import 'clock_row.dart';
 import 'settings_screen.dart';
 
-/// Auto-lock for every vault, and whether codes follow network time.
+/// Locking, the passphrase and biometric unlock, auto-lock, and whether
+/// codes follow network time. All of them cover every vault.
 class SecuritySection extends StatelessWidget {
   const SecuritySection({super.key});
 
@@ -20,6 +25,21 @@ class SecuritySection extends StatelessWidget {
         runAction(context, () => app.updateSettings(next));
     return SettingsCard(
       children: [
+        ListTile(
+          leading: SettingIcon(AppActions.lock.icon),
+          title: Text(AppActions.lock.label),
+          subtitle: const Text('Locks every vault'),
+          trailing: const SettingTrailing(),
+          onTap: app.session.lock,
+        ),
+        ListTile(
+          leading: const SettingIcon(AppIcon.passphrase),
+          title: const Text('Change passphrase'),
+          subtitle: const Text('The one passphrase for all your vaults'),
+          trailing: const SettingTrailing(),
+          onTap: () => changePassphrase(context),
+        ),
+        if (SecureKeyStore.supportsBiometricCache) const _BiometricSwitch(),
         ListTile(
           leading: const SettingIcon(AppIcon.timer),
           title: const Text('Auto-lock'),
@@ -65,3 +85,30 @@ Future<Duration?> _chooseLockAfter(BuildContext context, Duration current) =>
         ),
       ),
     );
+
+/// Biometric unlock. Turning it off asks for the passphrase.
+class _BiometricSwitch extends StatelessWidget {
+  const _BiometricSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.appOf(context);
+    return SwitchListTile(
+      secondary: const SettingIcon(AppIcon.biometric),
+      title: const Text('Biometric unlock'),
+      value: app.biometricEnabled,
+      onChanged: (on) => on
+          ? offerBiometricUnlock(context, reportUnavailable: true)
+          : askPassphrase(
+              context,
+              title: 'Turn off biometric unlock?',
+              message:
+                  'Enter your passphrase to turn it off. The copy of its key '
+                  'is removed from this device.',
+              action: 'Turn off',
+              icon: AppIcon.biometric,
+              onSubmit: app.passphrase.disableBiometric,
+            ),
+    );
+  }
+}

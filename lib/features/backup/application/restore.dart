@@ -1,143 +1,146 @@
+import 'dart:typed_data';
+
 import '../../../shared/errors.dart';
 import '../../vault/application/session_controller.dart';
 import '../../vault/application/vault_session.dart';
-import '../../vault/data/vault_codec.dart';
+import '../../vault/data/vault_crypto.dart';
 import '../../vault/data/vault_store.dart';
-import '../../vault/domain/vault.dart';
+import '../../vault/domain/lock_state.dart';
+import '../../vault/domain/vault_data.dart';
 import '../../vault/domain/vault_name.dart';
 import '../data/backup_bundle.dart';
 import 'restore_entry.dart';
 
-/// Restoring from a backup, in three stages: [openBackup], [unlockEntry] for
-/// each vault whose accounts are chosen or merged, then [applyRestore].
+/// Restoring from a backup: open it with the app's key or the passphrase
+/// it was saved under, choose what to do with each vault, then
+/// [applyRestore].
 class RestoreActions {
-  RestoreActions(this.store, this.session, this.changed, this.now, this.newId);
+  RestoreActions(this.store, this.session, this.now, this.newId);
 
   final VaultStore store;
   final SessionController session;
-  final void Function() changed;
   final DateTime Function() now;
   final String Function() newId;
 
-  /// Opens a backup file with its [password] and lists its vaults, each
-  /// still sealed under its own passphrase. Throws
-  /// [AppError.wrongCredential] when [password] is wrong, or
-  /// [AppError.unsupportedFile] when the file isn't a backup.
-  Future<OpenedBackup> openBackup(
-    String text, {
-    required String password,
-  }) async {
-    final vaults = await BackupBundle.open(text, password);
-    return OpenedBackup([
-      for (final vault in vaults)
-        RestoreEntry(vault, store.record(vault.record.id)),
-    ]);
-  }
-
-  /// Opens [entry]: with the open vault's key when it is the same vault,
-  /// otherwise with [passphrase]. A vault in use with the same ID then
-  /// opens with the backup's key when the passphrase hasn't changed since,
-  /// for a merge; otherwise a merge asks for it. Returns false when
-  /// [passphrase] is needed. Throws [AppError.wrongCredential] when it
-  /// doesn't open.
-  Future<bool> unlockEntry(RestoreEntry entry, {String? passphrase}) async {
+  /// Opens [text] with the app's key, when the backup was saved under the
+  /// passphrase the app has now. Null when it wasn't, or while the app is
+  /// locked: ask for the passphrase then. Throws [AppError.unsupportedFile]
+  /// when the file isn't a backup.
+  OpenedBackup? openWithAppKey(String text) {
     final open = session.current;
-    if (entry.needsLocalPassphrase && open != null && open.id == entry.id) {
-      entry.useLocal(open.copyFor(open.id));
+    if (open == null || !sameKey(VaultCrypto.saltOf(text), open.salt)) {
+      return null;
     }
-    if (!entry.tryLocalKey()) {
-      if (passphrase == null) return false;
-      await entry.openWithPassphrase(passphrase);
+    final key = Uint8List.fromList(open.key);
+    final OpenedEnvelope opened;
+    try {
+      opened = VaultCrypto.open(text, key, expectedId: VaultCrypto.backupId);
+    } on AppError catch (error) {
+      wipeKey(key);
+      if (identical(error, AppError.wrongCredential)) return null;
+      rethrow;
     }
-    final localBlob = store.blobs[entry.id];
-    if (entry.needsLocalPassphrase && localBlob != null) {
-      entry.tryBackupKeyOnLocal(localBlob);
-    }
-    return true;
+    return _read(opened);
   }
 
-  /// Opens this device's vault matching [entry] with its [passphrase], or
-  /// with biometrics when it is null, so [entry] can be merged into it.
-  /// Throws what [SessionController.checkCredential] throws.
-  Future<void> unlockLocal(RestoreEntry entry, String? passphrase) =>
-      store.queue(() async {
-        if (!entry.needsLocalPassphrase) return;
-        entry.useLocal(
-          VaultSession.open(
-            await session.checkCredential(entry.id, passphrase),
-          ),
-        );
-      });
+  /// Opens [text] with the [passphrase] the app had when it was saved.
+  /// Throws [AppError.wrongCredential] when it doesn't open, or
+  /// [AppError.unsupportedFile] when the file isn't a backup.
+  Future<OpenedBackup> openWithPassphrase(
+    String text,
+    String passphrase,
+  ) async => _read(
+    await VaultCrypto.openWithCredential(
+      text,
+      passphrase,
+      expectedId: VaultCrypto.backupId,
+    ),
+  );
 
-  /// Opens [entry] with this device's key for the same vault, released by
-  /// a biometric check. Throws [AppError.olderPassphrase] when the backup
-  /// was made under another passphrase, or what
-  /// [SessionController.checkCredential] throws.
-  Future<void> unlockEntryWithBiometrics(RestoreEntry entry) async {
-    await unlockLocal(entry, null);
-    if (!entry.tryLocalKey()) throw AppError.olderPassphrase;
+  OpenedBackup _read(OpenedEnvelope opened) {
+    try {
+      final data = session.data;
+      return OpenedBackup(opened.key, opened.salt, [
+        for (final vault in BackupBundle.decode(opened.json))
+          RestoreEntry(vault, data?.byId(vault.id)?.record),
+      ]);
+    } catch (_) {
+      wipeKey(opened.key);
+      rethrow;
+    }
   }
 
   /// Saves [choices], keyed by entry ID, as one revision. Entries without a
-  /// choice are skipped. Throws [AppError.needsPassword] when a choice needs
-  /// an entry that isn't open, and [AppError.staleRevision] when the vaults
-  /// changed in a way that no longer fits the choices.
+  /// choice are skipped. On first run, with no vaults yet, the restored
+  /// vaults become the app's, under the passphrase the backup was saved
+  /// with, and the app unlocks. Throws [AppError.staleRevision] when the
+  /// vaults changed in a way that no longer fits the choices.
   Future<RestoreResult> applyRestore(
     OpenedBackup backup,
     Map<String, RestoreChoice> choices,
-  ) => store.queue(() async {
-    final time = now();
-    var catalog = store.catalog;
-    final blobs = {...store.blobs};
-    final names = [for (final record in catalog.activeVaults) record.name];
-    final added = <VaultRecord>[];
-    final merged = <String, VaultPayload>{};
+  ) {
+    final start = session.epoch;
+    return store.queue(() async {
+      if (!store.hasData) return _firstRun(backup, choices, start);
+      final open = session.current;
+      session.ensure(open);
+      final (data, result) = _apply(open!.data, backup, choices);
+      if (result.vaults > 0) {
+        await session.save(open, data.copyWith(changedAt: now()));
+      }
+      return result;
+    });
+  }
+
+  Future<RestoreResult> _firstRun(
+    OpenedBackup backup,
+    Map<String, RestoreChoice> choices,
+    int start,
+  ) async {
+    final (data, result) = _apply(VaultData.empty, backup, choices);
+    if (result.vaults == 0) return result;
+    final created = VaultSession(
+      Uint8List.fromList(backup.key),
+      Uint8List.fromList(backup.salt),
+      data,
+    );
+    await session.begin(created, lock: LockState.initial, start: start);
+    return result;
+  }
+
+  /// [data] with [choices] applied, and what changed.
+  (VaultData, RestoreResult) _apply(
+    VaultData data,
+    OpenedBackup backup,
+    Map<String, RestoreChoice> choices,
+  ) {
     var vaults = 0;
     var duplicates = 0;
     for (final entry in backup.entries) {
       final choice = choices[entry.id];
       if (choice == null || choice.mode == RestoreMode.skip) continue;
-      final local = store.record(entry.id);
-      if (!restoreModes(local).contains(choice.mode)) {
+      final local = data.byId(entry.id);
+      if (!restoreModes(local?.record).contains(choice.mode)) {
         throw AppError.staleRevision;
       }
       vaults++;
       if (local != null && choice.mode == RestoreMode.merge) {
-        final merge = entry.mergeInto(
-          blobs[entry.id]!,
+        final merged = entry.mergeInto(
+          local.contents,
           choice.accountIds,
           onDuplicate: (_) => duplicates++,
         );
-        blobs[entry.id] = merge.blob;
-        merged[entry.id] = merge.payload;
-        catalog = catalog.withRecord(local.copyWith(changedAt: time));
+        data = data.withVault(local.withContents(merged));
         continue;
       }
-      final id = choice.mode == RestoreMode.add ? entry.id : newId();
-      if (!isValidVaultId(id) || blobs.containsKey(id)) {
-        // Another window added a vault with this ID since the choices.
-        throw AppError.staleRevision;
-      }
-      blobs[id] = entry.sealedAs(id, choice.accountIds);
-      final name = sanitizedVaultName(entry.name, existing: names);
-      names.add(name);
-      added.add(
-        VaultRecord(
-          id: id,
-          name: name,
-          createdAt: entry.source.record.createdAt,
-        ),
+      // Under its own ID or a new one, and a name not in use. An ID taken
+      // since the choices, such as by another window, throws.
+      final record = entry.source.record.copyWith(
+        id: choice.mode == RestoreMode.add ? entry.id : newId(),
+        name: sanitizedVaultName(entry.name, existing: data.namesInUse()),
       );
+      data = data.adding(Vault(record, entry.contentsFor(choice.accountIds)));
     }
-    if (vaults == 0) return (vaults: 0, duplicates: 0);
-    await store.commit(
-      catalog.copyWith(vaults: [...catalog.vaults, ...added]),
-      blobs,
-    );
-    final open = session.current;
-    final payload = open == null ? null : merged[open.id];
-    if (payload != null) open!.payload = payload;
-    changed();
-    return (vaults: vaults, duplicates: duplicates);
-  });
+    return (data, (vaults: vaults, duplicates: duplicates));
+  }
 }

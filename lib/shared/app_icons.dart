@@ -14,6 +14,7 @@ enum AppIcon {
   emptyTrash(Icons.delete_sweep_rounded),
   archive(Icons.archive_rounded),
   archived(Icons.inventory_2_rounded),
+  vault(Icons.shield_rounded),
   lock(Icons.lock_rounded),
   lockTimer(Icons.lock_clock_rounded),
   unlocked(Icons.lock_open_rounded),
@@ -56,9 +57,7 @@ enum AppIcon {
   back(Icons.chevron_left_rounded),
   forward(Icons.chevron_right_rounded),
   expand(Icons.unfold_more_rounded),
-  more(Icons.more_vert_rounded),
-  palette(Icons.keyboard_command_key_rounded),
-  torch(Icons.flashlight_on_rounded);
+  palette(Icons.keyboard_command_key_rounded);
 
   const AppIcon(this.data);
 

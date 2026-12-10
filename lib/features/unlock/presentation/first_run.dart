@@ -2,30 +2,33 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_actions.dart';
 import '../../../app/app_scope.dart';
-import '../../../shared/app_icons.dart';
 import '../../../shared/layout.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
-import '../../../shared/widgets/brand_mark.dart';
 import '../../../shared/widgets/vault_seal.dart';
 import '../../backup/presentation/restore/restore_wizard.dart';
-import '../../settings/presentation/settings_screen.dart';
+import '../../vault/presentation/brand_bar.dart';
+import 'first_run_intro.dart';
+import 'set_up_form.dart';
 
-const _title = 'Create your first vault';
-const _subtitle =
-    'Your accounts stay encrypted on this device, behind a passphrase only '
-    'you know.';
+/// First run, around the form that sets the passphrase: one column on
+/// phones, and on wide windows an introduction beside the form in a card.
+/// Restoring a backup instead is offered under the form.
+class FirstRun extends StatefulWidget {
+  const FirstRun({super.key});
 
-/// The first-run page around the Create vault [form]: one column on phones,
-/// and on wide windows an introduction beside the form in a card.
-class FirstRun extends StatelessWidget {
-  const FirstRun({super.key, required this.form});
+  @override
+  State<FirstRun> createState() => _FirstRunState();
+}
 
-  final Widget form;
+class _FirstRunState extends State<FirstRun> {
+  /// Keeps what was typed when the window crosses into the wide layout.
+  final _form = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
+    final form = SetUpForm(key: _form);
     if (context.windowSize == WindowSize.expanded) return _Wide(form: form);
     final theme = context.theme;
     return ListView(
@@ -36,11 +39,11 @@ class FirstRun extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: Space.lg),
-              const _Brand(),
+              const BrandBar(),
               const SizedBox(height: Space.xl),
               Center(child: VaultSeal(color: theme.ring, size: 112)),
               const SizedBox(height: Space.xl),
-              const _Heading(center: true),
+              const FirstRunHeading(center: true),
               const SizedBox(height: Space.xl),
               form,
               const SizedBox(height: Space.lg),
@@ -74,14 +77,7 @@ class _Wide extends StatelessWidget {
             fillColor: theme.surface2,
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Space.lg,
-          children: [
-            Text('New vault', style: theme.headline),
-            form,
-          ],
-        ),
+        child: form,
       ),
     );
     return LayoutBuilder(
@@ -98,7 +94,7 @@ class _Wide extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const _Brand(),
+              const BrandBar(),
               Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1120),
@@ -110,7 +106,7 @@ class _Wide extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 480),
-                            child: const _Introduction(),
+                            child: const FirstRunIntroduction(),
                           ),
                         ),
                       ),
@@ -129,119 +125,6 @@ class _Wide extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Introduction extends StatelessWidget {
-  const _Introduction();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        VaultSeal(color: theme.ring, size: 128),
-        const SizedBox(height: Space.xl),
-        const _Heading(center: false),
-        const SizedBox(height: Space.xl),
-        const _Fact(
-          icon: AppIcon.lock,
-          title: 'Encrypted on this device',
-          text:
-              'AES-256 under a key made from your passphrase. Accounts '
-              'stay here unless you save a backup.',
-        ),
-        const _Fact(
-          icon: AppIcon.passphrase,
-          title: 'Only you know the passphrase',
-          text: "Bitanon never stores it and can't recover it.",
-        ),
-        const _Fact(
-          icon: AppIcon.backup,
-          title: 'Backups you control',
-          text: 'Save an encrypted file, then restore it on any device.',
-        ),
-      ],
-    );
-  }
-}
-
-/// The brand, and Settings: with no vaults in use, this page is the only
-/// way to the theme, restoring and Archived vaults.
-class _Brand extends StatelessWidget {
-  const _Brand();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    spacing: Space.sm,
-    children: [
-      const BrandMark(),
-      Expanded(child: Text('Bitanon', style: context.theme.title)),
-      IconSquareButton.action(
-        AppActions.settings,
-        onPressed: () => AppScope.shellOf(context).open(settingsPage),
-      ),
-    ],
-  );
-}
-
-class _Heading extends StatelessWidget {
-  const _Heading({required this.center});
-
-  final bool center;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
-    final align = center ? TextAlign.center : TextAlign.start;
-    return Column(
-      crossAxisAlignment: center
-          ? CrossAxisAlignment.center
-          : CrossAxisAlignment.start,
-      spacing: Space.md,
-      children: [
-        Semantics(
-          container: true,
-          header: true,
-          child: Text(_title, style: theme.display, textAlign: align),
-        ),
-        Text(_subtitle, style: theme.body, textAlign: align),
-      ],
-    );
-  }
-}
-
-class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.title, required this.text});
-
-  final AppIcon icon;
-  final String title;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.lg),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: Space.lg,
-        children: [
-          IconWell(icon: icon),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: Space.xs,
-              children: [
-                Text(title, style: theme.title),
-                Text(text, style: theme.secondary),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

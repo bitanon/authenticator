@@ -21,8 +21,8 @@ final class AppError implements Exception {
     'Your vaults changed in another window. Try again.',
   );
 
-  /// Wrong passphrases were entered for this vault, so it waits a moment
-  /// before checking another.
+  /// Wrong passphrases were entered, so the app waits a moment before
+  /// checking another.
   static const tooManyTries = AppError._(
     'Too many tries. Wait a moment, then try again.',
   );
@@ -32,16 +32,22 @@ final class AppError implements Exception {
     "Bitanon can't read this file. Choose a supported file and try again.",
   );
 
-  /// More data than a vault, an import file or a backup may hold.
+  /// More data than an import file, the vaults or a backup may hold.
   static const tooLarge = AppError._(
-    "It's too large. Vaults and import files can be up to 8 MB, "
-    'and backups up to 64 MB.',
+    "It's too large. Import files can be up to 8 MB, and your vaults and "
+    'backups up to 64 MB.',
   );
 
   /// An import file with more accounts than one import may add.
   static const tooManyAccounts = AppError._(
     'This file holds more than 1,000 accounts. Split it into smaller files '
     'and import each one.',
+  );
+
+  /// A change that would leave more vaults than the app holds.
+  static const tooManyVaults = AppError._(
+    'Bitanon holds up to 128 vaults, archived ones included. Delete an '
+    'archived vault forever to make room.',
   );
 
   /// An encrypted file that needs its password before it can be read.
@@ -71,36 +77,29 @@ final class AppError implements Exception {
     'Try again.',
   );
 
-  /// The biometric check for a new vault failed or was cancelled, so the
-  /// vault wasn't created.
+  /// The biometric check on first run failed or was cancelled, so the
+  /// passphrase wasn't set.
   static const biometricSetupFailed = AppError._(
     "The biometric check didn't finish. Try again, or turn off biometric "
     'unlock.',
   );
 
-  /// A biometric check that stands in for a vault's passphrase failed or
-  /// was cancelled.
+  /// A biometric check that stands in for the passphrase failed or was
+  /// cancelled.
   static const biometricNotPassed = AppError._(
     "The biometric check didn't pass. Try again, or enter the passphrase.",
   );
 
   /// The key cached for biometric unlock is gone or no longer opens the
-  /// vault, so biometric unlock was turned off.
+  /// vaults, so biometric unlock was turned off.
   static const biometricStopped = AppError._(
-    'Biometric unlock stopped working for this vault and is now off. '
-    'Enter the passphrase, then turn it on again in Settings.',
+    'Biometric unlock stopped working and is now off. Enter your '
+    'passphrase, then turn it on again in Settings.',
   );
 
-  /// This device's key for a vault doesn't open its backup, which was made
-  /// under an earlier passphrase.
-  static const olderPassphrase = AppError._(
-    'This backup was made under an earlier passphrase. Enter the '
-    'passphrase the vault had then.',
-  );
-
-  /// The vault was locked or switched while a change was waiting.
+  /// The app locked while a change was waiting.
   static const sessionChanged = AppError._(
-    'The vault was locked or changed. Open it and try again.',
+    'Bitanon locked before this finished. Unlock it and try again.',
   );
 
   /// The message for any error that isn't an [AppError].

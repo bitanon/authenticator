@@ -11,12 +11,12 @@ import '../../unlock/presentation/biometric_switch.dart';
 import '../../unlock/presentation/credential_prompt.dart';
 import '../../unlock/presentation/new_passphrase_fields.dart';
 
-/// Asks for the open vault's passphrase, a new one and whether to unlock
-/// with biometrics, then seals the vault again under the new one. Only the
+/// Asks for the current passphrase, a new one and whether to unlock with
+/// biometrics, then seals every vault again under the new one. Only the
 /// passphrase opens this: no biometric check stands in for it. Afterwards
-/// offers a fresh backup of every vault, since older ones still hold this
-/// vault under the old passphrase,
-/// and says when biometric unlock is off because its check didn't finish.
+/// offers a fresh backup, since older ones open only with the old
+/// passphrase, and says when biometric unlock is off because its check
+/// didn't finish.
 Future<void> changePassphrase(BuildContext context) async {
   final app = AppScope.appOf(context);
   // Whether biometric unlock was asked for, or null when nothing changed.
@@ -24,8 +24,8 @@ Future<void> changePassphrase(BuildContext context) async {
     context,
     title: 'Change passphrase',
     message:
-        'Backups you already made hold this vault under the current '
-        'passphrase. Back up again after the change.',
+        'It opens all your vaults. Backups you already made still open only '
+        'with the current passphrase, so back up again after the change.',
     builder: (context) => _ChangeForm(biometric: app.biometricEnabled),
   );
   if (biometric == null || !context.mounted) return;
@@ -69,7 +69,7 @@ class _ChangeFormState extends State<_ChangeForm> {
   Future<void> _change() async {
     final biometric = _biometric && SecureKeyStore.supportsBiometricCache;
     if (biometric) FocusManager.instance.primaryFocus?.unfocus();
-    await AppScope.appOf(context).vaultActions.changePassphrase(
+    await AppScope.appOf(context).passphrase.changePassphrase(
       current: _current.text,
       next: _next.text,
       biometric: biometric,
@@ -94,7 +94,6 @@ class _ChangeFormState extends State<_ChangeForm> {
         NewPassphraseFields(
           controller: _next,
           label: 'New passphrase',
-          note: lostPassphraseNote,
         ),
         if (SecureKeyStore.supportsBiometricCache)
           BiometricSwitch(

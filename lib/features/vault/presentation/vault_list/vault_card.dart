@@ -5,25 +5,22 @@ import '../../../../shared/format.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/basics.dart';
-import '../../domain/vault.dart';
+import '../../domain/vault_data.dart';
 import 'vault_menu.dart';
 
-/// An engraved card for one vault: its emblem, name and lock state. A tap
-/// chooses it, and a right-click or long press opens Rename and Archive vault.
+/// An engraved card for one vault: its emblem, name and how many accounts
+/// it holds. A tap chooses it, and a right-click or long press opens Rename
+/// and Archive vault.
 class VaultCard extends StatelessWidget {
   const VaultCard({
     super.key,
     required this.vault,
-    required this.open,
-    required this.accountCount,
     required this.onTap,
     this.selected = false,
     this.dense = false,
   });
 
-  final VaultRecord vault;
-  final bool open;
-  final int accountCount;
+  final Vault vault;
   final VoidCallback onTap;
   final bool selected;
 
@@ -33,10 +30,9 @@ class VaultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    final color = vaultColor(vault.id, vault.color);
-    final status = open ? countLabel(accountCount, 'account') : 'Locked';
+    final color = vaultColor(vault.id, vault.record.color);
     return VaultMenu(
-      vault: vault,
+      vault: vault.record,
       builder: (context, openMenu) => Material(
         color: selected ? theme.selected : theme.surface,
         shape: RoundedRectangleBorder(
@@ -79,54 +75,20 @@ class VaultCard extends StatelessWidget {
                               ? theme.title
                               : theme.title.copyWith(fontSize: 17),
                         ),
-                        Row(
-                          spacing: Space.xs,
-                          children: [
-                            Icon(
-                              (open ? AppIcon.unlocked : AppIcon.lock).data,
-                              size: 14,
-                              color: theme.muted,
-                            ),
-                            Flexible(
-                              child: Text(status, style: theme.secondary),
-                            ),
-                          ],
+                        Text(
+                          countLabel(vault.contents.accounts.length, 'account'),
+                          style: theme.secondary,
                         ),
                       ],
                     ),
                   ),
-                  if (open) _OpenBadge(color: color),
+                  Icon(AppIcon.forward.data, color: theme.dim),
                 ],
               ),
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _OpenBadge extends StatelessWidget {
-  const _OpenBadge({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
-    final ink = theme.dark
-        ? Color.lerp(color, theme.text, 0.5)!
-        : Color.lerp(color, theme.text, 0.55)!;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.sm,
-        vertical: Space.xs / 2,
-      ),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(Radii.pill),
-      ),
-      child: Text('Unlocked', style: theme.caption.copyWith(color: ink)),
     );
   }
 }

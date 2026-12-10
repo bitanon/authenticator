@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:authenticator/features/vault/data/derive_vault_key.dart';
 import 'package:authenticator/features/vault/data/vault_crypto.dart';
-import 'package:authenticator/features/vault/domain/vault.dart';
 import 'package:authenticator/shared/errors.dart';
 import 'package:authenticator/shared/key_derivation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +13,8 @@ void main() {
   final key = Uint8List.fromList(List.generate(32, (i) => i));
   final otherKey = Uint8List.fromList(List.generate(32, (i) => 255 - i));
   final salt = Uint8List.fromList(List.generate(16, (i) => i));
-  final header = 'bitanon.1.vault-1.${base64Url.encode(salt)}.';
+  final header = 'bitanon.1.vaults.${base64Url.encode(salt)}.';
+  const id = VaultCrypto.dataId;
 
   test('derives keys with Argon2id as stored vaults expect', () {
     // From argon2-cffi, the reference implementation, with the same settings:
@@ -40,39 +40,39 @@ void main() {
   });
 
   test('opens what it sealed', () {
-    final blob = VaultCrypto.seal('{"hello":"world"}', key, salt, 'vault-1');
+    final blob = VaultCrypto.seal('{"hello":"world"}', key, salt, id);
     expect(blob, startsWith(header));
-    expect(VaultCrypto.envelopeId(blob), 'vault-1');
-    final opened = VaultCrypto.open(blob, key, expectedId: 'vault-1');
+    expect(VaultCrypto.envelopeId(blob), id);
+    expect(VaultCrypto.saltOf(blob), salt);
+    final opened = VaultCrypto.open(blob, key, expectedId: id);
     expect(opened.json, '{"hello":"world"}');
-    expect(opened.id, 'vault-1');
     expect(opened.salt, salt);
   });
 
   test('uses a fresh nonce each time', () {
-    final first = VaultCrypto.seal('same', key, salt, 'vault-1');
-    expect(VaultCrypto.seal('same', key, salt, 'vault-1'), isNot(first));
+    final first = VaultCrypto.seal('same', key, salt, id);
+    expect(VaultCrypto.seal('same', key, salt, id), isNot(first));
   });
 
   test('refuses a wrong key', () {
-    final blob = VaultCrypto.seal('{}', key, salt, 'vault-1');
+    final blob = VaultCrypto.seal('{}', key, salt, id);
     expect(
       () => VaultCrypto.open(blob, otherKey),
       _throws(AppError.wrongCredential),
     );
   });
 
-  test('refuses an envelope for another ID', () {
-    final blob = VaultCrypto.seal('{}', key, salt, 'vault-1');
+  test('refuses an envelope of the other kind', () {
+    final blob = VaultCrypto.seal('{}', key, salt, id);
     expect(
-      () => VaultCrypto.open(blob, key, expectedId: 'vault-2'),
+      () => VaultCrypto.open(blob, key, expectedId: VaultCrypto.backupId),
       _throws(AppError.unsupportedFile),
     );
   });
 
   test('detects a changed header or body', () {
-    final blob = VaultCrypto.seal('{"a":1}', key, salt, 'vault-1');
-    final moved = blob.replaceFirst('vault-1', 'vault-2');
+    final blob = VaultCrypto.seal('{"a":1}', key, salt, id);
+    final moved = blob.replaceFirst(id, VaultCrypto.backupId);
     expect(
       () => VaultCrypto.open(moved, key),
       _throws(AppError.wrongCredential),
@@ -89,10 +89,11 @@ void main() {
     for (final text in [
       '',
       'hello',
-      'bitanon.2.vault-1.${base64Url.encode(salt)}.AAAA',
+      'bitanon.2.vaults.${base64Url.encode(salt)}.AAAA',
       'bitanon.1..AAAA',
-      'bitanon.1.Vault-1.${base64Url.encode(salt)}.AAAA',
-      'bitanon.1.vault-1.short.AAAA',
+      'bitanon.1.vault-1.${base64Url.encode(salt)}.${'A' * 40}',
+      'bitanon.1.Vaults.${base64Url.encode(salt)}.${'A' * 40}',
+      'bitanon.1.vaults.short.AAAA',
       '${header}AAAA',
       '$header!!!!',
     ]) {
@@ -104,31 +105,29 @@ void main() {
     }
   });
 
-  test('keeps vaults to 8 MiB and full backups to 64 MiB', () {
-    final big = 'A' * VaultCrypto.maxVaultLength;
+  test('keeps envelopes to 64 MiB', () {
+    final big = 'A' * VaultCrypto.maxLength;
     expect(
-      () => VaultCrypto.seal(big, key, salt, 'vault-1'),
+      () => VaultCrypto.seal(big, key, salt, id),
       _throws(AppError.tooLarge),
     );
     expect(
       () => VaultCrypto.envelopeId('$header$big'),
       _throws(AppError.tooLarge),
     );
-    final bundleHeader = header.replaceFirst('vault-1', allVaultsId);
-    expect(VaultCrypto.envelopeId('$bundleHeader$big'), allVaultsId);
   });
 
   test('seal checks its parameters', () {
     expect(
-      () => VaultCrypto.seal('x', key, salt, 'Bad ID'),
+      () => VaultCrypto.seal('x', key, salt, 'vault-1'),
       throwsArgumentError,
     );
     expect(
-      () => VaultCrypto.seal('x', key.sublist(1), salt, 'vault-1'),
+      () => VaultCrypto.seal('x', key.sublist(1), salt, id),
       throwsArgumentError,
     );
     expect(
-      () => VaultCrypto.seal('x', key, salt.sublist(1), 'vault-1'),
+      () => VaultCrypto.seal('x', key, salt.sublist(1), id),
       throwsArgumentError,
     );
   });
@@ -136,7 +135,7 @@ void main() {
   test('opens with the passphrase that sealed it', () async {
     final fresh = VaultCrypto.newSalt();
     final derived = await VaultCrypto.deriveKey('correct horse', fresh);
-    final blob = VaultCrypto.seal('{}', derived, fresh, 'vault-1');
+    final blob = VaultCrypto.seal('{}', derived, fresh, id);
     final opened = await VaultCrypto.openWithCredential(blob, 'correct horse');
     expect(opened.key, derived);
     await expectLater(

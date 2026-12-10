@@ -26,4 +26,4 @@ Only the latest release gets security fixes.
 - Biometric unlock, auto-lock, the wrong-passphrase wait and screen-capture protection
 - Anything that puts a passphrase, setup key, code or vault content in a log, an error message, the clipboard history or another app
 
-Weaknesses of the device itself (an unlocked, rooted or compromised device) and attacks that need the vault's passphrase are out of scope.
+Weaknesses of the device itself (an unlocked, rooted or compromised device) and attacks that need the app's passphrase are out of scope.

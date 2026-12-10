@@ -8,8 +8,8 @@ import '../../../shared/overlays.dart';
 import '../domain/app_settings.dart';
 
 /// Settings the command palette can change, such as "Theme: Dark", with
-/// the current choice marked. Like Settings, it leaves out what locks
-/// vaults until there is a vault.
+/// the current choice marked. Like Settings, it shows only the theme while
+/// the app is locked.
 List<Command> settingsCommands(BuildContext context) {
   final app = AppScope.appOf(context);
   final settings = app.settings;
@@ -36,7 +36,7 @@ List<Command> settingsCommands(BuildContext context) {
         settings.theme == mode,
         settings.copyWith(theme: mode),
       ),
-    if (app.hasVaults) ...[
+    if (app.isUnlocked) ...[
       for (final after in AppSettings.lockChoices)
         choice(
           'Auto-lock: ${spokenDuration(after)}',

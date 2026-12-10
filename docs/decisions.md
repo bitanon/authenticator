@@ -4,9 +4,17 @@ Each entry records a lasting product or security decision, why it was made, and 
 
 ## A fresh build with no backward compatibility
 
-The app had never been released when it was redesigned, so every stored format (vault payload, catalog and backup bundle) starts at version 1 and nothing reads data from earlier builds. Each format keeps its version field. After the first release, any change to a stored format bumps its version and adds a migration with tests.
+The app had never been released when it was redesigned, so every stored format (the stored revision, the encrypted vaults inside it and the backup) starts at version 1 and nothing reads data from earlier builds. Each format keeps its version field. After the first release, any change to a stored format bumps its version and adds a migration with tests.
 
 **Revisit if** an earlier build turns out to have shipped to users.
+
+## One passphrase for the app
+
+The app has one passphrase, set on first run, and it opens every vault. Vaults stay as a way to keep groups of accounts apart, such as work and family, each with its own Trash. An earlier design gave each vault its own passphrase, a separate backup password and a cached biometric key per vault. In practice that meant more secrets to remember, a prompt to move an account between vaults or to restore into one, and a lock state per vault that was hard to follow. One passphrase makes every vault open together, lock together, back up together and move accounts without a prompt.
+
+Every vault, with its name, color and dates, is sealed in one envelope under one Argon2id key. There is one cached biometric key, one wrong-passphrase wait and one auto-lock deadline. A vault that needs a different secret, such as one shared with someone else, isn't supported.
+
+**Revisit if** users need a vault that someone else can open without opening the rest.
 
 ## Nothing is deleted automatically
 
@@ -16,23 +24,23 @@ A deleted account goes to its vault's Trash and an archived vault to Archived va
 
 ## Archiving a vault, and deleting it forever, ask only for confirmation
 
-A vault is never deleted in one step. **Archive vault** moves it to Archived vaults, where it stays encrypted, with its data and its cached biometric key, until the user restores it or deletes it forever. Archiving loses nothing, so it asks only for confirmation and offers Undo. Keeping the biometric key means a restored vault opens with biometrics again, with nothing to set up.
+A vault is never deleted in one step. **Archive vault** moves it to Archived vaults, where it stays encrypted with its data until the user restores it or deletes it forever. Archiving loses nothing, so it asks only for confirmation and offers Undo.
 
-**Delete forever** asks a final confirmation, then removes the vault, its data and its cached biometric key. It asks for no passphrase or biometric check. The user chose this knowing that someone holding an unlocked device could archive a vault and delete it forever with two confirmations; a backup is the protection against that.
+**Delete forever** asks a final confirmation, then removes the vault and its data. It asks for no passphrase or biometric check. The user chose this knowing that someone holding an unlocked device could archive a vault and delete it forever with two confirmations; a backup is the protection against that.
 
-Where a vault's biometric unlock is on, a biometric check can stand in for its passphrase in every passphrase prompt: the system releases the vault's key only to strong biometrics enrolled on the device (no device PIN), which proves the same person is there. Turning biometric unlock off and changing the passphrase ask for the passphrase itself, never biometrics, so neither can be done with only the device and a finger. A new passphrase chosen after a biometric check would lock the owner out of their own vault and every device holding it.
+Where biometric unlock is on, a biometric check can stand in for the passphrase when unlocking and in the access re-check: the system releases the app's key only to strong biometrics enrolled on the device (no device PIN), which proves the same person is there. Turning biometric unlock off and changing the passphrase ask for the passphrase itself, never biometrics, so neither can be done with only the device and a finger. A new passphrase chosen after a biometric check would lock the owner out of their own vaults and every backup.
 
 **Revisit if** Delete forever should be harder to reach on a shared or lost device, or the key store starts accepting the device PIN.
 
 ## The user always chooses the passphrase
 
-The app never generates or suggests a passphrase. A generated one tends to be saved nowhere and lost. A strength meter advises, and a minimum rule (8 characters with a letter, a number and a symbol) blocks the weakest choices. Any letter counts, in any case or script, so the rule never forces a mix of cases. A new passphrase or password is typed once, with a checklist of the rule and **Show** to check it, rather than typed twice.
+The app never generates or suggests a passphrase. A generated one tends to be saved nowhere and lost. A strength meter advises, and a minimum rule (8 characters with a letter, a number and a symbol) blocks the weakest choices. Any letter counts, in any case or script, so the rule never forces a mix of cases. A new passphrase is typed once, with a checklist of the rule and **Show** to check it, rather than typed twice.
 
 **Revisit if** the app gains a safe place to hand a generated passphrase to, such as a password manager integration.
 
 ## Auto-lock after 2 minutes
 
-The open vault locks after 2 minutes without input or in the background. That is long enough to copy a few codes and short enough to limit exposure on a lost device. The choices are 30 seconds, 1, 2 and 5 minutes, plus locking as soon as the app is left.
+The app locks after 2 minutes without input or in the background. That is long enough to copy a few codes and short enough to limit exposure on a lost device. The choices are 30 seconds, 1, 2 and 5 minutes, plus locking as soon as the app is left.
 
 **Revisit if** users report locking too often during normal use.
 
@@ -54,35 +62,37 @@ A time-based code depends on the clock, and a device clock a minute off gives co
 
 **Revisit if** these platforms give apps their network time, or users ask to turn the check off.
 
-## Vault metadata isn't encrypted
+## Vault names are encrypted too
 
-Vault names and colors, the times a vault was changed, backed up or archived, and the count of recent wrong passphrases are stored unencrypted, so the locked vault list, the backup reminder, Archived vaults and the wrong-passphrase wait work without a passphrase. Codes, setup keys and account names stay encrypted.
+Vault names, colors and dates are sealed with the accounts, so a locked app shows nothing about the vaults, not even how many there are. One passphrase opens every vault at once, so the locked app has no vault list to show. Only the settings, whether biometric unlock is on and the wrong-passphrase count are stored unencrypted, beside the sealed vaults, so the theme, auto-lock and the wait work while the app is locked.
 
-**Revisit if** vault names become sensitive for users, for example by naming the services inside.
+**Revisit if** the locked app needs to show something about the vaults.
 
-## Settings live in the catalog
+## Settings are stored beside the vaults
 
-Theme and auto-lock settings are saved with the vault list, in the same revision, rather than in a separate preferences store. That dropped the `shared_preferences` package and keeps one storage path to secure.
+Theme and auto-lock settings are saved in the same revision as the sealed vaults, rather than in a separate preferences store. That dropped the `shared_preferences` package and keeps one storage path to secure.
 
-**Revisit if** a setting must be read before the catalog loads.
+**Revisit if** a setting must be read before the stored revision loads.
 
 ## One encrypted file per backup, always of every vault
 
-A backup is one `.anon` file sealed under a password the user chooses, holding each vault's own encrypted data. It replaced a ZIP with a generated password, which dropped the `archive` package and the second secret users had to store. Each backup is reopened before it is saved; the app can't re-read the saved file on every platform, so it says "checked", not "verified".
+A backup is one `.anon` file holding every vault, archived ones included, sealed under the app's own key, so it opens with the passphrase. There is no backup password to choose or remember. It replaced a ZIP with a generated password, which dropped the `archive` package. Each backup is reopened before it is saved; the app can't re-read the saved file on every platform, so it says "checked", not "verified".
 
-There is no backup of a single vault. One kind of file means one file to keep safe and one password to remember, and the restore wizard already lets the user choose which vaults and accounts to bring back. A backup of one vault saved the vault's file as it was, so it also put part of the vault name in the file name.
+There is no backup of a single vault. One kind of file means one file to keep safe, and the restore wizard already lets the user choose which vaults and accounts to bring back. Archived vaults are in backups, so archiving a vault never takes it out of the user's safety net.
+
+A backup saved under the passphrase the app has now opens without a prompt. After a passphrase change, older backups ask for the passphrase they were saved under; that check runs against the file, not the app, so it doesn't add to the wrong-passphrase wait. On first run, the passphrase that opens the backup becomes the app's, so the user has one passphrase to remember, and devices restored from the same backup open each other's backups without a prompt.
 
 **Revisit if** backups need to hold something other than vaults, or users need to hand one vault to someone else.
 
 ## Passphrase fields keep password managers out
 
-Passphrase and password fields opt out of autofill, so no password manager offers to fill or save them, and keyboards don't suggest or learn from them. Their text can't be copied or cut, even while shown, so it never reaches the clipboard where other apps can read it. A vault passphrase saved in another app is only as safe as that app, and a save prompt that appears while a biometric prompt is open cancels the check. Pasting still works, since it is the user's own action. On the web, `web/no-autofill.js` adds the attributes common browser extensions read as "skip this field", which most respect but none must.
+Passphrase and password fields opt out of autofill, so no password manager offers to fill or save them, and keyboards don't suggest or learn from them. Their text can't be copied or cut, even while shown, so it never reaches the clipboard where other apps can read it. A passphrase saved in another app is only as safe as that app, and a save prompt that appears while a biometric prompt is open cancels the check. Pasting still works, since it is the user's own action. On the web, `web/no-autofill.js` adds the attributes common browser extensions read as "skip this field", which most respect but none must.
 
 **Revisit if** users ask to keep vault passphrases in their own password manager.
 
 ## Biometric unlock needs Android 9
 
-On Android 6 to 8 the secure storage library releases a saved key without asking for a biometric check, so biometric unlock there would open the vault with no check at all. The app hides the switch below Android 9 (API 28), where the check is enforced, and the vault opens with its passphrase.
+On Android 6 to 8 the secure storage library releases a saved key without asking for a biometric check, so biometric unlock there would open the vault with no check at all. The app hides the switch below Android 9 (API 28), where the check is enforced, and the app opens with the passphrase.
 
 **Revisit if** the secure storage library enforces the check on older versions, or the minimum Android version rises to 9.
 
@@ -118,7 +128,7 @@ A passphrase is turned into Unicode NFC before Argon2id, using the small `unorm_
 
 ## The wrong-passphrase wait outlasts a restart
 
-Each wrong passphrase doubles the wait before the next try, up to 32 seconds, and the count and end of the wait are kept in the vault's record. Closing and reopening the app doesn't reset them. A device clock set back can't stretch the wait past the longest one.
+Each wrong passphrase doubles the wait before the next try, up to 32 seconds, and the count and end of the wait are stored beside the sealed vaults. Closing and reopening the app doesn't reset them. A device clock set back can't stretch the wait past the longest one.
 
 **Revisit if** people lock themselves out in normal use; the wait is short by design, since Argon2id already makes each guess slow.
 

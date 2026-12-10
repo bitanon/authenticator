@@ -4,36 +4,38 @@ This page explains how backups are restored and merged, how accounts move betwee
 
 ## Backup files
 
-A backup is one `.anon` file that holds every vault that isn't archived. There is no backup of a single vault; the wizard below lets you choose which vaults and accounts to restore.
+A backup is one `.anon` file that holds every vault, archived ones included. There is no backup of a single vault; the wizard below lets you choose which vaults and accounts to restore.
 
-- **Holds:** each vault's own encrypted data, still sealed under its own passphrase.
-- **Opens with:** the backup password, then each vault's passphrase.
-- **File name:** `bitanon-all-` and the save time.
+- **Holds:** every vault's name, color and dates, its accounts, its Trash and its deletion records.
+- **Opens with:** the passphrase the app had when the backup was saved. There is no separate backup password.
+- **File name:** `bitanon-backup-` and a random part.
 - **Limit:** 64 MiB and 128 vaults.
 
-The file is sealed with AES-256-GCM under an Argon2id key from the backup password. Each backup is reopened before it is saved, so a file that was saved can be opened.
+The file is sealed with AES-256-GCM under the app's own key, the one its passphrase makes, so it opens with that passphrase. Each backup is reopened before it is saved, so a file that was saved can be opened.
 
 ## The restore wizard
 
-1. **Choose a file.**
-2. **Unlock it** with the backup password. A file that isn't a backup is refused before the password is asked for.
+1. **Choose a file.** A file that isn't a backup is refused before anything is asked.
+2. **Open it.** A backup saved under the passphrase the app has now opens straight away. Otherwise the wizard asks for the passphrase the app had when the backup was saved. That check is against the file, so a wrong guess doesn't make the app wait.
 3. **Choose what to do with each vault:**
    - **Add** keeps the vault's ID. It is offered when this device has no vault with that ID.
    - **Merge** brings its accounts into the vault on this device with the same ID.
    - **Add as copy** adds it under a new ID. A name that is taken gets " 2", " 3" and so on.
    - **Skip** leaves it out.
-4. **Choose accounts.** Once a vault is opened with the passphrase it had when it was backed up, its accounts appear with tick boxes. Accounts this device already holds are marked. Accounts the destination vault deleted are shown but can't be ticked: restore them from its Trash instead.
-5. **Review the summary and select Restore.** Any vault that still needs a passphrase asks for it then. A merge also needs the destination vault's passphrase, unless it's the open vault or still has the passphrase the backup's vault opened with.
+4. **Choose accounts.** Each vault's accounts appear with tick boxes. Accounts this device already holds are marked. Accounts the destination vault deleted are shown but can't be ticked: restore them from its Trash instead.
+5. **Review the summary and select Restore.**
 
-When the vault on this device with the same ID has biometric unlock on, its passphrase prompts also offer **Use biometrics**. That opens the destination for a merge, and opens the backup's vault too when the backup was made under the passphrase the vault still has. A backup made under an earlier passphrase still needs that passphrase.
+The restored vaults are sealed under the app's passphrase with the rest, whatever passphrase the backup opened with.
 
 Everything is saved as one revision. If the vaults change while the wizard is open in a way that no longer fits your choices, nothing is saved and you start again. Cancelling any prompt saves nothing.
 
 A vault on this device that is in **Archived vaults** can't be merged into. Restore it from Archived vaults first, or add the backup's vault as a copy.
 
-A copy with only some accounts chosen is sealed again with just those accounts and an empty trash. A copy with every account keeps the backup's own encrypted data.
+A vault that was archived when the backup was saved comes back archived with Add and Add as copy. A merge keeps the vault on this device as it is.
 
-On a device with no vaults yet, such as on first run, every vault in the backup is added.
+Add and Add as copy with every account bring the vault's Trash too. With only some accounts chosen, the Trash stays behind.
+
+**On first run** the wizard opens from the first-run page, and every vault in the backup starts as Add. The passphrase that opened the backup becomes the app's passphrase, and the app unlocks with the restored vaults. Two devices restored from the same backup share the same key, so backups saved on either open on the other without a prompt.
 
 ## How accounts merge
 
@@ -56,20 +58,19 @@ Each vault records the credential of every account it deleted, whether the accou
 
 ## Move or copy an account
 
-**Move or copy** in an account's details sends it to another vault after you enter that vault's passphrase, or pass a biometric check when its biometric unlock is on. Both vaults are saved in one revision. A move records a deletion in the source vault without putting the account in its Trash. If the destination already holds the account, the app says so and changes nothing.
+**Move or copy** in an account's details sends it to another vault in use. The passphrase opens every vault, so nothing is asked. Both vaults are saved in one revision. A move records a deletion in the source vault without putting the account in its Trash. If the destination already holds the account, the app says so and changes nothing.
 
 ## Trash
 
-- **Delete** moves an account to its vault's **Trash**, with **Undo** right after. It stays there, still encrypted, and in that vault's backups, until you choose **Delete forever** or **Empty trash**. Both ask for confirmation.
+- **Delete** moves an account to its vault's **Trash**, with **Undo** right after. It stays there, still encrypted, and in backups, until you choose **Delete forever** or **Empty trash**. Both ask for confirmation.
 - Tapping an account in Trash shows its details. **Restore** puts it back and clears its deletion record.
 
 ## Archived vaults
 
 - Archived vaults opens only from Settings.
-- **Archive vault** asks for confirmation only. The vault then moves to **Archived vaults**, with **Undo** right after. If it was open, it locks first.
-- An archived vault stays encrypted with all its data. It can't be opened, isn't in backups and can't be merged into. Its ID stays reserved.
-- Archiving keeps the vault's biometric unlock and its cached key, so a restored vault opens with biometrics again.
+- **Archive vault** asks for confirmation only. The vault then moves to **Archived vaults**, with **Undo** right after.
+- An archived vault stays encrypted with all its data, and is in backups. Its accounts can't be shown, changed or merged into until it is restored.
 - **Restore** needs nothing. A name that is now taken gets " 2", " 3" and so on.
-- **Delete forever** asks a final confirmation, then removes that vault and its cached biometric key for good. There is no way to empty Archived vaults in one step.
+- **Delete forever** asks a final confirmation, then removes that vault for good. There is no way to empty Archived vaults in one step.
 
 The code is in [restore.dart](../lib/features/backup/application/restore.dart), [restore_entry.dart](../lib/features/backup/application/restore_entry.dart) and [account_merge.dart](../lib/features/accounts/domain/account_merge.dart).

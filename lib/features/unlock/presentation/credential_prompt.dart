@@ -88,8 +88,8 @@ Widget _menuWithoutCopy(BuildContext context, EditableTextState state) =>
 /// Asks for a passphrase and passes it to [onSubmit]. A wrong one keeps the
 /// prompt open with its error. Resolves true once [onSubmit] succeeds.
 ///
-/// With [biometricVault], whose biometric unlock is on, the prompt also
-/// offers Use biometrics, which runs [onBiometric] instead.
+/// While biometric unlock is on, [onBiometric] adds Use biometrics, which
+/// runs it instead.
 Future<bool> askPassphrase(
   BuildContext context, {
   required String title,
@@ -98,7 +98,6 @@ Future<bool> askPassphrase(
   required Future<void> Function(String passphrase) onSubmit,
   String label = 'Passphrase',
   AppIcon icon = AppIcon.unlocked,
-  String? biometricVault,
   Future<void> Function()? onBiometric,
 }) async {
   final done = await showAdaptive<bool>(
@@ -110,7 +109,6 @@ Future<bool> askPassphrase(
       action: action,
       icon: icon,
       onSubmit: onSubmit,
-      biometricVault: biometricVault,
       onBiometric: onBiometric,
     ),
   );
@@ -123,7 +121,6 @@ class _PassphrasePrompt extends StatefulWidget {
     required this.action,
     required this.icon,
     required this.onSubmit,
-    this.biometricVault,
     this.onBiometric,
   });
 
@@ -131,7 +128,6 @@ class _PassphrasePrompt extends StatefulWidget {
   final String action;
   final AppIcon icon;
   final Future<void> Function(String passphrase) onSubmit;
-  final String? biometricVault;
   final Future<void> Function()? onBiometric;
 
   @override
@@ -159,7 +155,7 @@ class _PassphrasePromptState extends State<_PassphrasePrompt> {
       children: [
         PassphraseField(controller: _value, label: widget.label),
         if (widget.onBiometric case final onBiometric?)
-          if (biometricsReady(context, widget.biometricVault))
+          if (biometricsReady(context))
             BiometricOption(
               onPassed: () async {
                 await onBiometric();
@@ -178,7 +174,7 @@ class _PassphrasePromptState extends State<_PassphrasePrompt> {
 /// Checks access before a sensitive action, such as showing a setup key:
 /// within a minute of the last check, with biometrics, or with the
 /// passphrase. The prompt's button is named after [action].
-Future<bool> confirmVaultAccess(
+Future<bool> confirmAccess(
   BuildContext context, {
   required String action,
 }) async {
@@ -191,23 +187,22 @@ Future<bool> confirmVaultAccess(
   final confirmed = await askPassphrase(
     context,
     title: "Confirm it's you",
-    message: 'Enter the passphrase of this vault to continue.',
+    message: 'Enter your passphrase to continue.',
     action: action,
     onSubmit: (passphrase) async {
-      if (!identical(open, session.current)) throw AppError.sessionChanged;
+      session.ensure(open);
       await session.confirmPassphrase(passphrase);
     },
-    biometricVault: open.id,
     onBiometric: () async {
-      if (!identical(open, session.current)) throw AppError.sessionChanged;
+      session.ensure(open);
       if (!await session.verifyAccess()) throw AppError.biometricNotPassed;
     },
   );
   return confirmed && context.mounted;
 }
 
-/// Offers to cache the open vault's key behind biometric unlock. Saving it
-/// asks for biometrics once.
+/// Offers to cache the app's key behind biometric unlock. Saving it asks
+/// for biometrics once.
 Future<void> offerBiometricUnlock(
   BuildContext context, {
   bool reportUnavailable = false,
@@ -215,7 +210,7 @@ Future<void> offerBiometricUnlock(
   final app = AppScope.appOf(context);
   await runAction(
     context,
-    () => app.vaultActions.enrollBiometric(() async {
+    () => app.passphrase.enrollBiometric(() async {
       final available =
           SecureKeyStore.supportsBiometricCache &&
           await Biometric.instance.isAvailable();
@@ -230,10 +225,10 @@ Future<void> offerBiometricUnlock(
         context,
         title: 'Turn on biometric unlock?',
         message:
-            "Bitanon saves a copy of this vault's key in your device's "
-            'secure storage, such as the Keychain, released only after a '
-            'biometric check. Your passphrase is never stored. Turning it '
-            'off in Settings removes the copy.',
+            'Bitanon saves a copy of the key made from your passphrase in '
+            "your device's secure storage, such as the Keychain, released "
+            'only after a biometric check. Your passphrase is never stored. '
+            'Turning it off in Settings removes the copy.',
         action: 'Turn on',
       );
       return consent && context.mounted;

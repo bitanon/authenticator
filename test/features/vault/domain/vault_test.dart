@@ -7,20 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final t1 = DateTime(2026, 1, 1);
   final t2 = DateTime(2026, 1, 2);
-  final t3 = DateTime(2026, 1, 3);
 
-  VaultRecord record({
-    DateTime? changed,
-    DateTime? backedUp,
-    DateTime? dismissed,
-  }) => VaultRecord(
-    id: 'vault-1',
-    name: 'Work',
-    createdAt: t1,
-    changedAt: changed,
-    backedUpAt: backedUp,
-    reminderDismissedAt: dismissed,
-  );
+  final record = VaultRecord(id: 'vault-1', name: 'Work', createdAt: t1);
 
   group('VaultRecord', () {
     test('round-trips through JSON', () {
@@ -28,70 +16,62 @@ void main() {
         id: 'vault-1',
         name: 'Work',
         createdAt: t1,
-        biometric: true,
-        changedAt: t2,
-        backedUpAt: t1,
-        reminderDismissedAt: t2,
-        archivedAt: t3,
+        archivedAt: t2,
         color: 4,
-        wrongTries: (count: 3, until: t3),
       );
-      for (final value in [full, record()]) {
+      for (final value in [full, record]) {
         expect(VaultRecord.fromJson(jsonDecode(jsonEncode(value))), value);
       }
     });
 
-    test('reads an unreadable color as the one its ID picks', () {
-      final json = record().toJson();
-      for (final odd in [-1, 'blue', 2.5]) {
-        expect(VaultRecord.fromJson({...json, 'color': odd})?.color, isNull);
+    test('needs every field, each of the right kind', () {
+      final json = record.toJson();
+      for (final key in json.keys) {
+        expect(
+          VaultRecord.fromJson({...json}..remove(key)),
+          isNull,
+          reason: key,
+        );
       }
-    });
-
-    test('needs an ID, a name, a creation time and the biometric flag', () {
-      final json = record().toJson();
-      for (final key in ['id', 'name', 'createdAt', 'biometric']) {
-        expect(VaultRecord.fromJson({...json}..remove(key)), isNull);
+      for (final (key, odd) in [
+        ('id', 'Upper'),
+        ('id', ''),
+        ('name', 3),
+        ('createdAt', 'today'),
+        ('createdAt', 8640000000000001),
+        ('archivedAt', 'yesterday'),
+        ('color', -1),
+        ('color', 'blue'),
+      ]) {
+        expect(
+          VaultRecord.fromJson({...json, key: odd}),
+          isNull,
+          reason: '$key: $odd',
+        );
       }
-      expect(VaultRecord.fromJson({...json, 'id': allVaultsId}), isNull);
-      expect(VaultRecord.fromJson({...json, 'id': 'Upper'}), isNull);
-      expect(VaultRecord.fromJson({...json, 'createdAt': 'today'}), isNull);
-    });
-
-    test('reads an unreadable optional time as never', () {
-      final json = {...record().toJson(), 'changedAt': 'yesterday'};
-      expect(VaultRecord.fromJson(json)?.changedAt, isNull);
-    });
-
-    test('needs a backup after a change nobody saved or dismissed', () {
-      expect(record().needsBackup, isFalse);
-      expect(record(changed: t1).needsBackup, isTrue);
-      expect(record(changed: t1, backedUp: t1).needsBackup, isFalse);
-      expect(record(changed: t1, backedUp: t2).needsBackup, isFalse);
-      expect(record(changed: t2, backedUp: t1).needsBackup, isTrue);
-      expect(
-        record(changed: t2, backedUp: t1, dismissed: t3).needsBackup,
-        isFalse,
-      );
-      expect(
-        record(changed: t3, backedUp: t1, dismissed: t2).needsBackup,
-        isTrue,
-      );
     });
 
     test('moves to and from Archived vaults', () {
-      final archived = record().withArchivedAt(t2);
+      final archived = record.withArchivedAt(t2);
       expect(archived.isArchived, isTrue);
       expect(archived.copyWith(name: 'Renamed').archivedAt, t2);
-      expect(archived.withArchivedAt(null), record());
+      expect(archived.withArchivedAt(null), record);
+    });
+
+    test('keeps everything but the ID and name in a copy', () {
+      final copy = record
+          .withArchivedAt(t2)
+          .copyWith(id: 'vault-2', name: 'Work 2');
+      expect(copy.id, 'vault-2');
+      expect(copy.name, 'Work 2');
+      expect(copy.createdAt, t1);
+      expect(copy.archivedAt, t2);
     });
   });
 
   group('IDs', () {
-    test('reserve the full backup ID and device names', () {
-      expect(isValidEnvelopeId(allVaultsId), isTrue);
-      expect(isValidVaultId(allVaultsId), isFalse);
-      for (final id in ['', 'con', 'lpt1', 'Work', 'a b', 'a.b', 'x' * 65]) {
+    test('use a short, safe alphabet', () {
+      for (final id in ['', 'Work', 'a b', 'a.b', 'a/b', 'x' * 65]) {
         expect(isValidVaultId(id), isFalse, reason: id);
       }
       expect(isValidVaultId('work-2'), isTrue);
@@ -102,6 +82,13 @@ void main() {
       expect(ids, hasLength(200));
       expect(ids.every(isValidVaultId), isTrue);
     });
+  });
+
+  test('storedTime reads only times a DateTime can hold', () {
+    expect(storedTime(t1.millisecondsSinceEpoch), t1);
+    for (final odd in [null, 'today', 1.5, 8640000000000001]) {
+      expect(storedTime(odd), isNull, reason: '$odd');
+    }
   });
 
   group('names', () {

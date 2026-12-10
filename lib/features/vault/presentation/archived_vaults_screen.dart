@@ -9,7 +9,7 @@ import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/pages.dart';
-import '../domain/vault.dart';
+import '../domain/vault_data.dart';
 import 'restorable_sheet.dart';
 
 const archivedVaultsPage = ShellPage('archived-vaults', _build);
@@ -43,9 +43,9 @@ class ArchivedVaultsScreen extends StatelessWidget {
                     spacing: Space.md,
                     children: [
                       Text(
-                        'Archived vaults stay encrypted. Restore puts a vault '
-                        'back in your list as it was, with the same '
-                        'passphrase.',
+                        'Archived vaults stay encrypted, and backups keep '
+                        'them. Restore puts a vault back in your list as it '
+                        'was.',
                         style: context.theme.caption,
                       ),
                       for (final vault in vaults) _ArchivedVaultRow(vault),
@@ -61,39 +61,29 @@ class ArchivedVaultsScreen extends StatelessWidget {
 class _ArchivedVaultRow extends StatelessWidget {
   const _ArchivedVaultRow(this.vault);
 
-  final VaultRecord vault;
+  final Vault vault;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.appOf(context);
-    final backedUp = vault.backedUpAt;
-    final archivedAt = vault.archivedAt ?? app.now();
+    final record = vault.record;
+    final archivedAt = record.archivedAt ?? app.now();
     final RestorableItem item = (
       name: vault.name,
-      color: vaultColor(vault.id, vault.color),
+      color: vaultColor(vault.id, record.color),
       status: 'Archived ${relativeTime(context, archivedAt, app.now())}',
       facts: [
-        ('Created', shortDate(context, vault.createdAt)),
-        (
-          'Last backup',
-          backedUp == null
-              ? 'Never'
-              : relativeTime(context, backedUp, app.now()),
-        ),
+        ('Created', shortDate(context, record.createdAt)),
+        ('Accounts', '${vault.contents.accounts.length}'),
       ],
-      restoreNote:
-          'Restore puts ${vault.name} back in your vault list. It opens with '
-          'the same passphrase.',
+      restoreNote: 'Restore puts ${vault.name} back in your vault list.',
     );
     return RestorableRow(
       item: item,
       onTap: () => showRestorableSheet(
         context,
         item: item,
-        forgetWarning: vault.biometric
-            ? 'The vault, all its accounts and its biometric unlock on this '
-                  'device will be gone for good.'
-            : 'The vault and all its accounts will be gone for good.',
+        forgetWarning: 'The vault and all its accounts will be gone for good.',
         restore: () => app.vaultActions.restore(vault.id),
         deleteForever: () => app.vaultActions.deleteForever(vault.id),
       ),

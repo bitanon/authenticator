@@ -18,7 +18,7 @@ const restorePage = ShellPage('restore', _build);
 
 Widget _build(BuildContext context) => const RestoreWizard();
 
-/// Restores from a backup file on one page: choose the file, unlock it,
+/// Restores from a backup file on one page: choose the file, open it,
 /// choose what to do with each vault and which accounts to bring, then
 /// restore.
 class RestoreWizard extends StatefulWidget {
@@ -45,46 +45,44 @@ class _RestoreWizardState extends State<RestoreWizard> {
     super.dispose();
   }
 
+  /// Opens a backup with the app's key when it was saved under the current
+  /// passphrase, and otherwise asks for the passphrase it was saved under.
   Future<void> _choose() async {
     final app = AppScope.appOf(context);
     final file = await app.session.autoLock.whileAway(BackupFile.pick);
     if (file == null || !mounted) return;
-    OpenedBackup? opened;
-    // A backup that opens after the prompt closed, such as on a lock, has
-    // no one to wipe its keys, so it is wiped here.
-    var waiting = true;
-    void keep(OpenedBackup result) {
-      if (!waiting) return result.dispose();
-      opened?.dispose();
-      opened = result;
-    }
-
-    try {
-      await askPassphrase(
-        context,
-        title: 'Open the backup',
-        message: 'Enter the password you chose for this backup.',
-        label: 'Backup password',
-        action: 'Open',
-        onSubmit: (password) async =>
-            keep(await app.restores.openBackup(file, password: password)),
-      );
-    } finally {
-      waiting = false;
+    var opened = app.restores.openWithAppKey(file);
+    if (opened == null) {
+      // A backup that opens after the prompt closed, such as on a lock, has
+      // no one to wipe its key, so it is wiped here.
+      var waiting = true;
+      try {
+        await askPassphrase(
+          context,
+          title: 'Open the backup',
+          message: app.hasPassphrase
+              ? 'Enter the passphrase Bitanon had when this backup was saved.'
+              : 'Enter the passphrase Bitanon had when this backup was saved. '
+                    'It becomes your passphrase on this device.',
+          action: 'Open',
+          onSubmit: (passphrase) async {
+            final result = await app.restores.openWithPassphrase(
+              file,
+              passphrase,
+            );
+            if (!waiting) return result.dispose();
+            opened?.dispose();
+            opened = result;
+          },
+        );
+      } finally {
+        waiting = false;
+      }
     }
     final backup = opened;
     if (backup == null) return;
     if (!mounted) return backup.dispose();
-    try {
-      for (final entry in backup.entries) {
-        await app.restores.unlockEntry(entry);
-      }
-    } catch (_) {
-      backup.dispose();
-      rethrow;
-    }
-    if (!mounted) return backup.dispose();
-    // The keys it holds lock with the app, open vault or not.
+    // The key and accounts it holds lock with the app.
     _release ??= app.session.autoLock.hold();
     setState(() {
       _backup?.dispose();
@@ -131,13 +129,11 @@ class _RestoreWizardState extends State<RestoreWizard> {
                               setState(() => _modes[entry.id] = mode),
                           onPicks: (picks) =>
                               setState(() => _picks[entry.id] = picks),
-                          onOpened: () => setState(() {}),
                         ),
                       RestoreSummary(
                         backup: backup,
                         modes: _modes,
                         picks: _picks,
-                        onOpened: () => setState(() {}),
                       ),
                       const SizedBox(height: Space.xl),
                     ],

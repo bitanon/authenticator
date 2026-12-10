@@ -1,5 +1,5 @@
 import 'package:authenticator/features/vault/application/passphrase_wait.dart';
-import 'package:authenticator/features/vault/domain/vault.dart';
+import 'package:authenticator/features/vault/domain/lock_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -13,10 +13,7 @@ void main() {
 
   VaultRevision revision(int number) => VaultRevision(
     number,
-    CatalogState(
-      settings: AppSettings(lockAfter: Duration(seconds: number)),
-    ),
-    const {},
+    settings: AppSettings(lockAfter: Duration(seconds: number)),
   );
 
   setUp(() async {

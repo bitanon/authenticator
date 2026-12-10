@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/unlock/presentation/unlock_screen.dart';
 import '../../features/vault/presentation/accounts/vault_screen.dart';
 import '../../features/vault/presentation/vault_list/vault_rail.dart';
 import '../../shared/app_icons.dart';
@@ -22,24 +21,18 @@ class ExpandedLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
     final vault = selectedVault(context);
-    final open = vault != null && vault.id == app.openId;
-    final glow = vault == null ? null : vaultColor(vault.id, vault.color);
-    final Widget main = switch (vault) {
-      null => const EmptyState(
-        icon: AppIcon.lock,
-        title: 'Choose a vault',
-        message: 'Open a vault from the list to see its accounts.',
-      ),
-      _ when open => const AccountsAndDetail(switcher: false),
-      _ => UnlockScreen(
-        key: ValueKey(vault.id),
-        vault: vault,
-        canGoBack: false,
-      ),
-    };
+    final glow = vault == null
+        ? null
+        : vaultColor(vault.id, vault.record.color);
+    final Widget main = vault == null
+        ? const EmptyState(
+            icon: AppIcon.vault,
+            title: 'Choose a vault',
+            message: 'Choose a vault from the list to see its accounts.',
+          )
+        : AccountsAndDetail(key: ValueKey(vault.id), switcher: false);
     // A Material rather than a Scaffold, so each page's own Scaffold shows
     // the snackbars and keeps them clear of its Add account button.
     return Material(
@@ -64,7 +57,7 @@ class ExpandedLayout extends StatelessWidget {
                   main,
                   glow: glow,
                   besideRail: true,
-                  floatingActionButton: open ? addAccountButton(context) : null,
+                  floatingActionButton: addAccountButton(context),
                   floatingActionButtonLocation: const ListPaneEndFloat(),
                 ),
                 ...openPages(shell, glow: glow, besideRail: true),

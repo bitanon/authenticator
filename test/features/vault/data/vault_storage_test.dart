@@ -1,8 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:authenticator/features/settings/domain/app_settings.dart';
 import 'package:authenticator/features/vault/data/vault_storage.dart';
-import 'package:authenticator/features/vault/domain/vault.dart';
+import 'package:authenticator/features/vault/domain/lock_state.dart';
 import 'package:authenticator/shared/errors.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
@@ -10,117 +11,66 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 Matcher get _unsupported => throwsA(same(AppError.unsupportedFile));
 
 void main() {
-  final created = DateTime.fromMillisecondsSinceEpoch(1700000000000);
-  final work = VaultRecord(
-    id: 'work',
-    name: 'Work',
-    createdAt: created,
-    biometric: true,
-    changedAt: created,
-  );
-  final home = VaultRecord(id: 'home', name: 'Home', createdAt: created);
-  final old = VaultRecord(
-    id: 'old',
-    name: 'Old',
-    createdAt: created,
-  ).withArchivedAt(created);
+  final data = File('test/fixtures/formats/vaults.txt').readAsStringSync();
+  final backup = File('test/fixtures/formats/backup.anon').readAsStringSync();
   const settings = AppSettings(
     theme: ThemeMode.dark,
     lockAfter: Duration(seconds: 30),
     lockOnLeave: true,
   );
+  final lock = const LockState(biometric: true).withWrongTries((
+    count: 2,
+    until: DateTime.fromMillisecondsSinceEpoch(1700000000000),
+  ));
+  final revision = VaultRevision(
+    7,
+    settings: settings,
+    lock: lock,
+    data: data,
+  );
 
-  group('CatalogState', () {
-    test('round-trips records, the last vault and settings', () {
-      final catalog = CatalogState(
-        vaults: [work, home, old],
-        activeId: 'home',
-        settings: settings,
-      );
-      final read = CatalogState.fromJson(
-        jsonDecode(jsonEncode(catalog.toJson())),
-      );
-      expect(read.vaults, [work, home, old]);
-      expect(read.activeId, 'home');
-      expect(read.settings, settings);
-      expect(read.activeVaults, [work, home]);
-    });
+  Map<String, Object?> json() =>
+      jsonDecode(revision.encode()) as Map<String, Object?>;
 
-    test('never picks an archived or unknown vault as the last one', () {
-      CatalogState read(String? activeId, List<VaultRecord> vaults) =>
-          CatalogState.fromJson(
-            CatalogState(vaults: vaults, activeId: activeId).toJson(),
-          );
-      expect(read('old', [old, work, home]).activeId, 'work');
-      expect(read('gone', [work]).activeId, 'work');
-      expect(read(null, [old]).activeId, isNull);
-    });
-
-    test('skips broken records and repeated IDs', () {
-      final json = CatalogState(vaults: [work]).toJson();
-      json['vaults'] = [
-        work.toJson(),
-        {...work.toJson(), 'name': 'Again'},
-        {'id': 'no-name'},
-        {...home.toJson(), 'id': allVaultsId},
-        'nonsense',
-        home.toJson(),
-      ];
-      expect(CatalogState.fromJson(json).vaults, [work, home]);
-    });
-
-    test('rejects an unknown version', () {
-      for (final json in [
-        {...CatalogState.empty.toJson(), 'version': 2},
-        {'version': 1},
-        'text',
-      ]) {
-        expect(() => CatalogState.fromJson(json), _unsupported);
-      }
-    });
+  test('round-trips settings, the lock state and the vaults', () {
+    final read = VaultRevision.decode(revision.encode());
+    expect(read.number, 7);
+    expect(read.settings, settings);
+    expect(read.lock, lock);
+    expect(read.data, data);
   });
 
-  group('VaultRevision', () {
-    final catalog = CatalogState(
-      vaults: [work, old],
-      activeId: 'work',
-      settings: settings,
-    );
-    const blobs = {'work': 'sealed work', 'old': 'sealed old'};
+  test('holds no vaults until the passphrase is set', () {
+    final read = VaultRevision.decode(VaultRevision.empty.encode());
+    expect(read.number, 0);
+    expect(read.data, isNull);
+    expect(read.lock, LockState.initial);
+  });
 
-    test('round-trips, archived vaults included', () {
-      final text = VaultRevision(7, catalog, blobs).encode();
-      final read = VaultRevision.decode(text);
-      expect(read.number, 7);
-      expect(read.catalog.vaults, [work, old]);
-      expect(read.catalog.settings, settings);
-      expect(read.blobs, blobs);
-    });
+  test('next counts up and keeps what it is not given', () {
+    final next = revision.next(lock: LockState.initial);
+    expect(next.number, 8);
+    expect(next.lock, LockState.initial);
+    expect((next.settings, next.data), (settings, data));
+  });
 
-    test('needs exactly one blob for each vault', () {
-      for (final stored in [
-        {'work': 'w'},
-        {...blobs, 'extra': 'x'},
-        {'work': 'w', 'old': 5},
-      ]) {
-        final text = jsonEncode({
-          'revision': 1,
-          'catalog': catalog.toJson(),
-          'blobs': stored,
-        });
-        expect(() => VaultRevision.decode(text), _unsupported);
-      }
-    });
-
-    test('rejects a damaged revision', () {
-      final negative = jsonEncode({
-        'revision': -1,
-        'catalog': catalog.toJson(),
-        'blobs': blobs,
-      });
-      for (final text in ['{', '[]', negative]) {
-        expect(() => VaultRevision.decode(text), _unsupported, reason: text);
-      }
+  test('rejects a damaged revision', () {
+    final cases = <String, Object?>{
+      'not JSON': '{',
+      'a list': '[]',
+      'version 2': {...json(), 'version': 2},
+      'no version': json()..remove('version'),
+      'negative': {...json(), 'revision': -1},
+      'no settings': json()..remove('settings'),
+      'no lock': json()..remove('lock'),
+      'no data': json()..remove('data'),
+      'data not text': {...json(), 'data': 5},
+      'data not an envelope': {...json(), 'data': 'sealed'},
+      'a backup as data': {...json(), 'data': backup},
+    };
+    cases.forEach((reason, value) {
+      final text = value is String ? value : jsonEncode(value);
+      expect(() => VaultRevision.decode(text), _unsupported, reason: reason);
     });
   });
 }

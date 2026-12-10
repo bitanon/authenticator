@@ -5,7 +5,9 @@ import 'package:authenticator/features/backup/data/backup_bundle.dart';
 import 'package:authenticator/features/vault/data/vault_codec.dart';
 import 'package:authenticator/features/vault/data/vault_crypto.dart';
 import 'package:authenticator/features/vault/data/vault_storage.dart';
+import 'package:authenticator/features/vault/domain/lock_state.dart';
 import 'package:authenticator/features/vault/domain/vault.dart';
+import 'package:authenticator/features/vault/domain/vault_data.dart';
 import 'package:authenticator/shared/errors.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,20 +34,24 @@ void _expectOnlyAppErrors(String text, void Function(String copy) read) {
 void main() {
   final key = Uint8List.fromList(List.generate(32, (i) => i));
   final salt = Uint8List(VaultCrypto.saltLength);
-  final payload = VaultCodec.encode((
-    accounts: [for (var n = 0; n < 4; n++) testAccount(n)],
-    deleted: {accountCredentialFingerprint(testAccount(9))},
-    trash: [(account: testAccount(5), deletedAt: DateTime.utc(2026))],
-  ));
-  final blob = VaultCrypto.seal(payload, key, salt, 'vault-1');
-  final record = VaultRecord(
-    id: 'vault-1',
-    name: 'Personal',
-    createdAt: DateTime.utc(2026),
-    changedAt: DateTime.utc(2026, 2),
-    color: 3,
-    wrongTries: (count: 2, until: DateTime.utc(2026, 3)),
+  final vault = Vault(
+    VaultRecord(
+      id: 'vault-1',
+      name: 'Personal',
+      createdAt: DateTime.utc(2026),
+      archivedAt: DateTime.utc(2026, 2),
+      color: 3,
+    ),
+    (
+      accounts: [for (var n = 0; n < 4; n++) testAccount(n)],
+      deleted: {accountCredentialFingerprint(testAccount(9))},
+      trash: [(account: testAccount(5), deletedAt: DateTime.utc(2026))],
+    ),
   );
+  final payload = VaultCodec.encode(
+    VaultData(vaults: [vault], changedAt: DateTime.utc(2026, 3)),
+  );
+  final blob = VaultCrypto.seal(payload, key, salt, VaultCrypto.dataId);
 
   test('a damaged vault payload opens whole or not at all', () {
     _expectOnlyAppErrors(payload, VaultCodec.decode);
@@ -54,7 +60,11 @@ void main() {
   test('a damaged envelope never opens', () {
     _expectOnlyAppErrors(blob, (copy) {
       if (copy == blob) return;
-      VaultCrypto.open(copy, Uint8List.fromList(key), expectedId: 'vault-1');
+      VaultCrypto.open(
+        copy,
+        Uint8List.fromList(key),
+        expectedId: VaultCrypto.dataId,
+      );
       fail('A damaged envelope opened');
     });
   });
@@ -62,16 +72,16 @@ void main() {
   test('a damaged saved revision loads whole or not at all', () {
     final revision = VaultRevision(
       4,
-      CatalogState(vaults: [record], activeId: 'vault-1'),
-      {'vault-1': blob},
+      lock: const LockState(
+        biometric: true,
+      ).withWrongTries((count: 2, until: DateTime.utc(2026, 3))),
+      data: blob,
     ).encode();
     _expectOnlyAppErrors(revision, VaultRevision.decode);
   });
 
   test('a damaged backup bundle reads whole or not at all', () {
-    final bundle = BackupBundle.encode([
-      BackupVault(record: record, blob: blob),
-    ]);
+    final bundle = BackupBundle.encode([vault]);
     _expectOnlyAppErrors(bundle, BackupBundle.decode);
   });
 }

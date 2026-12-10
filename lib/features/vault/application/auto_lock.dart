@@ -1,6 +1,6 @@
 import '../../settings/domain/app_settings.dart';
 
-/// The auto-lock deadline. It runs while a vault is open, from [start] to
+/// The auto-lock deadline. It runs while the app is unlocked, from [start] to
 /// [stop], and while anything else that holds decrypted data, such as the
 /// restore wizard, has a [hold]. Every [touch] moves it on, so it covers
 /// idle and background time alike.
@@ -10,7 +10,7 @@ class AutoLock {
   final AppSettings Function() settings;
   final DateTime Function() now;
 
-  /// Locks the open vault and closes anything that holds decrypted data.
+  /// Locks the app and closes anything that holds decrypted data.
   final void Function() lock;
 
   DateTime? _deadline;
@@ -34,7 +34,7 @@ class AutoLock {
 
   void _restart() => _deadline = now().add(settings().lockAfter);
 
-  /// Keeps the countdown running while something besides the open vault
+  /// Keeps the countdown running while something besides the unlocked app
   /// holds decrypted data. Call the returned function when it lets go.
   void Function() hold() {
     _holders++;
