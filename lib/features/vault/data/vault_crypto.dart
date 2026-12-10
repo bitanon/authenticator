@@ -115,7 +115,13 @@ abstract final class VaultCrypto {
     String? expectedId,
   }) async {
     final envelope = _read(blob, expectedId);
-    return open(blob, await deriveKey(credential, envelope.salt));
+    final key = await deriveKey(credential, envelope.salt);
+    try {
+      return open(blob, key);
+    } catch (_) {
+      key.fillRange(0, key.length, 0);
+      rethrow;
+    }
   }
 
   static _Envelope _read(String blob, String? expectedId) {

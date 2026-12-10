@@ -94,6 +94,12 @@ class SessionController {
       if (!store.activeRecord(id).biometric) return false;
       final key = await _readKey(id);
       if (key == null) return false;
+      if (key.length != VaultCrypto.keyLength) {
+        // A damaged copy, which would never open the vault.
+        wipeKey(key);
+        await _forgetKey(id);
+        return false;
+      }
       final DecryptedVault data;
       try {
         data = VaultCrypto.open(store.blob(id), key, expectedId: id);

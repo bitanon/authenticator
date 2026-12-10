@@ -97,11 +97,18 @@ class _ShellState extends State<Shell> {
           vault.id == app.openId ? AppIcon.unlocked : AppIcon.lock,
           () => shell.selectVault(vault.id),
         ),
+      // The palette can outlive the vault, as when it locks while open, so
+      // each copy looks the account up in the vault open at that moment.
       for (final account in app.accounts)
         Command(
           'Copy ${account.issuer.isEmpty ? account.label : account.issuer}',
           AppIcon.copy,
-          () => copyCode(context, account),
+          () {
+            final current = app.accounts
+                .where((item) => item.id == account.id)
+                .firstOrNull;
+            if (current != null) copyCode(context, current);
+          },
           hint: account.issuer.isEmpty ? null : account.label,
         ),
     ];

@@ -25,9 +25,13 @@ abstract final class BackupBundle {
     final json = encode(vaults);
     final salt = VaultCrypto.newSalt();
     final key = await VaultCrypto.deriveKey(password, salt);
-    final text = VaultCrypto.seal(json, key, salt, allVaultsId);
-    decode(VaultCrypto.open(text, key, expectedId: allVaultsId).json);
-    return text;
+    try {
+      final text = VaultCrypto.seal(json, key, salt, allVaultsId);
+      decode(VaultCrypto.open(text, key, expectedId: allVaultsId).json);
+      return text;
+    } finally {
+      key.fillRange(0, key.length, 0);
+    }
   }
 
   /// The vaults in a full backup. Throws [AppError.wrongCredential] when
@@ -38,6 +42,7 @@ abstract final class BackupBundle {
       password,
       expectedId: allVaultsId,
     );
+    opened.key.fillRange(0, opened.key.length, 0);
     return decode(opened.json);
   }
 

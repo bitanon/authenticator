@@ -57,7 +57,10 @@ class _ManualAddScreenState extends State<ManualAddScreen> {
       _secret.text = account.secret;
       _kind = account.kind;
       _algorithm = account.algorithm;
-      _digits = account.digits;
+      // Steam's five digits aren't a choice for the other types.
+      _digits = account.kind == OtpKind.steam
+          ? Otp.digitOptions.first
+          : account.digits;
       _period.text = '${account.period}';
       _counter.text = '${account.counter}';
       _more =
@@ -84,7 +87,9 @@ class _ManualAddScreenState extends State<ManualAddScreen> {
       secret: _secret.text,
       algorithm: steam ? Otp.algorithms.first : _algorithm,
       digits: steam ? Otp.steamDigits : _digits,
-      period: steam ? Otp.defaultPeriod : int.parse(_period.text.trim()),
+      period: _kind == OtpKind.totp
+          ? int.parse(_period.text.trim())
+          : Otp.defaultPeriod,
       counter: _kind == OtpKind.hotp ? int.parse(_counter.text.trim()) : 0,
     );
     final app = AppScope.appOf(context);

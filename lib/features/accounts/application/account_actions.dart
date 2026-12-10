@@ -24,8 +24,15 @@ class AccountActions {
   Future<bool> add(Account account) async => await import([account]) == 1;
 
   /// Adds the [items] the vault doesn't hold yet and returns how many. The
-  /// user chose each one, so their deletion records are cleared.
+  /// user chose each one, so their deletion records are cleared. Throws
+  /// [AppError.invalidInput] for settings the code engine doesn't support,
+  /// since a stored vault that holds one no longer opens.
   Future<int> import(List<Account> items) => session.withSession((open) async {
+    if (items.any((account) => !account.isUsable)) {
+      throw const AppError.invalidInput(
+        "Bitanon can't make codes with these settings.",
+      );
+    }
     final added = newAccounts(open.accounts, items);
     if (added.isEmpty) return 0;
     await _save(open, (

@@ -60,8 +60,12 @@ class VaultStore {
       await repository.save(next);
     } on AppError catch (error) {
       if (identical(error, AppError.staleRevision)) {
-        await load();
-        onReload?.call();
+        try {
+          await load();
+        } finally {
+          // Lock even when the reload fails, since the open vault is stale.
+          onReload?.call();
+        }
       }
       rethrow;
     }

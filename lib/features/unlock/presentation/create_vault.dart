@@ -6,6 +6,7 @@ import '../../../app/shell/shell_state.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/forms.dart';
 import '../../../shared/layout.dart';
+import '../../../shared/overlays.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/pages.dart';
@@ -44,17 +45,31 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
     super.dispose();
   }
 
+  /// Biometric unlock is a step after the vault exists, so its failure is
+  /// reported without keeping the user on this form.
   Future<void> _create() async {
     final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
+    final root = Navigator.of(context, rootNavigator: true).context;
     await app.vaultActions.create(_name.text.trim(), _passphrase.text);
+    var biometricFailed = false;
     if (_biometric &&
         await Biometric.instance.authenticate(
           reason: 'Turn on biometric unlock',
         )) {
-      await app.vaultActions.setBiometric(true);
+      try {
+        await app.vaultActions.setBiometric(true);
+      } catch (_) {
+        biometricFailed = true;
+      }
     }
     shell.selectVault(app.openId);
+    if (biometricFailed && root.mounted) {
+      showSnack(
+        root,
+        "Biometric unlock couldn't be turned on. Try again in Settings.",
+      );
+    }
   }
 
   @override

@@ -68,8 +68,13 @@ class _RestoreWizardState extends State<RestoreWizard> {
     final backup = opened;
     if (backup == null) return;
     if (!mounted) return backup.dispose();
-    for (final entry in backup.entries) {
-      await app.restores.unlockEntry(entry);
+    try {
+      for (final entry in backup.entries) {
+        await app.restores.unlockEntry(entry);
+      }
+    } catch (_) {
+      backup.dispose();
+      rethrow;
     }
     if (!mounted) return backup.dispose();
     setState(() {
