@@ -9,7 +9,7 @@ Every brand image is drawn in code in `brand/tools`, and `brand/README.md` lists
 
 ## Keep the identity
 
-- **The b**: a 1 (stem with a flag) fused to a 0 (ring). It is `bit_b` in `shapes.py`, and `_MarkPainter` in `lib/shared/widgets/vault_seal.dart` draws the same shape in the app. Change both together.
+- **The b**: a 1 (stem with a flag) fused to a 0 (ring). It is `bit_b` in `shapes.py`, and `BrandMarkPainter` in `lib/shared/widgets/brand_mark.dart` draws the same shape in the app, on the seal and beside the app's name. Change both together.
 - **The seal** is the app icon: a guilloche rim with a gap for the amber index, the code ring (24 segments, each filling 62% of its step, as in `SegmentRingPainter`), the face, and the b on the amber disc. At 32 px and below the amber disc and b stand alone (`icon-small`).
 - **Guilloche** engraving is the brand's style. New pieces carry the b, the seal or guilloche; plain locks and rings were rejected as generic.
 - **Colors** come from `lib/shared/theme`: ground `#0A0B0E`, surface `#15171D`, amber `#F59E0B` to `#F8B648`. **Type** is Geist SemiBold, turned into paths by `glyphs.py`, so the SVGs need no font.
@@ -38,7 +38,7 @@ It needs Python 3.10 or later, Pillow, and Edge or Chrome (`BRAND_BROWSER` picks
 
 ## Install in the app
 
-From the repo root, `cp -r brand/platforms/. .` replaces the Android, iOS, macOS, web and Windows icons. If the b or the seal changed, update `vault_seal.dart` to match and the brand entry in `docs/decisions.md`.
+From the repo root, `cp -r brand/platforms/. .` replaces the Android, iOS, macOS, web and Windows icons. If the b or the seal changed, update `brand_mark.dart` and `vault_seal.dart` to match, and the brand entry in `docs/decisions.md`.
 
 ## Store screenshots
 

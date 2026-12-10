@@ -2,14 +2,14 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../app_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import 'brand_mark.dart';
 import 'countdown_ring.dart';
 
-/// The unlock seal: the app icon's dial around an amber lock. Its ring
-/// takes the vault's [color], and its face turns while [turning] is true,
-/// for example while a passphrase is checked.
+/// The unlock seal: the app icon's dial around the Bitanon b on an amber
+/// disc. Its ring takes the vault's [color], and its face turns while
+/// [turning] is true, for example while a passphrase is checked.
 class VaultSeal extends StatelessWidget {
   const VaultSeal({
     super.key,
@@ -58,10 +58,8 @@ class VaultSeal extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Icon(
-                AppIcon.lock.data,
-                size: IconSizes.xl * scale,
-                color: theme.onAccent,
+              child: CustomPaint(
+                painter: BrandMarkPainter(theme.onAccent, 59 * scale),
               ),
             ),
           ],

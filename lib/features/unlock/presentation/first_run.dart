@@ -7,6 +7,7 @@ import '../../../shared/layout.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
+import '../../../shared/widgets/brand_mark.dart';
 import '../../../shared/widgets/vault_seal.dart';
 import '../../backup/presentation/restore/restore_wizard.dart';
 import '../../settings/presentation/settings_screen.dart';
@@ -177,7 +178,7 @@ class _Brand extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     spacing: Space.sm,
     children: [
-      Icon(AppIcon.brand.data, color: context.theme.ring),
+      const BrandMark(),
       Expanded(child: Text('Bitanon', style: context.theme.title)),
       IconSquareButton.action(
         AppActions.settings,

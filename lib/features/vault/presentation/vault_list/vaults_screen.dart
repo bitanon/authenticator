@@ -2,11 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_actions.dart';
 import '../../../../app/app_scope.dart';
-import '../../../../shared/app_icons.dart';
 import '../../../../shared/layout.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/basics.dart';
+import '../../../../shared/widgets/brand_mark.dart';
 import '../../../settings/presentation/settings_screen.dart';
 import '../../../unlock/presentation/create_vault.dart';
 import 'vault_card.dart';
@@ -34,7 +34,7 @@ class VaultsScreen extends StatelessWidget {
               Row(
                 spacing: Space.sm,
                 children: [
-                  Icon(AppIcon.brand.data, color: theme.ring),
+                  const BrandMark(),
                   Expanded(child: Text('Bitanon', style: theme.title)),
                   IconSquareButton.action(
                     AppActions.settings,

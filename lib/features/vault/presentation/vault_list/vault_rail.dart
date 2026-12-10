@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_actions.dart';
 import '../../../../app/app_scope.dart';
-import '../../../../shared/app_icons.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
+import '../../../../shared/widgets/brand_mark.dart';
 import '../../../settings/presentation/settings_screen.dart';
 import '../../../unlock/presentation/create_vault.dart';
 import 'vault_card.dart';
@@ -31,7 +31,7 @@ class VaultRail extends StatelessWidget {
           child: Row(
             spacing: Space.sm,
             children: [
-              Icon(AppIcon.brand.data, color: theme.ring),
+              const BrandMark(size: IconSizes.lg),
               Text('Bitanon', style: theme.headline),
             ],
           ),

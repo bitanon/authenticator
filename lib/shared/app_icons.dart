@@ -58,8 +58,7 @@ enum AppIcon {
   expand(Icons.unfold_more_rounded),
   more(Icons.more_vert_rounded),
   palette(Icons.keyboard_command_key_rounded),
-  torch(Icons.flashlight_on_rounded),
-  brand(Icons.security_rounded);
+  torch(Icons.flashlight_on_rounded);
 
   const AppIcon(this.data);
 

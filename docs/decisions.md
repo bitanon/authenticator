@@ -100,6 +100,10 @@ The glow takes the open vault's color on that vault's pages, and the accent else
 
 **Revisit if** the brand changes.
 
+## A brand of its own: the bit b and the engraved seal
+
+Bitanon Authenticator is the first Bitanon product, so its icon sets the brand. Lock and countdown ring icons were tried first and rejected as generic. The mark is a lowercase b built from a 1 and a 0, and the style is guilloche, the security-print engraving of banknotes, which grows out of the app's engraved curves. The icon is the vault seal with a guilloche rim and the b on the amber disc, and the app shows the same b on its unlock seal and beside its name. Every icon, store graphic and banner is drawn in code in `brand/`, so a change to the mark reaches every size and platform at once.
+
 ## A guard for rules the analyzer can't check
 
 `tool/check_consistency.dart` fails CI on raw icons, colors, durations and sizes outside the shared files, on Dart files over 300 lines, and on dashes and hidden characters in any tracked file. Rules that only live in a document drift.
