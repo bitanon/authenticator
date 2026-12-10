@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Bitanon Authenticator">
+<defs><linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#F8B648"/><stop offset="1" stop-color="#F59E0B"/>
+</linearGradient>
+<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#17191F"/><stop offset="1" stop-color="#0A0B0E"/>
+</linearGradient></defs>
+<circle cx="512" cy="512" r="500" fill="url(#amber)"/><g fill="#0A0B0E" stroke="#0A0B0E"><rect x="353" y="182.4" width="102.4" height="640" rx="51.2" stroke-width="0"/><path d="M404.2 233.6l-107.5 86" stroke-width="102.4" stroke-linecap="round" fill="none"/><circle cx="580.2" cy="598.4" r="176" stroke-width="96" fill="none"/></g>
+</svg>

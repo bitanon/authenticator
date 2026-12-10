@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Bitanon Authenticator">
+<defs><linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#F8B648"/><stop offset="1" stop-color="#F59E0B"/>
+</linearGradient>
+<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#17191F"/><stop offset="1" stop-color="#0A0B0E"/>
+</linearGradient></defs>
+<g transform="translate(512 512) scale(0.7376) translate(-512 -512)"><mask id="cut-mono" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#fff"/>
+  <g fill="#000" stroke="#000"><rect x="452.4" y="388.4" width="38.4" height="240" rx="19.2" stroke-width="0"/><path d="M471.6 407.6l-40.3 32.3" stroke-width="38.4" stroke-linecap="round" fill="none"/><circle cx="537.6" cy="544.4" r="66" stroke-width="36" fill="none"/></g>
+</mask>
+<circle cx="512" cy="512" r="406" fill="none" stroke="#000" stroke-width="20"/>
+<path d="M512 167L512 107" stroke="#000" stroke-width="20" stroke-linecap="round" fill="none"/>
+<circle cx="512" cy="512" r="352" fill="none" stroke="#000" stroke-width="8"/>
+<path d="M487.8 215A298 298 0 0 1 536.2 215M565.5 218.8A298 298 0 0 1 612.2 231.4M639.6 242.7A298 298 0 0 1 681.4 266.9M704.9 284.9A298 298 0 0 1 739.1 319.1M757.1 342.6A298 298 0 0 1 781.3 384.4M792.6 411.8A298 298 0 0 1 805.2 458.5M809 487.8A298 298 0 0 1 809 536.2M805.2 565.5A298 298 0 0 1 792.6 612.2M781.3 639.6A298 298 0 0 1 757.1 681.4M739.1 704.9A298 298 0 0 1 704.9 739.1M681.4 757.1A298 298 0 0 1 639.6 781.3M612.2 792.6A298 298 0 0 1 565.5 805.2M536.2 809A298 298 0 0 1 487.8 809M458.5 805.2A298 298 0 0 1 411.8 792.6M384.4 781.3A298 298 0 0 1 342.6 757.1M319.1 739.1A298 298 0 0 1 284.9 704.9M266.9 681.4A298 298 0 0 1 242.7 639.6M231.4 612.2A298 298 0 0 1 218.8 565.5M215 536.2A298 298 0 0 1 215 487.8M218.8 458.5A298 298 0 0 1 231.4 411.8M242.7 384.4A298 298 0 0 1 266.9 342.6M284.9 319.1A298 298 0 0 1 319.1 284.9M342.6 266.9A298 298 0 0 1 384.4 242.7M411.8 231.4A298 298 0 0 1 458.5 218.8" fill="none" stroke="#000" stroke-width="34"/>
+<circle cx="512" cy="512" r="190" fill="#000" mask="url(#cut-mono)"/></g>
+</svg>
