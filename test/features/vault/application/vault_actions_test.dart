@@ -105,6 +105,45 @@ void main() {
     });
   });
 
+  group('turning on biometric unlock', () {
+    test('a new vault saves its key with one check', () async {
+      expect(
+        await actions().create('Work', passphrase, biometric: true),
+        isTrue,
+      );
+      final work = h.app.openId!;
+      expect(h.keys.checks, 1);
+      expect(h.app.vaultById(work)!.biometric, isTrue);
+      expect(h.keys.keys[work], h.app.session.current!.key);
+      h.app.session.lock();
+      expect(await h.app.session.unlockWithCachedKey(work), isTrue);
+    });
+
+    test('a failed check still creates the vault, with it off', () async {
+      h.keys.failChecks = true;
+      expect(
+        await actions().create('Work', passphrase, biometric: true),
+        isFalse,
+      );
+      expect(names(), ['Personal', 'Work']);
+      expect(h.app.vaultById(h.app.openId!)!.biometric, isFalse);
+      expect(h.keys.keys, isEmpty);
+    });
+
+    test('from Settings asks once and keeps it off on failure', () async {
+      h.keys.failChecks = true;
+      await expectLater(
+        actions().setBiometric(true),
+        throwsA(AppError.biometricCheckFailed),
+      );
+      expect(h.app.biometricEnabled, isFalse);
+      h.keys.failChecks = false;
+      await actions().setBiometric(true);
+      expect(h.keys.checks, 2);
+      expect(h.app.biometricEnabled, isTrue);
+    });
+  });
+
   group('change passphrase', () {
     test('needs the current passphrase', () async {
       await expectLater(

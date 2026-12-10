@@ -158,7 +158,8 @@ Future<bool> confirmVaultAccess(BuildContext context) async {
   return confirmed && context.mounted;
 }
 
-/// Offers to cache the open vault's key behind biometric unlock.
+/// Offers to cache the open vault's key behind biometric unlock. Saving it
+/// asks for biometrics once.
 Future<void> offerBiometricUnlock(
   BuildContext context, {
   bool reportUnavailable = false,
@@ -187,11 +188,7 @@ Future<void> offerBiometricUnlock(
             'off in Settings removes the copy.',
         action: 'Turn on',
       );
-      return consent &&
-          context.mounted &&
-          await Biometric.instance.authenticate(
-            reason: 'Turn on biometric unlock',
-          );
+      return consent && context.mounted;
     }),
   );
 }

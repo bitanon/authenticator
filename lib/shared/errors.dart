@@ -52,6 +52,13 @@ final class AppError implements Exception {
     'Restart the app and try again.',
   );
 
+  /// The biometric check to turn on biometric unlock failed or was
+  /// cancelled, so it stays off.
+  static const biometricCheckFailed = AppError._(
+    "The biometric check didn't finish, so biometric unlock is off. "
+    'Try again.',
+  );
+
   /// The vault was locked or switched while a change was waiting.
   static const sessionChanged = AppError._(
     'The vault was locked or changed. Open it and try again.',

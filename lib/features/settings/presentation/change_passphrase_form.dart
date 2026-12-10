@@ -9,8 +9,11 @@ import '../../unlock/presentation/credential_prompt.dart';
 import '../../unlock/presentation/new_passphrase_fields.dart';
 
 /// Asks for the open vault's passphrase and a new one, then seals the
-/// vault again under the new one.
+/// vault again under the new one. When the new key can't be cached for
+/// biometric unlock, says that biometric unlock is off.
 Future<void> changePassphrase(BuildContext context) async {
+  final app = AppScope.appOf(context);
+  final hadBiometric = app.biometricEnabled;
   final changed = await showAdaptive<bool>(
     context,
     title: 'Change passphrase',
@@ -20,7 +23,13 @@ Future<void> changePassphrase(BuildContext context) async {
     builder: (context) => const _ChangeForm(),
   );
   if (changed == true && context.mounted) {
-    showSnack(context, 'Passphrase changed');
+    showSnack(
+      context,
+      hadBiometric && !app.biometricEnabled
+          ? 'Passphrase changed. Biometric unlock is off, so turn it on '
+                'again to use it.'
+          : 'Passphrase changed',
+    );
   }
 }
 

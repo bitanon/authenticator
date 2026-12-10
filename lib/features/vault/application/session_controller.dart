@@ -83,8 +83,9 @@ class SessionController {
   }
 
   /// Opens vault [id] with the key cached for biometric unlock. Reading the
-  /// key makes the system ask for biometrics. Returns false when there is
-  /// no usable key. A key that no longer opens the vault is forgotten.
+  /// key makes the system ask for biometrics. Returns false when the check
+  /// fails or there is no usable key. A key that is gone, or no longer
+  /// opens the vault, is forgotten, which turns biometric unlock off.
   Future<bool> unlockWithCachedKey(
     String id, {
     bool Function()? stillRequested,
@@ -92,11 +93,15 @@ class SessionController {
     final start = _epoch;
     return store.queue(() async {
       if (!store.activeRecord(id).biometric) return false;
-      final key = await _readKey(id);
-      if (key == null) return false;
-      if (key.length != VaultCrypto.keyLength) {
-        // A damaged copy, which would never open the vault.
-        wipeKey(key);
+      final Uint8List? key;
+      try {
+        key = await keys.readKey(id);
+      } catch (_) {
+        return false; // A cancelled or failed biometric check.
+      }
+      if (key == null || key.length != VaultCrypto.keyLength) {
+        // Gone, such as after the device's biometrics changed, or damaged.
+        if (key != null) wipeKey(key);
         await _forgetKey(id);
         return false;
       }

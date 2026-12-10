@@ -6,6 +6,7 @@ import 'package:authenticator/features/accounts/domain/account.dart';
 import 'package:authenticator/features/accounts/domain/otpauth.dart';
 import 'package:authenticator/features/unlock/data/secure_key_store.dart';
 import 'package:authenticator/features/vault/data/vault_storage.dart';
+import 'package:authenticator/shared/errors.dart';
 
 const passphrase = 'Correct horse 1!';
 const otherPassphrase = 'Battery staple 2?';
@@ -16,6 +17,19 @@ class MemoryKeyStore implements SecureKeyStore {
 
   /// Makes every read fail, like a cancelled biometric check.
   bool failReads = false;
+
+  /// Makes turning biometric unlock on fail, like a cancelled check.
+  bool failChecks = false;
+
+  /// How many biometric checks turning it on asked for.
+  int checks = 0;
+
+  @override
+  Future<void> enroll(String id, Uint8List key) async {
+    checks++;
+    if (failChecks) throw AppError.biometricCheckFailed;
+    await saveKey(id, key);
+  }
 
   @override
   Future<void> saveKey(String id, Uint8List key) async =>

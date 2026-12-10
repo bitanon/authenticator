@@ -45,31 +45,36 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
     super.dispose();
   }
 
-  /// Biometric unlock is a step after the vault exists, so its failure is
-  /// reported without keeping the user on this form.
+  /// The biometric check runs while this form is still showing, before the
+  /// vault opens. If it fails the vault is still created, and the message
+  /// says so once the vault is open.
   Future<void> _create() async {
     final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
     final root = Navigator.of(context, rootNavigator: true).context;
-    await app.vaultActions.create(_name.text.trim(), _passphrase.text);
-    var biometricFailed = false;
-    if (_biometric &&
-        await Biometric.instance.authenticate(
-          reason: 'Turn on biometric unlock',
-        )) {
-      try {
-        await app.vaultActions.setBiometric(true);
-      } catch (_) {
-        biometricFailed = true;
-      }
-    }
+    final biometricOn = await app.vaultActions.create(
+      _name.text.trim(),
+      _passphrase.text,
+      biometric: _biometric,
+    );
     shell.selectVault(app.openId);
-    if (biometricFailed && root.mounted) {
+    if (_biometric && !biometricOn && root.mounted) {
       showSnack(
         root,
-        "Biometric unlock couldn't be turned on. Try again in Settings.",
+        "The biometric check didn't finish, so biometric unlock is off. "
+        'Turn it on in Settings.',
       );
     }
+  }
+
+  Future<void> _setBiometric(bool on) async {
+    if (on && !await Biometric.instance.isAvailable()) {
+      if (mounted) {
+        showSnack(context, 'Biometric unlock is unavailable on this device.');
+      }
+      return;
+    }
+    if (mounted) setState(() => _biometric = on);
   }
 
   @override
@@ -122,7 +127,7 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _biometric,
-                onChanged: (on) => setState(() => _biometric = on),
+                onChanged: _setBiometric,
                 title: const Text('Biometric unlock'),
                 subtitle: const Text(
                   "Saves the vault's key in your device's secure storage, "

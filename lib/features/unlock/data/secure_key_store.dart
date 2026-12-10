@@ -5,6 +5,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hashlib/codecs.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../../../shared/errors.dart';
+
 /// Caches a vault's derived key in the OS keystore or keychain so the vault
 /// can be unlocked with biometrics. The OS releases the key only after a
 /// biometric check. The passphrase itself is never stored. Whether a vault
@@ -44,8 +46,31 @@ class SecureKeyStore {
         _ => false,
       };
 
+  /// Android's Keystore asks for biometrics while saving a key, as well as
+  /// when reading it. The Keychain asks only when reading.
+  static bool get _savingAsks =>
+      defaultTargetPlatform == TargetPlatform.android;
+
   String _key(String id) => '$_keyPrefix$id';
 
+  /// Saves [key] for vault [id] after exactly one biometric check, which
+  /// proves biometric unlock works before it is turned on. Throws
+  /// [AppError.biometricCheckFailed] when the check fails or is cancelled.
+  Future<void> enroll(String id, Uint8List key) async {
+    if (!_savingAsks &&
+        !await Biometric.instance.authenticate(
+          reason: 'Turn on biometric unlock',
+        )) {
+      throw AppError.biometricCheckFailed;
+    }
+    try {
+      await saveKey(id, key);
+    } catch (_) {
+      throw AppError.biometricCheckFailed;
+    }
+  }
+
+  /// Saves [key] for vault [id]. On Android this asks for biometrics.
   Future<void> saveKey(String id, Uint8List key) async {
     if (!supportsBiometricCache) {
       throw UnsupportedError('Biometric key storage is unavailable');
@@ -58,6 +83,9 @@ class SecureKeyStore {
     }
   }
 
+  /// The key cached for vault [id], released after a biometric check. Null
+  /// when there is none, such as after the device's biometrics changed.
+  /// Throws when the check fails or is cancelled.
   Future<Uint8List?> readKey(String id) async {
     if (!supportsBiometricCache) return null;
     final value = await _storage.read(key: _key(id));

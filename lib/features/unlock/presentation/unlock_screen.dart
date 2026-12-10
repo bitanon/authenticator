@@ -6,6 +6,7 @@ import '../../../shared/errors.dart';
 import '../../../shared/format.dart';
 import '../../../shared/forms.dart';
 import '../../../shared/layout.dart';
+import '../../../shared/overlays.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/util.dart';
@@ -59,8 +60,9 @@ class _UnlockScreenState extends State<UnlockScreen> {
   Future<void> _unlockWithBiometrics() async {
     if (_biometricBusy || !_stillWanted()) return;
     setState(() => _biometricBusy = true);
+    final app = AppScope.appOf(context);
     try {
-      await AppScope.appOf(context).session.unlockWithCachedKey(
+      await app.session.unlockWithCachedKey(
         widget.vault.id,
         stillRequested: _stillWanted,
       );
@@ -68,6 +70,14 @@ class _UnlockScreenState extends State<UnlockScreen> {
       // The passphrase still works.
     } finally {
       if (mounted) setState(() => _biometricBusy = false);
+    }
+    // A key that is gone was forgotten, so the record now says off.
+    if (mounted && app.vaultById(widget.vault.id)?.biometric == false) {
+      showSnack(
+        context,
+        'Biometric unlock stopped working for this vault and is now off. '
+        'Enter the passphrase, then turn it on again in Settings.',
+      );
     }
   }
 

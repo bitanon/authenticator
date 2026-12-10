@@ -16,7 +16,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Wrong passphrases.** Each wrong passphrase makes that vault wait before the next try: 1 second, then twice as long each time, up to 32 seconds. The wait belongs to the vault, so leaving the screen doesn't reset it.
 - **Lock button.** The header shows the time left before auto-lock, such as "1:42". Selecting it locks the vault.
 - **Auto-lock.** The open vault locks after 30 seconds, 1, 2 or 5 minutes without input or in the background. The default is 2 minutes. **Lock when leaving the app** locks as soon as you switch away.
-- **Biometric unlock** (Android, iOS and macOS). The vault key is kept in the system's secure storage after you agree. The passphrase is never stored.
+- **Biometric unlock** (Android, iOS and macOS). The vault key is kept in the system's secure storage after you agree. Turning it on asks for one biometric check, at vault creation or in Settings. If the check doesn't finish, it stays off and the app says so. If the saved key is gone, such as after the device's biometrics change, it turns off and the unlock screen says so. The passphrase is never stored.
 - **Access re-check.** Revealing or copying a setup key and exporting accounts ask for biometrics or the passphrase, unless you proved access in the last minute. Locking ends that minute.
 
 ## Accounts and codes
@@ -61,7 +61,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 
 ## Settings
 
-- **This vault:** Lock now, Rename, Change passphrase, Biometric unlock, Back up, Export accounts, Trash and Delete vault.
+- **This vault:** Lock now, Rename, Change passphrase, Biometric unlock, Back up, Export accounts, Trash and Delete vault. Shown only when Settings is opened from an open vault; from the vault list, Settings holds only the sections below.
 - **Security:** auto-lock time and Lock when leaving the app.
 - **Appearance:** System, Light or Dark theme.
 - **Backup:** Back up all vaults and Restore from backup.

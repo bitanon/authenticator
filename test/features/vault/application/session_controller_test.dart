@@ -90,6 +90,13 @@ void main() {
       expect(h.app.vaultById(id)!.biometric, isTrue);
     });
 
+    test('a key that is gone turns it off', () async {
+      session().lock();
+      h.keys.keys.remove(id);
+      expect(await session().unlockWithCachedKey(id), isFalse);
+      expect(h.app.vaultById(id)!.biometric, isFalse);
+    });
+
     test('a key that no longer fits is forgotten', () async {
       session().lock();
       h.keys.keys[id] = Uint8List(32);

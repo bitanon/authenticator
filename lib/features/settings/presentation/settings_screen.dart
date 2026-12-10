@@ -16,14 +16,19 @@ const settingsPage = ShellPage('settings', _build);
 
 Widget _build(BuildContext context) => const SettingsScreen();
 
-/// One settings page: the open vault's settings first, then the ones for
-/// every vault.
+/// One settings page: the settings of the vault on screen first, when it
+/// is open, then the ones for every vault. Opened from the vault list, it
+/// shows only the ones for every vault.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final vault = AppScope.appOf(context).session.record;
+    final shown = AppScope.shellOf(context).vaultId;
+    final vault = switch (AppScope.appOf(context).session.record) {
+      final open? when open.id == shown => open,
+      _ => null,
+    };
     return BackPage(
       title: 'Settings',
       child: ListView(
