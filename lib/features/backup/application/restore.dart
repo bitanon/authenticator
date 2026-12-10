@@ -2,7 +2,6 @@ import '../../../shared/errors.dart';
 import '../../vault/application/session_controller.dart';
 import '../../vault/application/vault_session.dart';
 import '../../vault/data/vault_codec.dart';
-import '../../vault/data/vault_crypto.dart';
 import '../../vault/data/vault_store.dart';
 import '../../vault/domain/vault.dart';
 import '../../vault/domain/vault_name.dart';
@@ -20,45 +19,19 @@ class RestoreActions {
   final DateTime Function() now;
   final String Function() newId;
 
-  /// Opens a backup file. A full backup opens with its [password]. A single
-  /// vault opens with the open vault's key when they match, with its
-  /// passphrase as [password], or with [biometric] with this device's key
-  /// for it. Throws [AppError.needsPassword] when a password is needed, or
-  /// [AppError.wrongCredential].
+  /// Opens a backup file with its [password] and lists its vaults, each
+  /// still sealed under its own passphrase. Throws
+  /// [AppError.wrongCredential] when [password] is wrong, or
+  /// [AppError.unsupportedFile] when the file isn't a backup.
   Future<OpenedBackup> openBackup(
     String text, {
-    String? password,
-    bool biometric = false,
+    required String password,
   }) async {
-    final id = VaultCrypto.envelopeId(text);
-    if (id == allVaultsId) {
-      if (password == null) throw AppError.needsPassword;
-      final vaults = await BackupBundle.open(text, password);
-      return OpenedBackup([
-        for (final vault in vaults)
-          RestoreEntry(vault, store.record(vault.record.id)),
-      ]);
-    }
-    final record = VaultRecord(
-      id: id,
-      name: defaultVaultName,
-      createdAt: now(),
-    );
-    final opened = OpenedBackup([
-      RestoreEntry(BackupVault(record: record, blob: text), store.record(id)),
+    final vaults = await BackupBundle.open(text, password);
+    return OpenedBackup([
+      for (final vault in vaults)
+        RestoreEntry(vault, store.record(vault.record.id)),
     ]);
-    try {
-      final entry = opened.entries.single;
-      if (biometric) {
-        await unlockEntryWithBiometrics(entry);
-      } else if (!await unlockEntry(entry, passphrase: password)) {
-        throw AppError.needsPassword;
-      }
-      return opened;
-    } catch (_) {
-      opened.dispose();
-      rethrow;
-    }
   }
 
   /// Opens [entry]: with the open vault's key when it is the same vault,

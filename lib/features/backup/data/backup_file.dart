@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
-import 'package:hashlib/codecs.dart' show toBase58;
 
 import '../../../shared/errors.dart';
 import '../../../shared/read_picked.dart';
@@ -11,18 +10,12 @@ import '../../vault/data/vault_crypto.dart';
 import '../../vault/domain/vault.dart';
 import 'save_options.dart' if (dart.library.js_interop) 'save_options_web.dart';
 
-/// Saving and picking `.anon` backup files. A file holds one vault's own
-/// envelope, or a full backup whose envelope ID is [allVaultsId].
+/// Saving and picking `.anon` backup files. A backup holds every vault in
+/// use, sealed under the envelope ID [allVaultsId].
 abstract final class BackupFile {
   static const extension = 'anon';
 
-  static String vaultFileName(String vaultName) {
-    final encoded = toBase58(utf8.encode(vaultName));
-    final prefix = encoded.length > 12 ? encoded.substring(0, 12) : encoded;
-    return 'bitanon-$prefix.$extension';
-  }
-
-  static String bundleFileName(DateTime timestamp) {
+  static String nameFor(DateTime timestamp) {
     final seconds =
         timestamp.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond;
     return 'bitanon-all-${seconds.toRadixString(16)}.$extension';
@@ -43,10 +36,10 @@ abstract final class BackupFile {
     return uri != null || savesByDownload;
   }
 
-  /// Lets the user choose a backup. Returns its text, the ID it is sealed
-  /// under (its vault's, for a single vault) and whether it is a full
-  /// backup, or null when nothing was chosen.
-  static Future<({String text, String id, bool isBundle})?> pick() async {
+  /// Lets the user choose a backup. Returns its text, or null when nothing
+  /// was chosen. Throws [AppError.unsupportedFile] for any other file, before
+  /// its password is asked for.
+  static Future<String?> pick() async {
     // Android and Apple pickers resolve extensions through system file types,
     // and file providers can omit the type for .anon, so the name is checked
     // after picking.
@@ -71,7 +64,9 @@ abstract final class BackupFile {
       file,
       VaultCrypto.maxBundleLength,
     )).trim();
-    final id = VaultCrypto.envelopeId(text);
-    return (text: text, id: id, isBundle: id == allVaultsId);
+    if (VaultCrypto.envelopeId(text) != allVaultsId) {
+      throw AppError.unsupportedFile;
+    }
+    return text;
   }
 }

@@ -49,7 +49,6 @@ abstract final class AppActions {
     'Archived vaults',
     AppIcon.archived,
   );
-  static const backUp = AppAction('Back up', AppIcon.backup);
   static const backUpAll = AppAction('Back up all vaults', AppIcon.backup);
   static const restoreBackup = AppAction(
     'Restore from backup',

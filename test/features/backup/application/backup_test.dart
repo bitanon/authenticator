@@ -36,12 +36,6 @@ void main() {
     );
   });
 
-  test('a vault backup is its stored envelope', () async {
-    final backup = await h.app.backups.exportOpenVault();
-    expect(backup.text, h.app.store.blob(personal));
-    expect(backup.vaultIds, [personal]);
-  });
-
   test(
     'the reminder shows after a change, until a backup or dismissal',
     () async {

@@ -83,7 +83,6 @@ class _ShellState extends State<Shell> {
         command(AppActions.lock, app.session.lock),
         command(AppActions.addAccount, () => openAddAccount(context)),
         command(AppActions.trash, () => shell.open(trashPage)),
-        command(AppActions.backUp, () => backUpOpenVault(context)),
       ],
       command(AppActions.settings, () => shell.open(settingsPage)),
       command(AppActions.backUpAll, () => backUpAllVaults(context)),

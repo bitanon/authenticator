@@ -54,17 +54,16 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 
 ## Backup and restore
 
-- **Back up this vault** saves the vault as an encrypted `.anon` file. It opens with the passphrase the vault had when it was saved.
-- **Back up all vaults** saves every vault that isn't deleted in one encrypted `.anon` file, under a password you choose. Each vault inside still needs its own passphrase.
+- **Back up all vaults** saves every vault that isn't archived in one encrypted `.anon` file, under a password you choose. Each vault inside still needs its own passphrase. There is no backup of a single vault: restoring lets you choose which vaults and accounts to bring.
 - **Checked before saving.** The app reopens every backup before it is saved, so the message says "Backup checked and saved".
-- **Reminder.** A banner appears when a vault has changed since its last backup. Dismissing it holds until the next change. **Backup reminder** in Settings turns the banner off for every vault.
-- **Restore wizard.** Choose a file, unlock it, choose what to do with each vault (Add, Merge, Add as copy or Skip) and which accounts to bring, then review a summary. See [Restore and trash](restore.md).
+- **Reminder.** A banner appears in a vault that has changed since the last backup, and its **Back up** button backs up all vaults. Dismissing it holds until the next change. **Backup reminder** in Settings turns the banner off for every vault.
+- **Restore wizard.** It opens from first run, Settings (Backup) and the command palette, not from the vault list, since a restore is rare. Choose a file, unlock it, choose what to do with each vault (Add, Merge, Add as copy or Skip) and which accounts to bring, then review a summary. See [Restore and trash](restore.md).
 
 ## Settings
 
-- **Vault card.** At the top, when Settings is opened from an open vault: its emblem, account count and last backup, with **Lock now** and **Back up**.
+- **Vault card.** At the top, when Settings is opened from an open vault: its emblem, account count and last backup, with **Lock now**.
 - **This vault:** Rename, Color, Change passphrase, Biometric unlock, Export accounts, Trash and Archive vault. From the vault list, Settings holds only the sections below.
-- **Change passphrase** asks for the current passphrase (never biometrics) and a new one, with the same checklist, strength meter and reminder as Create vault. A new passphrase that matches the current one is refused. The vault is sealed again under a fresh key. Where the device supports it, the form has the same **Unlock with biometrics** switch as Create vault, set to the vault's current choice. Left or turned on, the new key is saved after one biometric check (iOS and macOS replace a key already saved without one); turned off, the saved key is removed. If that check is cancelled, the passphrase still changes, biometric unlock is off and the app says so. Backups made before still open only with the old passphrase, so the message offers **Back up** and the vault's backup reminder shows until the next backup.
+- **Change passphrase** asks for the current passphrase (never biometrics) and a new one, with the same checklist, strength meter and reminder as Create vault. A new passphrase that matches the current one is refused. The vault is sealed again under a fresh key. Where the device supports it, the form has the same **Unlock with biometrics** switch as Create vault, set to the vault's current choice. Left or turned on, the new key is saved after one biometric check (iOS and macOS replace a key already saved without one); turned off, the saved key is removed. If that check is cancelled, the passphrase still changes, biometric unlock is off and the app says so. Backups made before still hold the vault under the old passphrase, so the message offers **Back up**, which backs up all vaults, and the vault's backup reminder shows until the next backup.
 - **Security:** Auto-lock (30 seconds to 5 minutes), Lock when leaving the app, and the clock check.
 - **Appearance:** System, Light or Dark theme, chosen from small previews.
 - **Backup:** Back up all vaults, Backup reminder, Restore from backup and Archived vaults.
@@ -95,7 +94,7 @@ Every form submits with Enter and closes with Esc, except where you choose a new
 
 - **Encryption.** Each vault is sealed with AES-256-GCM under a key derived from its passphrase with Argon2id (64 MiB, 3 passes). The sealed data is bound to the vault's ID, so it can't be swapped for another vault's. A lost passphrase can't be recovered.
 - **One save at a time.** All vaults are saved together as one revision, so an interrupted save never leaves half a change.
-- **Unencrypted details.** Vault names and colors, the times a vault was changed, backed up or archived, and the count of recent wrong passphrases are stored unencrypted, so the locked vault list and the wrong-passphrase wait work without a passphrase. Backup file names hold part of the vault name.
+- **Unencrypted details.** Vault names and colors, the times a vault was changed, backed up or archived, and the count of recent wrong passphrases are stored unencrypted, so the locked vault list and the wrong-passphrase wait work without a passphrase.
 - **Damaged storage.** The app keeps two copies of its vaults and reads the second when the first is damaged. If neither can be read, it says so and offers to set them aside and start over; the files are renamed, never deleted, and a backup brings the vaults back.
 - **Passphrases on any keyboard.** Passphrases are normalized to Unicode NFC, so an accented letter typed on any platform opens the same vault.
 - **On the device only.** Vaults never leave the device except in backups you save. Android cloud backup and device transfer are turned off.

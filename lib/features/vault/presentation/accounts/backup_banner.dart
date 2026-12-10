@@ -40,7 +40,7 @@ class BackupBanner extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: () => backUpOpenVault(context),
+            onPressed: () => backUpAllVaults(context),
             child: const Text('Back up'),
           ),
           IconButton(

@@ -5,7 +5,6 @@ import '../../../../app/app_scope.dart';
 import '../../../../shared/app_icons.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
-import '../../../backup/presentation/restore/restore_wizard.dart';
 import '../../../settings/presentation/settings_screen.dart';
 import '../../../unlock/presentation/create_vault.dart';
 import 'vault_card.dart';
@@ -65,7 +64,6 @@ class VaultRail extends StatelessWidget {
             children: [
               for (final (action, page) in [
                 (AppActions.newVault, createVaultPage),
-                (AppActions.restoreBackup, restorePage),
                 (AppActions.settings, settingsPage),
               ])
                 ListTile(

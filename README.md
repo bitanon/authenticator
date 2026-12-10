@@ -24,7 +24,7 @@ Each vault has its own passphrase, with optional biometric unlock on Android 9 a
 
 ## Back up and restore
 
-**Back up this vault** saves an encrypted `.anon` file that opens with the vault's passphrase at the time. **Back up all vaults** saves one `.anon` file under a password you choose. Each backup is checked before it is saved, and a banner reminds you when a vault has changed since its last backup.
+**Back up all vaults** saves every vault in one encrypted `.anon` file under a password you choose; each vault inside still needs its own passphrase. Each backup is checked before it is saved, and a banner reminds you when a vault has changed since its last backup.
 
 **Restore from backup** opens a wizard where you choose which vaults and accounts to bring, and whether to merge each vault or add it as a copy. Merging never brings back accounts you deleted.
 

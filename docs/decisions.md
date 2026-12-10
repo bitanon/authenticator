@@ -66,11 +66,13 @@ Theme and auto-lock settings are saved with the vault list, in the same revision
 
 **Revisit if** a setting must be read before the catalog loads.
 
-## One encrypted file per backup
+## One encrypted file per backup, always of every vault
 
-A full backup is one `.anon` file sealed under a password the user chooses, holding each vault's own encrypted data. It replaced a ZIP with a generated password, which dropped the `archive` package and the second secret users had to store. Each backup is reopened before it is saved; the app can't re-read the saved file on every platform, so it says "checked", not "verified".
+A backup is one `.anon` file sealed under a password the user chooses, holding each vault's own encrypted data. It replaced a ZIP with a generated password, which dropped the `archive` package and the second secret users had to store. Each backup is reopened before it is saved; the app can't re-read the saved file on every platform, so it says "checked", not "verified".
 
-**Revisit if** backups need to hold something other than vaults.
+There is no backup of a single vault. One kind of file means one file to keep safe and one password to remember, and the restore wizard already lets the user choose which vaults and accounts to bring back. A backup of one vault saved the vault's file as it was, so it also put part of the vault name in the file name.
+
+**Revisit if** backups need to hold something other than vaults, or users need to hand one vault to someone else.
 
 ## Passphrase fields keep password managers out
 

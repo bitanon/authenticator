@@ -14,7 +14,8 @@ import '../../unlock/presentation/new_passphrase_fields.dart';
 /// Asks for the open vault's passphrase, a new one and whether to unlock
 /// with biometrics, then seals the vault again under the new one. Only the
 /// passphrase opens this: no biometric check stands in for it. Afterwards
-/// offers a fresh backup, since older ones still need the old passphrase,
+/// offers a fresh backup of every vault, since older ones still hold this
+/// vault under the old passphrase,
 /// and says when biometric unlock is off because its check didn't finish.
 Future<void> changePassphrase(BuildContext context) async {
   final app = AppScope.appOf(context);
@@ -36,7 +37,7 @@ Future<void> changePassphrase(BuildContext context) async {
         : 'Passphrase changed',
     action: 'Back up',
     onAction: () {
-      if (context.mounted) backUpOpenVault(context);
+      if (context.mounted) backUpAllVaults(context);
     },
   );
 }

@@ -37,7 +37,7 @@ class BackupSection extends StatelessWidget {
           SwitchListTile(
             secondary: const SettingIcon(AppIcon.reminder),
             title: const Text('Backup reminder'),
-            subtitle: const Text('When a vault changed since its last backup'),
+            subtitle: const Text('When a vault changed since the last backup'),
             value: settings.backupReminder,
             onChanged: (on) => runAction(
               context,

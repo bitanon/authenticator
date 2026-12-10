@@ -7,11 +7,10 @@ import '../../../shared/format.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
-import '../../backup/presentation/backup_actions.dart';
 import '../../vault/domain/vault.dart';
 
 /// The open vault at the top of Settings, in its color: its name, how many
-/// accounts it holds, when it was last backed up, Lock now and Back up.
+/// accounts it holds, when it was last backed up, and Lock now.
 class VaultSummary extends StatelessWidget {
   const VaultSummary({super.key, required this.vault});
 
@@ -38,24 +37,10 @@ class VaultSummary extends StatelessWidget {
             spacing: Space.lg,
             children: [
               _Heading(vault: vault, color: color),
-              Row(
-                spacing: Space.sm,
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: app.session.lock,
-                      icon: Icon(AppActions.lock.icon.data),
-                      label: Text(AppActions.lock.label),
-                    ),
-                  ),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => backUpOpenVault(context),
-                      icon: Icon(AppActions.backUp.icon.data),
-                      label: Text(AppActions.backUp.label),
-                    ),
-                  ),
-                ],
+              FilledButton.icon(
+                onPressed: app.session.lock,
+                icon: Icon(AppActions.lock.icon.data),
+                label: Text(AppActions.lock.label),
               ),
             ],
           ),

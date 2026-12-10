@@ -7,13 +7,13 @@ import '../../../../shared/layout.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/basics.dart';
-import '../../../backup/presentation/restore/restore_wizard.dart';
 import '../../../settings/presentation/settings_screen.dart';
 import '../../../unlock/presentation/create_vault.dart';
 import 'vault_card.dart';
 
 /// The start screen on phones and mid-size windows: every vault in use,
-/// then New vault and Restore.
+/// then New vault. Restoring a backup is rare, so it opens from Settings,
+/// first run and the command palette.
 class VaultsScreen extends StatelessWidget {
   const VaultsScreen({super.key});
 
@@ -60,11 +60,6 @@ class VaultsScreen extends StatelessWidget {
                 icon: Icon(AppActions.newVault.icon.data),
                 label: Text(AppActions.newVault.label),
                 onPressed: () => shell.open(createVaultPage),
-              ),
-              OutlinedButton.icon(
-                icon: Icon(AppActions.restoreBackup.icon.data),
-                label: Text(AppActions.restoreBackup.label),
-                onPressed: () => shell.open(restorePage),
               ),
             ],
           ),

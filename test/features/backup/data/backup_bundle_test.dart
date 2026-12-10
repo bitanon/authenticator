@@ -47,7 +47,7 @@ void main() {
       );
     });
 
-    test('is told apart from a single vault file', () {
+    test('refuses a vault\'s own envelope', () {
       expect(
         BackupBundle.open(vaults.first.blob, 'backup password'),
         _throws(AppError.unsupportedFile),

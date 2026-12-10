@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../app/shell/shell_state.dart';
 import '../../../../shared/app_icons.dart';
-import '../../../../shared/errors.dart';
 import '../../../../shared/forms.dart';
 import '../../../../shared/layout.dart';
 import '../../../../shared/theme/tokens.dart';
@@ -61,24 +60,14 @@ class _RestoreWizardState extends State<RestoreWizard> {
     }
 
     try {
-      opened = await app.restores.openBackup(file.text);
-    } on AppError catch (error) {
-      if (!identical(error, AppError.needsPassword) || !mounted) rethrow;
       await askPassphrase(
         context,
         title: 'Unlock the backup',
-        message: file.isBundle
-            ? 'Enter the password you chose for this backup.'
-            : 'Enter the passphrase this vault had when it was backed up.',
-        label: file.isBundle ? 'Backup password' : 'Passphrase',
+        message: 'Enter the password you chose for this backup.',
+        label: 'Backup password',
         action: 'Unlock',
-        onSubmit: (password) async => keep(
-          await app.restores.openBackup(file.text, password: password),
-        ),
-        // A single vault in use here opens with this device's key for it.
-        biometricVault: file.isBundle ? null : file.id,
-        onBiometric: () async =>
-            keep(await app.restores.openBackup(file.text, biometric: true)),
+        onSubmit: (password) async =>
+            keep(await app.restores.openBackup(file, password: password)),
       );
     } finally {
       waiting = false;

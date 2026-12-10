@@ -36,10 +36,6 @@ void main() {
     addTearDown(fresh.dispose);
     final restores = fresh.app.restores;
     await expectLater(
-      restores.openBackup(backup),
-      throwsA(AppError.needsPassword),
-    );
-    await expectLater(
       restores.openBackup(backup, password: passphrase),
       throwsA(AppError.wrongCredential),
     );
@@ -223,27 +219,10 @@ void main() {
     expect((entry.isOpen, entry.localPayload), (false, null));
   });
 
-  test('a vault file opens with the open vault\'s key', () async {
-    final file = (await h.app.backups.exportOpenVault()).text;
-    final opened = await restores().openBackup(file);
-    addTearDown(opened.dispose);
-    expect(opened.entries.single.isOpen, isTrue);
-    expect(opened.entries.single.modes.first, RestoreMode.merge);
-
-    final fresh = await Harness.create();
-    addTearDown(fresh.dispose);
+  test('a vault\'s own envelope is not a backup', () async {
     await expectLater(
-      fresh.app.restores.openBackup(file),
-      throwsA(AppError.needsPassword),
+      restores().openBackup(h.app.store.blob(personal), password: passphrase),
+      throwsA(AppError.unsupportedFile),
     );
-    final elsewhere = await fresh.app.restores.openBackup(
-      file,
-      password: passphrase,
-    );
-    addTearDown(elsewhere.dispose);
-    await fresh.app.restores.applyRestore(elsewhere, {
-      personal: (mode: RestoreMode.add, accountIds: null),
-    });
-    expect(fresh.app.vaults.single.name, 'Personal');
   });
 }

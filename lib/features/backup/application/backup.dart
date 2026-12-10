@@ -1,7 +1,4 @@
 import '../../../shared/errors.dart';
-import '../../vault/application/session_controller.dart';
-import '../../vault/data/vault_codec.dart';
-import '../../vault/data/vault_crypto.dart';
 import '../../vault/data/vault_store.dart';
 import '../../vault/domain/passphrase.dart';
 import '../data/backup_bundle.dart';
@@ -9,12 +6,12 @@ import '../data/backup_bundle.dart';
 /// The text of a backup file and the vaults it holds.
 typedef BackupText = ({String text, List<String> vaultIds});
 
-/// Making backups, and the reminder to make one.
+/// Making backups, and the reminder to make one. A backup always holds
+/// every vault in use.
 class BackupActions {
-  BackupActions(this.store, this.session, this.changed, this.now);
+  BackupActions(this.store, this.changed, this.now);
 
   final VaultStore store;
-  final SessionController session;
   final void Function() changed;
   final DateTime Function() now;
 
@@ -37,16 +34,6 @@ class BackupActions {
       vaultIds: [for (final record in records) record.id],
     );
   }
-
-  /// The open vault's stored envelope, opened with its key first so a
-  /// backup that wouldn't restore is never handed out.
-  Future<BackupText> exportOpenVault() => session.withSession((open) async {
-    final blob = store.blob(open.id);
-    VaultCodec.decode(
-      VaultCrypto.open(blob, open.key, expectedId: open.id).json,
-    );
-    return (text: blob, vaultIds: [open.id]);
-  });
 
   /// Records that vaults [ids] were saved in a backup just now.
   Future<void> markBackedUp(List<String> ids) => store.queue(() async {

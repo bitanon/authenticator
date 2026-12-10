@@ -27,7 +27,7 @@ class AppController extends ChangeNotifier {
     session = SessionController(store, keys, _changed, now);
     vaultActions = VaultActions(store, session, keys, _changed, now, newId);
     accountActions = AccountActions(store, session, _changed, now);
-    backups = BackupActions(store, session, _changed, now);
+    backups = BackupActions(store, _changed, now);
     restores = RestoreActions(store, session, _changed, now, newId);
   }
 

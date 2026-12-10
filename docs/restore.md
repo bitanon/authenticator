@@ -4,21 +4,19 @@ This page explains how backups are restored and merged, how accounts move betwee
 
 ## Backup files
 
-Both kinds of backup use the `.anon` extension.
+A backup is one `.anon` file that holds every vault that isn't archived. There is no backup of a single vault; the wizard below lets you choose which vaults and accounts to restore.
 
-| Kind | Holds | Opens with | File name | Limit |
-| --- | --- | --- | --- | --- |
-| One vault | That vault's own encrypted data, bound to its ID | The passphrase the vault had when it was saved | `bitanon-` and the start of the vault name in Base58 | 8 MiB |
-| All vaults | Every vault that isn't deleted, each still sealed under its own passphrase | The backup password, then each vault's passphrase | `bitanon-all-` and the save time | 64 MiB and 128 vaults |
+- **Holds:** each vault's own encrypted data, still sealed under its own passphrase.
+- **Opens with:** the backup password, then each vault's passphrase.
+- **File name:** `bitanon-all-` and the save time.
+- **Limit:** 64 MiB and 128 vaults.
 
-A full backup is sealed with AES-256-GCM under an Argon2id key from the backup password. Each backup is reopened before it is saved, so a file that was saved can be opened.
-
-The file name of a one-vault backup holds part of the vault name, which anyone with the file can decode. Rename the file if that matters.
+The file is sealed with AES-256-GCM under an Argon2id key from the backup password. Each backup is reopened before it is saved, so a file that was saved can be opened.
 
 ## The restore wizard
 
 1. **Choose a file.**
-2. **Unlock it.** A full backup asks for its password. A one-vault backup opens with the key of the vault in use when it is the same vault with the same passphrase, and asks for its passphrase otherwise.
+2. **Unlock it** with the backup password. A file that isn't a backup is refused before the password is asked for.
 3. **Choose what to do with each vault:**
    - **Add** keeps the vault's ID. It is offered when this device has no vault with that ID.
    - **Merge** brings its accounts into the vault on this device with the same ID.
@@ -69,7 +67,7 @@ Each vault records the credential of every account it deleted, whether the accou
 
 - Archived vaults opens only from Settings.
 - **Archive vault** asks for confirmation only. The vault then moves to **Archived vaults**, with **Undo** right after. If it was open, it locks first.
-- An archived vault stays encrypted with all its data. It can't be opened, isn't in full backups and can't be merged into. Its ID stays reserved.
+- An archived vault stays encrypted with all its data. It can't be opened, isn't in backups and can't be merged into. Its ID stays reserved.
 - Archiving keeps the vault's biometric unlock and its cached key, so a restored vault opens with biometrics again.
 - **Restore** needs nothing. A name that is now taken gets " 2", " 3" and so on.
 - **Delete forever** asks a final confirmation, then removes that vault and its cached biometric key for good. There is no way to empty Archived vaults in one step.

@@ -25,38 +25,15 @@ Future<void> backUpAllVaults(BuildContext context) async {
   );
   final made = backup;
   if (!chosen || made == null || !context.mounted) return;
-  await _save(context, made, BackupFile.bundleFileName(app.now()));
-}
-
-/// Saves the open vault in a file that opens with its passphrase.
-Future<void> backUpOpenVault(BuildContext context) async {
-  final app = AppScope.appOf(context);
-  final name = app.session.record?.name;
-  if (name == null) return;
-  BackupText? backup;
-  await runAction(
-    context,
-    () async => backup = await app.backups.exportOpenVault(),
-  );
-  final made = backup;
-  if (made == null || !context.mounted) return;
-  await _save(context, made, BackupFile.vaultFileName(name));
-}
-
-/// Asks where to save [backup], then records the backup time. The backup
-/// was opened again before this, so the message says it was checked.
-Future<void> _save(
-  BuildContext context,
-  BackupText backup,
-  String fileName,
-) async {
-  final app = AppScope.appOf(context);
+  // The backup was opened again before this, so the message says it was
+  // checked.
+  final fileName = BackupFile.nameFor(app.now());
   var saved = false;
   await runAction(context, () async {
     saved = await app.session.autoLock.whileAway(
-      () => BackupFile.save(backup.text, fileName: fileName),
+      () => BackupFile.save(made.text, fileName: fileName),
     );
-    if (saved) await app.backups.markBackedUp(backup.vaultIds);
+    if (saved) await app.backups.markBackedUp(made.vaultIds);
   });
   if (saved && context.mounted) showSnack(context, 'Backup checked and saved');
 }
