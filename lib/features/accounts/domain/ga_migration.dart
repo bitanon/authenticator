@@ -1,12 +1,16 @@
 import 'dart:convert';
+import 'dart:math' show Random;
 import 'dart:typed_data';
 
 import 'package:hashlib/codecs.dart' show toBase32;
 
 import 'account.dart';
+import 'otp.dart';
 import 'otpauth.dart';
-import 'totp.dart';
+import 'proto.dart';
 
+/// One transfer QR code: the accounts it held, how many of its entries
+/// couldn't be used, and its place in the batch.
 typedef MigrationPart = ({
   List<Account> accounts,
   int skipped,
@@ -14,31 +18,91 @@ typedef MigrationPart = ({
   int total,
 });
 
-/// Decodes Google Authenticator export payloads
-/// (`otpauth-migration://offline?data=<base64>`) into [Account]s.
-///
-/// The payload is a protobuf `MigrationPayload { repeated OtpParameters
-/// otp_parameters = 1; ... }`. We hand-parse the wire format (no codegen).
-class GoogleAuthMigration {
-  GoogleAuthMigration._();
-
-  /// Returns the TOTP accounts contained in a migration URI, or [] if none.
-  static List<Account> parseUri(String raw) =>
-      parsePart(raw)?.accounts ?? const [];
+/// Reads and writes Google Authenticator transfer QR codes,
+/// `otpauth-migration://offline?data=...`, which hold a protobuf
+/// `MigrationPayload`. Its enums count from 1: SHA1, SHA256 and SHA512 for
+/// the algorithm, six and eight for the digits, and HOTP and TOTP for the
+/// type.
+abstract final class GoogleAuthMigration {
+  /// Accounts per QR code, which keeps each code easy to scan.
+  static const perCode = 10;
 
   static MigrationPart? parsePart(String raw) {
     try {
       final uri = Uri.parse(raw.trim());
       if (uri.scheme.toLowerCase() != 'otpauth-migration') return null;
-      final data = uri.queryParameters['data'];
+      // A plus sign that wasn't escaped reads as a space in a query.
+      final data = uri.queryParameters['data']?.replaceAll(' ', '+');
       if (data == null || data.isEmpty) return null;
-      return _parsePayload(base64.decode(data));
+      return _payload(base64.decode(data));
     } on FormatException {
       return null;
     }
   }
 
-  static MigrationPart _parsePayload(Uint8List bytes) {
+  /// The transfer QR contents for [accounts], [perCode] to a code, and the
+  /// accounts Google Authenticator can't hold: Steam accounts, periods other
+  /// than 30 seconds, and 7-digit codes.
+  static ({List<String> codes, List<Account> skipped}) encode(
+    List<Account> accounts,
+  ) {
+    final fits = [
+      for (final account in accounts)
+        if (_fits(account)) account,
+    ];
+    final total = (fits.length + perCode - 1) ~/ perCode;
+    final batch = Random.secure().nextInt(0x7FFFFFFF);
+    return (
+      codes: [
+        for (var index = 0; index < total; index++)
+          _code(fits.skip(index * perCode).take(perCode), index, total, batch),
+      ],
+      skipped: [
+        for (final account in accounts)
+          if (!_fits(account)) account,
+      ],
+    );
+  }
+
+  static bool _fits(Account account) => switch (account.kind) {
+    OtpKind.steam => false,
+    OtpKind.totp => account.period == Otp.defaultPeriod && account.digits != 7,
+    OtpKind.hotp => account.digits != 7,
+  };
+
+  static String _code(
+    Iterable<Account> accounts,
+    int index,
+    int total,
+    int batch,
+  ) {
+    final payload = ProtoWriter();
+    for (final account in accounts) {
+      // Names take the "Issuer:account" form, as Google Authenticator keeps
+      // them, so an account name with a colon reads back whole.
+      final otp = ProtoWriter()
+        ..bytes(1, Otp.decodeSecret(account.secret)!)
+        ..string(2, '${account.issuer}:${account.label}')
+        ..string(3, account.issuer)
+        ..varint(4, Otp.algorithms.indexOf(account.algorithm) + 1)
+        ..varint(5, account.digits == 8 ? 2 : 1)
+        ..varint(6, account.kind == OtpKind.hotp ? 1 : 2);
+      if (account.kind == OtpKind.hotp) otp.varint(7, account.counter);
+      payload.bytes(1, otp.takeBytes());
+    }
+    payload
+      ..varint(2, 1)
+      ..varint(3, total)
+      ..varint(4, index)
+      ..varint(5, batch);
+    return Uri(
+      scheme: 'otpauth-migration',
+      host: 'offline',
+      queryParameters: {'data': base64.encode(payload.takeBytes())},
+    ).toString();
+  }
+
+  static MigrationPart _payload(Uint8List bytes) {
     final reader = ProtoReader(bytes);
     final accounts = <Account>[];
     final ids = <String>{};
@@ -47,22 +111,20 @@ class GoogleAuthMigration {
     var total = 1;
     while (!reader.isAtEnd) {
       final tag = reader.readVarint();
-      final field = tag >> 3;
-      final wire = tag & 0x7;
-      if (field == 1 && wire == 2) {
-        final sub = reader.readLengthDelimited();
-        final a = _parseOtpParameters(sub);
-        if (a != null && ids.add(a.id)) {
-          accounts.add(a);
-        } else {
-          skipped++;
-        }
-      } else if (field == 3 && wire == 0) {
-        total = reader.readVarint();
-      } else if (field == 4 && wire == 0) {
-        index = reader.readVarint();
-      } else {
-        reader.skip(wire);
+      switch ((tag >> 3, tag & 7)) {
+        case (1, 2):
+          final account = _parameters(reader.readBytes());
+          if (account != null && ids.add(account.id)) {
+            accounts.add(account);
+          } else {
+            skipped++;
+          }
+        case (3, 0):
+          total = reader.readVarint();
+        case (4, 0):
+          index = reader.readVarint();
+        case (_, final wire):
+          reader.skip(wire);
       }
     }
     if (total < 1 || index < 0 || index >= total) {
@@ -71,124 +133,57 @@ class GoogleAuthMigration {
     return (accounts: accounts, skipped: skipped, index: index, total: total);
   }
 
-  static Account? _parseOtpParameters(Uint8List bytes) {
+  static Account? _parameters(Uint8List bytes) {
     final reader = ProtoReader(bytes);
     List<int>? secret;
-    String name = '';
-    String issuer = '';
-    int algorithm = 1; // SHA1
-    int digits = 1; // SIX
-    int type = 2; // TOTP
+    var name = '';
+    var issuer = '';
+    var algorithm = 1;
+    var digits = 1;
+    var type = 2;
+    var counter = 0;
     while (!reader.isAtEnd) {
       final tag = reader.readVarint();
-      final field = tag >> 3;
-      final wire = tag & 0x7;
-      switch (field) {
-        case 1:
-          secret = reader.readLengthDelimited();
-          break;
-        case 2:
-          name = utf8.decode(
-            reader.readLengthDelimited(),
-            allowMalformed: true,
-          );
-          break;
-        case 3:
-          issuer = utf8.decode(
-            reader.readLengthDelimited(),
-            allowMalformed: true,
-          );
-          break;
-        case 4:
+      switch ((tag >> 3, tag & 7)) {
+        case (1, 2):
+          secret = reader.readBytes();
+        case (2, 2):
+          name = reader.readString();
+        case (3, 2):
+          issuer = reader.readString();
+        case (4, 0):
           algorithm = reader.readVarint();
-          break;
-        case 5:
+        case (5, 0):
           digits = reader.readVarint();
-          break;
-        case 6:
+        case (6, 0):
           type = reader.readVarint();
-          break;
-        default:
+        case (7, 0):
+          counter = reader.readVarint();
+        case (_, final wire):
           reader.skip(wire);
       }
     }
-    if (secret == null || secret.isEmpty) return null;
-    if (type != 2 ||
-        !const {1, 2, 3}.contains(algorithm) ||
-        !const {1, 2}.contains(digits)) {
+    if (secret == null ||
+        secret.isEmpty ||
+        algorithm < 1 ||
+        algorithm > 3 ||
+        digits < 1 ||
+        digits > 2 ||
+        type < 1 ||
+        type > 2) {
       return null;
     }
-
-    // A GA "name" is often "Issuer:account".
-    var label = name;
-    if (issuer.isEmpty && name.contains(':')) {
-      final parts = name.split(':');
-      issuer = parts.first.trim();
-      label = parts.sublist(1).join(':').trim();
-    }
-    if (issuer.isEmpty) issuer = name.isEmpty ? 'Account' : name;
-
-    return OtpAuth.createAccount(
-      issuer: issuer,
-      label: label.isEmpty ? issuer : label,
+    // A name is often "Issuer:account".
+    final (owner, label) = OtpAuth.splitLabel(name, issuer);
+    final account = OtpAuth.createAccount(
+      kind: type == 1 ? OtpKind.hotp : OtpKind.totp,
+      issuer: owner,
+      label: label,
       secret: toBase32(secret, padding: false),
-      period: 30,
+      algorithm: Otp.algorithms[algorithm - 1],
       digits: digits == 2 ? 8 : 6,
-      algorithm: Totp.algorithms[algorithm - 1],
+      counter: counter,
     );
-  }
-}
-
-/// Minimal protobuf wire-format reader (varint + length-delimited).
-class ProtoReader {
-  final Uint8List _b;
-  int _pos = 0;
-  ProtoReader(this._b);
-
-  bool get isAtEnd => _pos >= _b.length;
-
-  int readVarint() {
-    int result = 0;
-    int shift = 0;
-    while (_pos < _b.length) {
-      final byte = _b[_pos++];
-      result |= (byte & 0x7F) << shift;
-      if ((byte & 0x80) == 0) return result;
-      if (shift >= 63) throw const FormatException('Invalid varint');
-      shift += 7;
-    }
-    throw const FormatException('Truncated varint');
-  }
-
-  Uint8List readLengthDelimited() {
-    final len = readVarint();
-    final end = _pos + len;
-    if (len < 0 || end > _b.length) {
-      throw const FormatException('Invalid length');
-    }
-    final out = Uint8List.sublistView(_b, _pos, end);
-    _pos = end;
-    return out;
-  }
-
-  /// Skips a field of the given wire type.
-  void skip(int wire) {
-    switch (wire) {
-      case 0:
-        readVarint();
-        break;
-      case 1:
-        _pos += 8;
-        break;
-      case 2:
-        readLengthDelimited();
-        break;
-      case 5:
-        _pos += 4;
-        break;
-      default:
-        throw const FormatException('Invalid wire type');
-    }
-    if (_pos > _b.length) throw const FormatException('Truncated field');
+    return account.isUsable ? account : null;
   }
 }

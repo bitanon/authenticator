@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "header": {
+    "slots": null,
+    "params": null
+  },
+  "db": {
+    "version": 2,
+    "entries": [
+      {
+        "type": "totp",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "name": "alice@example.com",
+        "issuer": "Example",
+        "note": "",
+        "favorite": true,
+        "icon": null,
+        "info": {
+          "secret": "JBSWY3DPEHPK3PXP",
+          "algo": "SHA1",
+          "digits": 6,
+          "period": 30
+        },
+        "groups": []
+      },
+      {
+        "type": "hotp",
+        "uuid": "00000000-0000-4000-8000-000000000002",
+        "name": "bob",
+        "issuer": "Counter Co",
+        "note": "",
+        "favorite": false,
+        "icon": null,
+        "info": {
+          "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+          "algo": "SHA1",
+          "digits": 6,
+          "counter": 7
+        },
+        "groups": []
+      },
+      {
+        "type": "steam",
+        "uuid": "00000000-0000-4000-8000-000000000003",
+        "name": "gamer",
+        "issuer": "Steam",
+        "note": "",
+        "favorite": false,
+        "icon": null,
+        "info": {
+          "secret": "STEAMGUARDTESTSECRETKEY2",
+          "algo": "SHA1",
+          "digits": 5,
+          "period": 30
+        },
+        "groups": []
+      },
+      {
+        "type": "motp",
+        "uuid": "00000000-0000-4000-8000-000000000004",
+        "name": "mo",
+        "issuer": "Mobile",
+        "note": "",
+        "favorite": false,
+        "icon": null,
+        "info": {
+          "secret": "KRSXG5CTMVRXEZLUKN2XAZLSKNSWG4TFOQ",
+          "algo": "MD5",
+          "digits": 6,
+          "period": 10,
+          "pin": "1234"
+        },
+        "groups": []
+      }
+    ],
+    "groups": []
+  }
+}

@@ -3,220 +3,226 @@ import 'dart:convert';
 import 'package:hashlib/hashlib.dart' show sha256;
 import 'package:material_ui/material_ui.dart';
 
-import 'totp.dart';
+import '../../../shared/util.dart';
+import 'otp.dart';
 
-/// A single TOTP account in the vault.
+/// How an account makes its codes.
+enum OtpKind {
+  /// A new code every period (RFC 6238).
+  totp,
+
+  /// A new code each time the counter moves on (RFC 4226).
+  hotp,
+
+  /// Steam Guard: five characters, a new code every 30 seconds.
+  steam,
+}
+
+/// One account in a vault.
 @immutable
 class Account {
-  final String id;
-  final String issuer;
-  final String label;
-  final String secret;
-  final String logo;
-  final Color color;
-  final int period;
-  final int digits;
-  final String algorithm;
-
-  /// When this account was last created or edited (epoch millis). Used to keep
-  /// the newest copy when two vaults are merged.
-  final int updatedAt;
-
   const Account({
     required this.id,
     required this.issuer,
     required this.label,
     required this.secret,
-    required this.logo,
     required this.color,
-    this.period = 30,
-    this.digits = 6,
+    this.kind = OtpKind.totp,
     this.algorithm = 'SHA-1',
+    this.digits = 6,
+    this.period = Otp.defaultPeriod,
+    this.counter = 0,
+    this.pinned = false,
     this.updatedAt = 0,
   });
 
+  final String id;
+  final String issuer;
+  final String label;
+
+  /// The base32 secret, upper case, without spaces or padding.
+  final String secret;
+  final Color color;
+  final OtpKind kind;
+  final String algorithm;
+  final int digits;
+
+  /// Seconds each code lasts. HOTP accounts keep the default and ignore it.
+  final int period;
+
+  /// The counter of the current HOTP code. Zero for the other kinds.
+  final int counter;
+
+  /// Pinned accounts are listed first.
+  final bool pinned;
+
+  /// When this account was last created or edited, in epoch milliseconds.
+  /// A merge keeps the newer copy.
+  final int updatedAt;
+
+  /// What the account is called: its issuer, or its label without one.
+  String get name => issuer.isEmpty ? label : issuer;
+
+  /// Whether the code engine supports these settings and the stored values
+  /// are in range.
+  bool get isUsable =>
+      isAccountId(id) &&
+      Otp.isValidSecret(secret) &&
+      updatedAt >= 0 &&
+      updatedAt <= Otp.maxCounter &&
+      switch (kind) {
+        OtpKind.steam =>
+          digits == Otp.steamDigits &&
+              algorithm == 'SHA-1' &&
+              period == Otp.defaultPeriod &&
+              counter == 0,
+        OtpKind.totp =>
+          Otp.algorithms.contains(algorithm) &&
+              Otp.digitOptions.contains(digits) &&
+              period >= 1 &&
+              period <= Otp.maxPeriod &&
+              counter == 0,
+        OtpKind.hotp =>
+          Otp.algorithms.contains(algorithm) &&
+              Otp.digitOptions.contains(digits) &&
+              period == Otp.defaultPeriod &&
+              counter >= 0 &&
+              counter <= Otp.maxCounter,
+      };
+
   Account copyWith({
-    String? id,
     String? issuer,
     String? label,
+    int? counter,
+    bool? pinned,
     int? updatedAt,
-  }) {
-    return Account(
-      id: id ?? this.id,
-      issuer: issuer ?? this.issuer,
-      label: label ?? this.label,
-      secret: secret,
-      logo: logo,
-      color: color,
-      period: period,
-      digits: digits,
-      algorithm: algorithm,
-      updatedAt: updatedAt ?? this.updatedAt,
-    );
-  }
+  }) => Account(
+    id: id,
+    issuer: issuer ?? this.issuer,
+    label: label ?? this.label,
+    secret: secret,
+    color: color,
+    kind: kind,
+    algorithm: algorithm,
+    digits: digits,
+    period: period,
+    counter: counter ?? this.counter,
+    pinned: pinned ?? this.pinned,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object> toJson() => {
     'id': id,
     'issuer': issuer,
     'label': label,
     'secret': secret,
-    'logo': logo,
     'color': color.toARGB32(),
-    'period': period,
-    'digits': digits,
+    'kind': kind.name,
     'algorithm': algorithm,
+    'digits': digits,
+    'period': period,
+    'counter': counter,
+    'pinned': pinned,
     'updatedAt': updatedAt,
   };
 
   /// Reads a stored account. Returns null unless every field is present with
-  /// the expected type.
+  /// the expected type. Use [isUsable] to check the values.
   static Account? tryFromJson(Object? json) => switch (json) {
     {
       'id': final String id,
       'issuer': final String issuer,
       'label': final String label,
       'secret': final String secret,
-      'logo': final String logo,
       'color': final int color,
-      'period': final int period,
-      'digits': final int digits,
+      'kind': final String kind,
       'algorithm': final String algorithm,
+      'digits': final int digits,
+      'period': final int period,
+      'counter': final int counter,
+      'pinned': final bool pinned,
       'updatedAt': final int updatedAt,
-    } =>
+    }
+        when _kinds.containsKey(kind) =>
       Account(
         id: id,
         issuer: issuer,
         label: label,
         secret: secret,
-        logo: logo,
         color: Color(color),
-        period: period,
-        digits: digits,
+        kind: _kinds[kind]!,
         algorithm: algorithm,
+        digits: digits,
+        period: period,
+        counter: counter,
+        pinned: pinned,
         updatedAt: updatedAt,
       ),
     _ => null,
   };
+
+  static final _kinds = OtpKind.values.asNameMap();
 }
 
 /// Account IDs are the SHA-256 of the setup QR content, so scanning the same
-/// code twice yields the same account.
+/// code twice gives the same account.
 String accountIdFromQr(String content) => sha256.string(content, utf8).hex();
 
 final _accountId = RegExp(r'^[0-9a-f]{64}$');
 
 bool isAccountId(String id) => _accountId.hasMatch(id);
 
-/// The [items] not already in [accounts], matched by ID or by issuer and
-/// secret. Repeats within [items] are listed once.
-List<Account> newAccounts(List<Account> accounts, List<Account> items) {
-  final ids = {for (final account in accounts) account.id};
-  final seen = {for (final a in accounts) (a.issuer, a.secret)};
-  return [
-    for (final item in items)
-      if (!ids.contains(item.id) &&
-          seen.add((item.issuer, item.secret)) &&
-          ids.add(item.id))
-        item,
+/// The accounts that match [query], best matches first: word prefixes, then
+/// other substrings, then near matches (see [matchRank]). Within each group
+/// pinned accounts come first, then the rest A to Z.
+List<Account> filterAccounts(List<Account> accounts, String query) {
+  final ranked = [
+    for (final account in accounts)
+      if (matchRank(query, '${account.issuer} ${account.label}')
+          case final rank?)
+        (account: account, rank: rank),
   ];
+  ranked.sort((a, b) {
+    if (a.rank != b.rank) return a.rank.compareTo(b.rank);
+    if (a.account.pinned != b.account.pinned) return a.account.pinned ? -1 : 1;
+    final issuer = a.account.issuer.toLowerCase().compareTo(
+      b.account.issuer.toLowerCase(),
+    );
+    if (issuer != 0) return issuer;
+    return a.account.label.toLowerCase().compareTo(
+      b.account.label.toLowerCase(),
+    );
+  });
+  return [for (final item in ranked) item.account];
 }
 
-List<Account> filterAccounts(
-  List<Account> accounts,
-  String query, {
-  required bool ascending,
-}) {
-  final s = query.trim().toLowerCase();
-  final base = s.isEmpty
-      ? List<Account>.of(accounts)
-      : accounts
-            .where((a) => '${a.issuer} ${a.label}'.toLowerCase().contains(s))
-            .toList();
-  base.sort((a, b) => a.issuer.toLowerCase().compareTo(b.issuer.toLowerCase()));
-  if (!ascending) {
-    return base.reversed.toList();
+/// The error for a name pair, or null when one of them is filled in.
+String? validateAccountName(String issuer, String label) =>
+    issuer.trim().isEmpty && label.trim().isEmpty
+    ? 'Enter the service or the account'
+    : null;
+
+/// The error for a setup key, or null when it decodes.
+String? validateSecret(String value) {
+  if (value.trim().isEmpty) return 'Enter the setup key';
+  if (Otp.isValidSecret(value)) return null;
+  return 'Use the letters A to Z and the digits 2 to 7 from the setup key';
+}
+
+/// The error for a time step in seconds, or null when it is in range.
+String? validatePeriod(String value) {
+  final seconds = int.tryParse(value.trim());
+  if (seconds != null && seconds >= 1 && seconds <= Otp.maxPeriod) {
+    return null;
   }
-  return base;
+  return 'Enter 1 to ${Otp.maxPeriod} seconds';
 }
 
-typedef _Credential = (String secret, String algorithm, int digits, int period);
-
-/// Merges [incoming] into [local] for a vault merge or a backup restore.
-///
-/// Accounts match by ID. The newer edit wins and a tie keeps the local copy.
-/// The same ID with different TOTP credentials is rejected. An incoming
-/// account whose credential unambiguously belongs to a local account under
-/// another ID is reported through [onDuplicate] and left out. Everything else
-/// is added.
-List<Account> mergeVaultAccounts(
-  List<Account> local,
-  List<Account> incoming, {
-  void Function(Account duplicate)? onDuplicate,
-}) {
-  final byId = _latestById(local);
-  final incomingById = _latestById(incoming);
-  final localCredentials = _uniqueCredentials(byId.values);
-  final incomingCredentials = _uniqueCredentials(incomingById.values);
-
-  for (final item in incomingById.values) {
-    final key = _credential(item);
-    final existing = byId[item.id];
-    if (existing != null) {
-      if (key != _credential(existing)) {
-        throw const FormatException('Conflicting account credentials');
-      }
-      if (item.updatedAt > existing.updatedAt) byId[item.id] = item;
-      continue;
-    }
-    final twin = localCredentials[key];
-    if (twin != null &&
-        incomingCredentials[key] != null &&
-        !incomingById.containsKey(twin.id)) {
-      onDuplicate?.call(item);
-      continue;
-    }
-    byId[item.id] = item;
+/// The error for a HOTP counter, or null when it is in range.
+String? validateCounter(String value) {
+  final counter = int.tryParse(value.trim());
+  if (counter != null && counter >= 0 && counter <= Otp.maxCounter) {
+    return null;
   }
-  return byId.values.toList();
-}
-
-/// Identifies an account by its TOTP credential alone, independent of its ID
-/// and display names. Vaults record these for deleted accounts.
-String accountCredentialFingerprint(Account account) {
-  final value = _credential(account);
-  return sha256
-      .string(jsonEncode([value?.$1, value?.$2, value?.$3, value?.$4]), utf8)
-      .hex();
-}
-
-Map<String, Account> _latestById(List<Account> accounts) {
-  final result = <String, Account>{};
-  for (final item in accounts) {
-    final previous = result[item.id];
-    if (previous == null || item.updatedAt > previous.updatedAt) {
-      result[item.id] = item;
-    }
-  }
-  return result;
-}
-
-/// Maps each credential to its account, or to null when several share it.
-Map<_Credential, Account?> _uniqueCredentials(Iterable<Account> accounts) {
-  final result = <_Credential, Account?>{};
-  for (final item in accounts) {
-    final key = _credential(item);
-    if (key != null) result[key] = result.containsKey(key) ? null : item;
-  }
-  return result;
-}
-
-_Credential? _credential(Account account) {
-  final secret = Totp.decodeSecret(account.secret);
-  if (secret == null) return null;
-  return (
-    base64Encode(secret),
-    account.algorithm,
-    account.digits,
-    account.period,
-  );
+  return 'Enter a whole number, 0 or more';
 }

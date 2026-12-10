@@ -1,99 +1,111 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/app.dart';
+import '../../../app/app_scope.dart';
+import '../../../shared/app_icons.dart';
+import '../../../shared/errors.dart';
+import '../../../shared/forms.dart';
 import '../../../shared/overlays.dart';
-import '../../../shared/theme.dart';
-import '../../vault/domain/vault.dart';
+import '../../../shared/theme/tokens.dart';
 import '../data/secure_key_store.dart';
 
-/// A passphrase input with password-manager hints and no autocorrect.
-class CredentialField extends StatelessWidget {
-  final ValueChanged<String> onChanged;
-  final ValueChanged<String>? onSubmitted;
-  final TextEditingController? controller;
-  final String label;
-  final String? errorText;
-  final bool visible;
-  final bool autofocus;
-
-  const CredentialField({
+/// A passphrase or password field with password-manager hints, no
+/// autocorrect and a button to show what was typed.
+class PassphraseField extends StatefulWidget {
+  const PassphraseField({
     super.key,
-    required this.onChanged,
-    this.onSubmitted,
-    this.controller,
-    this.label = 'Vault passphrase',
-    this.errorText,
-    this.visible = false,
+    required this.controller,
+    this.label = 'Passphrase',
     this.autofocus = true,
+    this.validator,
+    this.newPassword = false,
   });
 
+  final TextEditingController controller;
+  final String label;
+  final bool autofocus;
+  final FormFieldValidator<String>? validator;
+
+  /// Whether this sets a new passphrase, for password managers.
+  final bool newPassword;
+
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    autofocus: autofocus,
-    obscureText: !visible,
+  State<PassphraseField> createState() => _PassphraseFieldState();
+}
+
+class _PassphraseFieldState extends State<PassphraseField> {
+  var _visible = false;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    controller: widget.controller,
+    autofocus: widget.autofocus,
+    obscureText: !_visible,
     autocorrect: false,
     enableSuggestions: false,
-    autofillHints: const [AutofillHints.password],
-    decoration: InputDecoration(labelText: label, errorText: errorText),
-    onChanged: onChanged,
-    onSubmitted: onSubmitted,
+    autofillHints: [
+      widget.newPassword ? AutofillHints.newPassword : AutofillHints.password,
+    ],
+    decoration: InputDecoration(
+      labelText: widget.label,
+      suffixIcon: IconButton(
+        tooltip: _visible ? 'Hide' : 'Show',
+        icon: Icon((_visible ? AppIcon.hide : AppIcon.reveal).data),
+        onPressed: () => setState(() => _visible = !_visible),
+      ),
+    ),
+    validator:
+        widget.validator ??
+        (value) => (value ?? '').isEmpty
+            ? 'Enter the ${widget.label.toLowerCase()}'
+            : null,
+    onFieldSubmitted: (_) => AppForm.of(context).submit(),
   );
 }
 
-/// Asks for a passphrase. With [create], suggests a generated one, enforces
-/// the passphrase rule and asks for confirmation. Resolves null on cancel.
-Future<String?> askCredential(
+/// Asks for a passphrase and passes it to [onSubmit]. A wrong one keeps the
+/// prompt open with its error. Resolves true once [onSubmit] succeeds.
+Future<bool> askPassphrase(
   BuildContext context, {
   required String title,
   required String message,
-  String label = 'Vault passphrase',
-  bool create = false,
-  bool generatedOnly = false,
-  String action = 'Continue',
-}) => showDialog<String>(
-  context: context,
-  builder: (_) => _CredentialDialog(
+  required String action,
+  required Future<void> Function(String passphrase) onSubmit,
+  String label = 'Passphrase',
+  AppIcon icon = AppIcon.unlocked,
+}) async {
+  final done = await showAdaptive<bool>(
+    context,
     title: title,
     message: message,
-    label: label,
-    create: create,
-    generatedOnly: generatedOnly,
-    action: action,
-  ),
-);
-
-class _CredentialDialog extends StatefulWidget {
-  final String title;
-  final String message;
-  final String label;
-  final bool create;
-  final bool generatedOnly;
-  final String action;
-
-  const _CredentialDialog({
-    required this.title,
-    required this.message,
-    required this.label,
-    required this.create,
-    required this.generatedOnly,
-    required this.action,
-  });
-
-  @override
-  State<_CredentialDialog> createState() => _CredentialDialogState();
+    builder: (context) => _PassphrasePrompt(
+      label: label,
+      action: action,
+      icon: icon,
+      onSubmit: onSubmit,
+    ),
+  );
+  return done == true;
 }
 
-class _CredentialDialogState extends State<_CredentialDialog> {
-  late final _value = TextEditingController(
-    text: widget.create ? newPassphrase() : '',
-  );
-  String _confirmation = '';
-  late bool _visible = widget.create;
+class _PassphrasePrompt extends StatefulWidget {
+  const _PassphrasePrompt({
+    required this.label,
+    required this.action,
+    required this.icon,
+    required this.onSubmit,
+  });
 
-  bool get _valid => widget.create
-      ? isStrongPassphrase(_value.text) && _value.text == _confirmation
-      : _value.text.isNotEmpty;
+  final String label;
+  final String action;
+  final AppIcon icon;
+  final Future<void> Function(String passphrase) onSubmit;
+
+  @override
+  State<_PassphrasePrompt> createState() => _PassphrasePromptState();
+}
+
+class _PassphrasePromptState extends State<_PassphrasePrompt> {
+  final _value = TextEditingController();
 
   @override
   void dispose() {
@@ -101,80 +113,49 @@ class _CredentialDialogState extends State<_CredentialDialog> {
     super.dispose();
   }
 
-  void _submit() {
-    if (_valid) Navigator.pop(context, _value.text);
-  }
-
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    scrollable: true,
-    title: Text(widget.title),
-    content: AutofillGroup(
+  Widget build(BuildContext context) => AppForm(
+    onSubmit: () async {
+      await widget.onSubmit(_value.text);
+      if (context.mounted) Navigator.pop(context, true);
+    },
+    child: AutofillGroup(
       child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.md,
         children: [
-          Text(widget.message),
-          const SizedBox(height: 16),
-          if (widget.generatedOnly)
-            SelectableText(_value.text, style: context.theme.mono(size: 16))
-          else
-            CredentialField(
-              controller: _value,
-              label: widget.label,
-              visible: _visible,
-              errorText: widget.create && !isStrongPassphrase(_value.text)
-                  ? passphraseRule
-                  : null,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _submit(),
-            ),
-          if (widget.create) ...[
-            if (!widget.generatedOnly)
-              TextButton(
-                onPressed: () => setState(() => _visible = !_visible),
-                child: Text(_visible ? 'Hide passphrase' : 'Show passphrase'),
-              ),
-            CredentialField(
-              label: 'Confirm ${widget.label.toLowerCase()}',
-              autofocus: widget.generatedOnly,
-              onChanged: (value) => setState(() => _confirmation = value),
-              onSubmitted: (_) => _submit(),
-            ),
-          ],
+          PassphraseField(controller: _value, label: widget.label),
+          const FormErrorText(),
+          PromptButtons(
+            primary: SubmitButton(widget.action, icon: widget.icon),
+          ),
         ],
       ),
     ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: _valid ? _submit : null,
-        child: Text(widget.action),
-      ),
-    ],
   );
 }
 
-/// Asks for the open vault's passphrase before revealing a setup key.
+/// Checks access before a sensitive action, such as revealing a setup key:
+/// within a minute of the last check, with biometrics, or with the
+/// passphrase.
 Future<bool> confirmVaultAccess(BuildContext context) async {
-  final app = AppScope.appOf(context);
-  final id = app.activeId;
-  final credential = await askCredential(
+  final session = AppScope.appOf(context).session;
+  final open = session.current;
+  if (open == null) return false;
+  var verified = false;
+  await runAction(context, () async => verified = await session.verifyAccess());
+  if (verified || !context.mounted) return verified && context.mounted;
+  final confirmed = await askPassphrase(
     context,
-    title: 'Confirm access',
-    message: 'Enter your vault passphrase to access the setup key.',
+    title: 'Confirm it is you',
+    message: 'Enter the passphrase of this vault to continue.',
+    action: 'Continue',
+    onSubmit: (passphrase) async {
+      if (!identical(open, session.current)) throw AppError.sessionChanged;
+      await session.confirmPassphrase(passphrase);
+    },
   );
-  if (credential == null || !context.mounted || app.activeId != id) {
-    return false;
-  }
-  if (await app.confirmPassphrase(credential)) return context.mounted;
-  if (context.mounted) {
-    showAppToast(context, 'Could not verify the passphrase');
-  }
-  return false;
+  return confirmed && context.mounted;
 }
 
 /// Offers to cache the open vault's key behind biometric unlock.
@@ -185,47 +166,32 @@ Future<void> offerBiometricUnlock(
   final app = AppScope.appOf(context);
   await runAction(
     context,
-    () => app.enrollBiometric(() async {
+    () => app.vaultActions.enrollBiometric(() async {
       final available =
           SecureKeyStore.supportsBiometricCache &&
           await Biometric.instance.isAvailable();
       if (!context.mounted) return false;
       if (!available) {
         if (reportUnavailable) {
-          showAppToast(context, 'Biometric unlock is unavailable');
+          showSnack(context, 'Biometric unlock is unavailable on this device.');
         }
         return false;
       }
-      final consent = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          scrollable: true,
-          title: const Text('Enable biometric unlock?'),
-          content: const Text(
-            'Biometric unlock saves a copy of your vault’s encryption key in '
-            'your device’s secure storage, such as Apple Keychain. Enabling '
-            'it means trusting your operating system to protect that copy. '
-            'Bitanon does not store your passphrase. Turning off biometric unlock '
-            'in Settings removes the cached key.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Continue with passphrase'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Enable biometric unlock'),
-            ),
-          ],
-        ),
+      final consent = await confirm(
+        context,
+        title: 'Turn on biometric unlock?',
+        message:
+            "Bitanon saves a copy of this vault's key in your device's "
+            'secure storage, such as the Keychain, released only after a '
+            'biometric check. Your passphrase is never stored. Turning it '
+            'off in Settings removes the copy.',
+        action: 'Turn on',
       );
-      return consent == true &&
+      return consent &&
           context.mounted &&
           await Biometric.instance.authenticate(
-            reason: 'Enable biometric unlock',
+            reason: 'Turn on biometric unlock',
           );
     }),
-    failed: 'Could not enable biometric unlock',
   );
 }

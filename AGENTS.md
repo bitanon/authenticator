@@ -1,29 +1,85 @@
 # Working on Bitanon Authenticator
 
+[Features](docs/features.md) lists what the app does, [restore and trash](docs/restore.md) explains restore, merge and deletion, and [decisions](docs/decisions.md) records why. Keep all three true when behavior changes.
+
 ## Project layout
 
-- `lib/app/` wires startup, navigation, lifecycle and the app controller.
-- `lib/features/accounts/` owns TOTP, account setup, import and account details.
-- `lib/features/vault/` owns vault records, encrypted persistence, merging and vault screens.
-- `lib/features/unlock/` owns onboarding, passphrase entry and biometric unlock.
-- `lib/features/backup/` owns the ZIP backup format, file picker and export and restore flows.
-- `lib/features/settings/` owns settings screens and security preferences.
-- `lib/shared/` contains reusable UI, theme and time utilities. Keep it independent of the app and features.
+- `lib/app/` wires startup, lifecycle, the shell and navigation, the app's actions (`app_actions.dart`) and `AppController`.
+- `lib/features/accounts/` owns codes, account setup, scanning, file import, export and account details.
+- `lib/features/vault/` owns vault records, encrypted storage, the session, vault actions and the vault screens, trash included.
+- `lib/features/unlock/` owns creating and unlocking vaults, passphrase fields and the cached biometric key.
+- `lib/features/backup/` owns the `.anon` formats, the file picker, backups and the restore wizard.
+- `lib/features/settings/` owns the settings screen, its sections and the stored settings.
+- `lib/shared/` holds the theme, layout, icons, actions, overlays, forms, formatting and reusable widgets. Keep it independent of the app and the features.
 
-Keep one cohesive module per file, such as a screen with its private widgets, rather than a file per small widget. Put new code in the feature that owns the behavior. Use presentation, application, domain and data folders where they help make responsibilities clear. Keep domain rules independent of screen state, navigation and storage. Reuse the existing theme and widgets and keep UI specific to a feature close to its screens.
+Put new code in the feature that owns the behavior, in `presentation`, `application`, `domain` and `data` folders. Domain rules stay independent of screens, navigation and storage.
+
+**Keep it short and simple.**
+- Aim for files under 250 lines. The consistency guard fails any Dart file over 300 lines.
+- When a file grows, split off a self-contained part (a pane, a section, a row, a dialog or a form) into its own file next to it. A screen with several parts gets a folder.
+- Keep build methods under about 60 lines and other functions under about 40. Extract a small private widget class rather than a `_buildX` method.
+- Add an abstraction only once it has a second use. Prefer a plain function when there is no state. Import each file directly; no barrel files.
+- Add no package without a strong reason. Check `flutter pub outdated` advisories when one changes.
+
+## App structure
+
+- `AppController` composes `VaultStore` (the revision, catalog and write queue), `SessionController` (unlock, lock, the wrong-passphrase wait, the access re-check and auto-lock), `VaultActions`, `AccountActions`, `BackupActions` and `RestoreActions`. Screens reach them with `AppScope.appOf(context)`, which rebuilds them on any change.
+- The data and application layers throw `AppError` from `shared/errors.dart`. Each case is one user-facing message. Anything else shows one generic message.
+- `ShellState` (`AppScope.shellOf(context)`) holds the selected vault, the selected account and the open pages. The shell picks a layout from `context.windowSize`: compact under 700 px, medium to 1099 px, expanded from 1100 px.
 
 ## UI conventions
 
-- Read design tokens with `context.theme`. `AppTheme.material` styles the stock Material widgets, so use FilledButton, OutlinedButton, TextButton, TextField, SegmentedButton and AlertDialog directly rather than wrapping them.
-- Use the shared helpers in `lib/shared`: `BackPage` for pushed screens, `showAppSheet` for sheets, `ChoiceField` for a labelled segmented choice, `confirm` for yes/no questions and `runAction` to report a failed action with a toast.
+- Read design tokens with `context.theme`. `AppTheme.material` styles the stock Material widgets, so use FilledButton, OutlinedButton, TextButton, TextField, SegmentedButton, ListTile and AlertDialog directly rather than wrapping them.
+- Icons come from `AppIcon` in `shared/app_icons.dart`, one value per meaning. Spacing, corners, icon sizes and timing come from `Space`, `Radii`, `IconSizes` and `Motion` in `shared/theme/tokens.dart`. Multiples of a token are fine. Colors come from `context.theme`; the few that never change with the theme are `FixedColors`.
+- Define each action once in `app/app_actions.dart` as an `AppAction` (label, icon, optional shortcut). Header buttons, menus, tooltips, shortcuts and the command palette all read it.
+- Use the shared helpers: `BackPage` for pushed screens, `showAdaptive` for prompts (a sheet on phones, a dialog on wider screens), `ChoiceField` for a labelled segmented choice, `confirm` for yes or no questions (`destructive: true` for anything that can't be undone), `showSnack` for messages, `runAction` to report a failed action, `AppForm` with `SubmitButton` or `BusyButton` for forms and slow actions, `EmptyState` for empty lists, and `shared/format.dart` for counts, times and countdowns.
+- Accessibility: every control has a label, codes are read digit by digit, text works at 200% size and focus is always visible. A `Semantics(header: true)` needs `container: true`, or it merges with its neighbours.
 
-## Vault and account changes
+## Wording
 
-- There is one vault format: an Argon2id key and an AES-256-GCM envelope bound to the vault ID. Older PIN-era data is not supported. A change to the envelope, the payload schema or the key derivation parameters needs a new version number and a migration plan. The app and the web worker share `derive_vault_key.dart`.
-- Keep passphrases, setup keys, codes and decrypted payloads out of logs.
-- Route vault mutations through the controller's write queue and save them as one revision.
-- Use stable vault IDs for restore matching. Account merges match by account ID and retain the destination on a timestamp tie. Update [the merge guide](docs/vault-merge.md) when restore or merge behavior changes.
+- A vault has a **passphrase**; a backup or import file has a **password**. Say **account**, not entry or token, and **code**, not OTP.
+- The account trash is **Trash**; the vault trash is **Deleted vaults**. **Delete** moves to the trash; **Delete forever**, **Empty trash** and **Empty** remove for good.
+- Name buttons after their action, in sentence case. Never OK, Yes or Submit.
+- Messages read like "GitHub copied", "GitHub moved to Trash" with Undo, or "Backup checked and saved".
+- An error says what happened and what to do next, with no codes and no secrets.
+
+## Vaults, accounts and formats
+
+- There is one vault format: an Argon2id key and an AES-256-GCM envelope bound to the vault ID. The app and the web worker share `derive_vault_key.dart`; rebuild `web/vault-kdf.js` after changing it.
+- The vault payload, the catalog and the backup bundle are all at version 1, and nothing reads older data. Until the first release, formats may change freely. After it, any change to a stored format bumps its version and adds a migration with tests. Test formats against pinned known answers computed outside Dart, not only round trips.
+- Keep passphrases, setup keys, codes and decrypted payloads out of logs and error messages.
+- Route vault changes through the write queue and save each as one revision. Check every vault passphrase through `SessionController.checkPassphrase`, so the wrong-passphrase wait applies everywhere.
+- Never generate a passphrase. The user always types their own.
+- Nothing is deleted automatically. A deleted account goes to its vault's Trash and a deleted vault to Deleted vaults; only Delete forever or Empty removes data. Moving a vault to Deleted vaults always asks for its passphrase; the trash actions only ask for confirmation.
+- Restores never bring back deleted accounts. Accounts merge by ID, the newer edit wins and a tie keeps this device's copy. Update [restore and trash](docs/restore.md) when restore or merge behavior changes.
+- Keep `appVersion` in `features/settings/domain/app_settings.dart` in step with the version in `pubspec.yaml`.
+
+To add an import format, put its reader in its own file under `accounts/domain/import/`, detect it in `parseAccountFile`, throw `AppError.needsPassword` and `AppError.wrongCredential` for an encrypted variant, run slow key derivation off the UI thread, and read only the authenticator fields. Add a sample under `test/fixtures/import/` with a test, then name the format in the Import from a file option and in [features](docs/features.md).
+
+## Plain text
+
+No file or commit message may hold an em dash, an en dash, a zero-width character, a byte order mark or a non-breaking space. Use commas, colons, parentheses, full stops or "to" for ranges. Add no AI attribution anywhere: no Co-Authored-By or "Generated with" lines. The consistency guard checks the characters in every tracked file and in `.claude/skills`.
+
+## Pitfalls
+
+- dart2js truncates bit operators to 32 bits. Use `%` and `~/` for 64-bit counters and varints.
+- A method that returns a Future and validates its input must be `async`, or it throws before returning the Future.
+- `VaultCrypto.open` returns the key it was given. Copy a key before handing it to a second session, or wiping one wipes both.
+- A floating snackbar keeps clear of a floating action button only when both belong to the same root `Scaffold`, so pages pass their button to `AppScaffold`.
+- On the web, the CSP needs `blob:` in `connect-src` for the file picker to read files.
+- Binary files must stay binary: `.gitattributes` marks them. A line-ending conversion silently breaks fonts and PNGs.
+- Delete a tracked file with `rm`, never `git rm --cached`, which stages the deletion in the index.
 
 ## Verification
 
-Use Flutter 3.50 or later with Dart 3.14 or later. Run `flutter pub get`, format changed Dart files with `dart format`, and run `flutter analyze`. The automated tests were removed while the app design settles; add them back with it. Use [platform setup](SETUP.md) for signed builds and platform smoke checks.
+Use Flutter 3.50 or later with Dart 3.14 or later. Run:
+
+```sh
+flutter pub get
+dart format lib test tool
+flutter analyze
+flutter test
+dart run tool/check_consistency.dart
+```
+
+The unit tests under `test/` mirror `lib/` and cover the domain and data layers: code vectors, formats, imports, restore, and the trash and deletion rules. Widget and integration tests come later. For the web build, run the steps in [platform setup](SETUP.md); CI runs them too. Use [platform setup](SETUP.md) for signed builds and platform smoke checks.

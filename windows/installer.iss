@@ -2,7 +2,7 @@
   #define AppVersion "1.0.0"
 #endif
 
-#define InstallerId "Bitanon.Authenticator.V2"
+#define InstallerId "Bitanon.Authenticator"
 #define InstallerName "Bitanon Authenticator"
 #ifndef AppArchitecture
   #define AppArchitecture "x64"

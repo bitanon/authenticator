@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,17 +35,27 @@ Future<bool> copyText(
     }
     _clipboardClear?.cancel();
     _clipboardClear = Timer(clipboardLifetime, () => _clearCopied(text));
-    if (context.mounted && showConfirmation) {
-      showAppToast(context, confirmation);
+    if (!context.mounted) return true;
+    if (showConfirmation) {
+      showSnack(context, confirmation);
+    } else {
+      // Android shows its own notice, which screen readers may not read.
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          confirmation,
+          Directionality.of(context),
+        ),
+      );
     }
     return true;
   } on MissingPluginException {
     if (context.mounted) {
-      showAppToast(context, 'Copy unavailable in this app build');
+      showSnack(context, "Copying isn't available in this build.");
     }
     return false;
   } on PlatformException {
-    if (context.mounted) showAppToast(context, 'Unable to copy');
+    if (context.mounted) showSnack(context, "Couldn't copy. Try again.");
     return false;
   }
 }

@@ -1,0 +1,81 @@
+# Decisions
+
+Each entry records a lasting product or security decision, why it was made, and what would have to change to revisit it. Add an entry when you make a decision like these.
+
+## A fresh build with no backward compatibility
+
+The app had never been released when it was redesigned, so every stored format (vault payload, catalog and backup bundle) starts at version 1 and nothing reads data from earlier builds. Each format keeps its version field. After the first release, any change to a stored format bumps its version and adds a migration with tests.
+
+**Revisit if** an earlier build turns out to have shipped to users.
+
+## Nothing is deleted automatically
+
+A deleted account goes to its vault's Trash and a deleted vault to Deleted vaults. Both stay, encrypted, until the user chooses Delete forever or Empty. There is no purge after a number of days. A setup key lost by mistake can lock someone out of an account for good, while a full trash only costs a little space.
+
+**Revisit if** stored trash grows large enough to matter on real devices; even then, ask before deleting.
+
+## A passphrase to delete a vault, confirmation to delete forever
+
+Moving a vault to Deleted vaults asks for its passphrase every time, with no grace period and no biometrics, so someone holding an unlocked device can't remove a vault. Delete forever, Empty and Restore inside a trash ask only for confirmation: the vault is already out of use, and asking twice adds little.
+
+**Revisit if** deleted vaults become reachable without first passing the passphrase check.
+
+## The user always chooses the passphrase
+
+The app never generates or suggests a passphrase. A generated one tends to be saved nowhere and lost. A strength meter advises, and a minimum rule (10 characters with an uppercase letter, a lowercase letter, a number and a punctuation mark) blocks the weakest choices.
+
+**Revisit if** the app gains a safe place to hand a generated passphrase to, such as a password manager integration.
+
+## Auto-lock after 2 minutes
+
+The open vault locks after 2 minutes without input or in the background. That is long enough to copy a few codes and short enough to limit exposure on a lost device. The choices are 30 seconds, 1, 2 and 5 minutes, plus locking as soon as the app is left.
+
+**Revisit if** users report locking too often during normal use.
+
+## Screen-capture protection is always on
+
+There is no setting. Android blocks screenshots, Windows and macOS keep the window out of screenshots, recordings and screen sharing, and iOS and Android cover the app in the app switcher. On desktop this also means the app can't be shown in a video call. Desktop windows aren't covered when they lose focus, because that would get in the way of copying a code into another app. iOS screenshots, Linux and the web can't be blocked.
+
+**Revisit if** users need to share the app's screen, for example for support.
+
+## The web build loads nothing from other sites
+
+A strict content security policy allows only the app's own scripts, styles, images, fonts and workers. CanvasKit, the ZXing scanner and the fallback fonts for other scripts and emoji are served with the app, so no font request reaches Google. The fonts add about 35 MiB to the package, but browsers fetch only what a page needs.
+
+**Revisit if** Flutter offers a smaller way to cover scripts outside Geist offline.
+
+## Vault metadata isn't encrypted
+
+Vault names and the times a vault was changed, backed up or deleted are stored unencrypted, so the locked vault list, the backup reminder and Deleted vaults can show them without a passphrase. Codes, setup keys and account names stay encrypted.
+
+**Revisit if** vault names become sensitive for users, for example by naming the services inside.
+
+## Settings live in the catalog
+
+Theme and auto-lock settings are saved with the vault list, in the same revision, rather than in a separate preferences store. That dropped the `shared_preferences` package and keeps one storage path to secure.
+
+**Revisit if** a setting must be read before the catalog loads.
+
+## One encrypted file per backup
+
+A full backup is one `.anon` file sealed under a password the user chooses, holding each vault's own encrypted data. It replaced a ZIP with a generated password, which dropped the `archive` package and the second secret users had to store. Each backup is reopened before it is saved; the app can't re-read the saved file on every platform, so it says "checked", not "verified".
+
+**Revisit if** backups need to hold something other than vaults.
+
+## Unit tests now, widget tests later
+
+The unit tests cover the domain and data layers: code vectors, formats, imports, restore, and the trash and deletion rules, with real cryptography on a temporary folder. Widget and integration tests wait until the design settles. Screens were checked by hand in the web build at three widths.
+
+**Revisit when** the screens stop changing week to week.
+
+## The look extends the existing design
+
+The redesign keeps the near-black (or light grey) ground, the amber accent, rounded cards and round brand tiles, and adds a warm glow with fine engraving, a segmented countdown ring and the vault seal. Three metal looks and an ink-blue look were tried as mockups and rejected.
+
+**Revisit if** the brand changes.
+
+## A guard for rules the analyzer can't check
+
+`tool/check_consistency.dart` fails CI on raw icons, colors, durations and sizes outside the shared files, on Dart files over 300 lines, and on dashes and hidden characters in any tracked file. Rules that only live in a document drift.
+
+**Revisit if** a rule produces more exemptions than catches.

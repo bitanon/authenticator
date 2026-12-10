@@ -1,33 +1,31 @@
 # Bitanon Authenticator
 
-Bitanon is a Flutter app for time-based one-time passwords (TOTP). Organize accounts in encrypted vaults and move them between devices with encrypted backups.
+Bitanon is a Flutter app for two-step sign-in codes: time-based (TOTP), counter-based (HOTP) and Steam Guard. Accounts live in encrypted vaults on your device and move between devices only in encrypted backups you save.
+
+See [features](docs/features.md) for everything the app does, and [restore and trash](docs/restore.md) for how backups, merging and deletion work.
 
 ## Get started
 
-1. Name your first vault and save its passphrase, or select **Restore from backup** during setup. Bitanon suggests a random passphrase. You can choose your own with at least 10 characters, including an uppercase letter, a lowercase letter, a number and a punctuation mark.
-2. Select **Add account** to scan a setup QR code, enter a setup key, or import a Google Authenticator migration QR.
-3. Find an account with search and copy its current code. Open the account to see its details. Showing the setup key or setup QR asks for the vault passphrase again.
+1. Create your first vault: give it a name and choose its passphrase, or select **Restore from backup**. The passphrase needs at least 10 characters with an uppercase letter, a lowercase letter, a number and a punctuation mark. Several unrelated words make a strong one. Bitanon can't recover a lost passphrase.
+2. Select **Add account** to scan a QR code, enter a setup key, or import a file from Aegis, 2FAS, Bitwarden, andOTP or Ente Auth.
+3. Select an account to copy its code. Search finds accounts even with a typo, and Ctrl+K (Cmd+K on Apple devices) opens the command palette.
 
-Select the vault name to return to **Your vaults**. The vault menu lets you rename, merge or delete a vault. Opening another vault replaces the current unlocked session. Each vault has its own passphrase, with optional biometric unlock on Android, iOS and macOS.
-
-Camera scanning is available on Android, iOS, macOS and supported web browsers. On Windows and Linux, use manual setup.
+Each vault has its own passphrase, with optional biometric unlock on Android, iOS and macOS. Deleted accounts and vaults go to a trash and stay recoverable until you delete them forever.
 
 ## Security
 
-- Each vault is encrypted with AES-256-GCM under a key derived from its passphrase with Argon2id (64 MiB, 3 passes). The encrypted data is bound to its vault ID. Bitanon cannot recover a lost passphrase. A short passphrase only resists guessing if it is not a common word or pattern, so prefer the suggested one or several unrelated words.
-- All vaults are saved together as one revision, so an interrupted or competing write never leaves a partial change.
-- An unlocked vault locks after two minutes without input, and after the app has been in the background for the **Auto-lock after** time. Locking closes the session and overwrites its key in memory.
-- Copied codes and setup keys are cleared from the clipboard after 30 seconds, unless you have copied something else since.
-- Biometric unlock caches the vault key in OS secure storage after you consent. The passphrase is never stored. Turning off biometric unlock or changing the passphrase removes the cached key.
-- Vault names are visible in the locked vault list and are stored unencrypted. Bitanon keeps vaults on the device. Android backup and device transfer exclude them. On the web, clearing site data removes them from that browser.
+- Each vault is encrypted with AES-256-GCM under a key derived from its passphrase with Argon2id (64 MiB, 3 passes), and bound to its vault ID.
+- An open vault locks after 2 minutes without input or in the background. You can choose 30 seconds to 5 minutes, or lock as soon as you leave the app. Locking overwrites the key in memory.
+- Copied codes and setup keys are cleared from the clipboard after 30 seconds.
+- Biometric unlock keeps the vault key in the system's secure storage. The passphrase is never stored.
+- Android blocks screenshots, Windows and macOS keep the window out of screen capture and sharing, and iOS and Android hide the app in the app switcher.
+- Vault names and change times are stored unencrypted so the locked vault list can show them. Vaults stay on the device: Android cloud backup and device transfer are turned off, and on the web, clearing site data removes them.
 
 ## Back up and restore
 
-**Back up this vault** saves an encrypted `.anon` file with no additional prompt. It opens with the vault passphrase in use when it was saved, including after you change that passphrase in the app. **Back up all vaults** saves an encrypted ZIP with a generated password. Store the ZIP password and your vault passphrases securely. You need both to restore from a ZIP.
+**Back up this vault** saves an encrypted `.anon` file that opens with the vault's passphrase at the time. **Back up all vaults** saves one `.anon` file under a password you choose. Each backup is checked before it is saved, and a banner reminds you when a vault has changed since its last backup.
 
-Use **Verify backup** to check a file and your credentials without changing anything. See [vault restore and merge](docs/vault-merge.md) for restore choices, file limits, visible metadata, and recovery of deleted accounts.
-
-Earlier releases used a six-digit PIN and a different file format. This version does not read their vaults or backups, and it installs alongside them under its own app identity. Add those accounts again from the old app or each service's recovery process, then confirm a sign-in with each one before you retire the old app.
+**Restore from backup** opens a wizard where you choose which vaults and accounts to bring, and whether to merge each vault or add it as a copy. Restores never bring back accounts you deleted.
 
 ## Develop
 
@@ -37,15 +35,17 @@ Use Flutter 3.50 or later with Dart 3.14 or later.
 flutter pub get
 flutter run
 flutter analyze
+flutter test
+dart run tool/check_consistency.dart
 ```
 
-The app uses a feature-first layout. `lib/app` handles composition and navigation. `lib/features` contains accounts, backups, settings, unlock and vaults. Each feature owns its UI and the rules and storage it needs. `lib/shared` provides reusable UI, theme and time helpers. See [AGENTS.md](AGENTS.md) for repository conventions.
+The app uses a feature-first layout. `lib/app` handles startup, the shell and navigation. `lib/features` holds accounts, backup, settings, unlock and vaults, each owning its screens, rules and storage. `lib/shared` provides the theme, layout, icons and reusable widgets. See [AGENTS.md](AGENTS.md) for conventions and [decisions](docs/decisions.md) for why things are the way they are.
 
-For web development, prepare the scanner and worker using [platform setup](SETUP.md).
+For the web build, prepare the scanner, fonts and key worker first, as [platform setup](SETUP.md) describes.
 
 ## Build and distribute
 
-The **Test** workflow runs analysis and dependency advisory checks. **Build packages** uses the pinned SDK and dependency lockfile. It runs manually or from a `v2` tag and stages tag builds as a GitHub release draft for signing and device checks.
+The **Test** workflow checks formatting, analysis, consistency, unit tests, dependency advisories and the web build. **Build packages** uses the pinned SDK and dependency lockfile. It runs manually or from a version tag such as `v1.0.0` and stages tag builds as a GitHub release draft for signing and device checks.
 
 | Platform | Packages                                                 |
 | -------- | -------------------------------------------------------- |
@@ -56,6 +56,6 @@ The **Test** workflow runs analysis and dependency advisory checks. **Build pack
 | Linux    | amd64 Debian package and portable archive                |
 | Web      | ZIP containing the static site                           |
 
-On macOS, open the DMG and drag Authenticator into Applications. On Debian or Ubuntu, install the package with `sudo apt install ./Authenticator-Linux-*.deb`. Serve the web build over HTTPS.
+On macOS, open the DMG and drag Authenticator into Applications. On Debian or Ubuntu, install the package with `sudo apt install ./Authenticator-Linux-*.deb`. Serve the web build over HTTPS with the headers in [platform setup](SETUP.md).
 
 See [platform setup](SETUP.md) for signing configuration and release smoke checks.

@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.bitanon.authenticator.v2"
+        applicationId = "dev.bitanon.authenticator"
         // Biometrics (local_auth), mobile_scanner and flutter_secure_storage
         // require API 23+.
         minSdk = maxOf(flutter.minSdkVersion, 23)

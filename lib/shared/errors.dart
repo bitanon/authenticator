@@ -1,0 +1,69 @@
+/// A failure the user can act on, with the one message the app shows for it.
+///
+/// The data and application layers throw these. Any other error is
+/// unexpected and shows [unexpectedMessage].
+final class AppError implements Exception {
+  const AppError._(this.message);
+
+  /// Input that breaks a rule, described in the rule's own words.
+  const AppError.invalidInput(this.message);
+
+  /// What the user sees.
+  final String message;
+
+  /// A passphrase or file password that doesn't open what it was given for.
+  static const wrongCredential = AppError._(
+    "That doesn't match. Check it and try again.",
+  );
+
+  /// The stored vaults changed since this change was prepared.
+  static const staleRevision = AppError._(
+    'Your vaults changed in another window. Try again.',
+  );
+
+  /// Wrong passphrases were entered for this vault, so it waits a moment
+  /// before checking another.
+  static const tooManyTries = AppError._(
+    'Too many tries. Wait a moment, then try again.',
+  );
+
+  /// A file, or stored data, in a format the app can't read.
+  static const unsupportedFile = AppError._(
+    "Bitanon can't read this file. Choose a supported file and try again.",
+  );
+
+  /// More data than a vault, an import file or a backup may hold.
+  static const tooLarge = AppError._(
+    "It's too large. Vaults and import files can be up to 8 MB, "
+    'and full backups up to 64 MB.',
+  );
+
+  /// An encrypted file that needs its password before it can be read.
+  static const needsPassword = AppError._(
+    'This file is encrypted. Enter its password.',
+  );
+
+  /// Something that is already there.
+  static const duplicate = AppError._('Already in this vault.');
+
+  /// The device storage couldn't be read or written.
+  static const storageUnavailable = AppError._(
+    "Bitanon can't reach its storage on this device. "
+    'Restart the app and try again.',
+  );
+
+  /// The vault was locked or switched while a change was waiting.
+  static const sessionChanged = AppError._(
+    'The vault was locked or changed. Open it and try again.',
+  );
+
+  /// The message for any error that isn't an [AppError].
+  static const unexpectedMessage = 'Something went wrong. Try again.';
+
+  /// The message to show for [error].
+  static String messageFor(Object error) =>
+      error is AppError ? error.message : unexpectedMessage;
+
+  @override
+  String toString() => message;
+}

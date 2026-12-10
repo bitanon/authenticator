@@ -1,0 +1,64 @@
+{
+  "encrypted": false,
+  "folders": [],
+  "items": [
+    {
+      "id": "1",
+      "type": 1,
+      "name": "Example",
+      "favorite": false,
+      "login": {
+        "username": "alice@example.com",
+        "password": "not-a-real-password",
+        "totp": "JBSWY3DPEHPK3PXP",
+        "uris": [
+          {
+            "uri": "https://example.com"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "type": 1,
+      "name": "Steam",
+      "favorite": false,
+      "login": {
+        "username": "gamer",
+        "password": "x",
+        "totp": "steam://STEAMGUARDTESTSECRETKEY2"
+      }
+    },
+    {
+      "id": "3",
+      "type": 1,
+      "name": "Uri Co",
+      "favorite": false,
+      "login": {
+        "username": "carol",
+        "totp": "otpauth://totp/Uri%20Co:carol?secret=KRSXG5CTMVRXEZLUKN2XAZLSKNSWG4TFOQ&issuer=Uri%20Co&digits=8&algorithm=SHA512&period=60"
+      }
+    },
+    {
+      "id": "4",
+      "type": 1,
+      "name": "No code",
+      "favorite": false,
+      "login": {
+        "username": "dave",
+        "password": "x",
+        "totp": null
+      }
+    },
+    {
+      "id": "5",
+      "type": 2,
+      "name": "A note",
+      "favorite": false,
+      "secureNote": {
+        "type": 0
+      },
+      "notes": "hello"
+    }
+  ]
+}

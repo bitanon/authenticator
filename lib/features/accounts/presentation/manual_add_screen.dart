@@ -1,13 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../shared/theme.dart';
-import '../../../shared/util.dart';
-import '../../../shared/widgets.dart';
+import '../../../app/app_scope.dart';
+import '../../../app/shell/shell_state.dart';
+import '../../../shared/app_icons.dart';
+import '../../../shared/errors.dart';
+import '../../../shared/forms.dart';
+import '../../../shared/layout.dart';
+import '../../../shared/overlays.dart';
+import '../../../shared/theme/app_theme.dart';
+import '../../../shared/theme/tokens.dart';
+import '../../../shared/widgets/basics.dart';
+import '../../../shared/widgets/pages.dart';
+import '../domain/account.dart';
+import '../domain/otp.dart';
 import '../domain/otpauth.dart';
-import '../domain/totp.dart';
-import 'account_widgets.dart';
 
-/// Adds an account from a typed setup key or pasted otpauth URL.
+const manualAddPage = ShellPage('manual-add', _build);
+
+Widget _build(BuildContext context) => const ManualAddScreen();
+
+/// Adds an account from its setup key. Pasting an `otpauth://` link fills
+/// in every field.
 class ManualAddScreen extends StatefulWidget {
   const ManualAddScreen({super.key});
 
@@ -19,183 +32,182 @@ class _ManualAddScreenState extends State<ManualAddScreen> {
   final _issuer = TextEditingController();
   final _label = TextEditingController();
   final _secret = TextEditingController();
-  final _previewCache = TotpCache();
-  bool _adv = false;
-  bool _saving = false;
-  String _alg = 'SHA-1';
-  int _digits = 6;
-  int _period = 30;
+  final _period = TextEditingController(text: '${Otp.defaultPeriod}');
+  final _counter = TextEditingController(text: '0');
+  var _kind = OtpKind.totp;
+  var _algorithm = Otp.algorithms.first;
+  var _digits = Otp.digitOptions.first;
+  var _more = false;
 
   @override
   void initState() {
     super.initState();
-    _issuer.addListener(() => setState(() {}));
-    _label.addListener(() => setState(() {}));
-    _secret.addListener(_onSecretChanged);
+    _secret.addListener(_readLink);
   }
 
-  void _onSecretChanged() {
+  /// Fills in the fields from a pasted setup link.
+  void _readLink() {
     final text = _secret.text.trim();
-    final acct = text.toLowerCase().startsWith('otpauth://')
-        ? OtpAuth.parse(text)
-        : null;
-    if (acct == null) return setState(() {});
-    _secret.removeListener(_onSecretChanged);
+    if (!text.toLowerCase().startsWith('otpauth://')) return;
+    final account = OtpAuth.parse(text);
+    if (account == null) return;
     setState(() {
-      _issuer.text = acct.issuer;
-      _label.text = acct.label;
-      _secret.text = acct.secret;
-      _digits = acct.digits;
-      _period = acct.period;
-      _alg = acct.algorithm;
-      _adv = acct.digits != 6 || acct.period != 30 || acct.algorithm != 'SHA-1';
+      _issuer.text = account.issuer;
+      _label.text = account.label;
+      _secret.text = account.secret;
+      _kind = account.kind;
+      _algorithm = account.algorithm;
+      _digits = account.digits;
+      _period.text = '${account.period}';
+      _counter.text = '${account.counter}';
+      _more =
+          account.algorithm != Otp.algorithms.first ||
+          account.period != Otp.defaultPeriod ||
+          (account.kind != OtpKind.steam && account.digits != 6);
     });
-    _secret.addListener(_onSecretChanged);
   }
 
   @override
   void dispose() {
-    _issuer.dispose();
-    _label.dispose();
-    _secret.dispose();
+    for (final field in [_issuer, _label, _secret, _period, _counter]) {
+      field.dispose();
+    }
     super.dispose();
   }
 
-  bool get _valid =>
-      _issuer.text.trim().isNotEmpty && Totp.isValidSecret(_secret.text);
-
   Future<void> _add() async {
-    final acct = manualAccount(
-      issuerInput: _issuer.text,
-      labelInput: _label.text,
-      secretInput: _secret.text,
-      period: _period,
-      digits: _digits,
-      algorithm: _alg,
+    final steam = _kind == OtpKind.steam;
+    final account = OtpAuth.createAccount(
+      kind: _kind,
+      issuer: _issuer.text,
+      label: _label.text,
+      secret: _secret.text,
+      algorithm: steam ? Otp.algorithms.first : _algorithm,
+      digits: steam ? Otp.steamDigits : _digits,
+      period: steam ? Otp.defaultPeriod : int.parse(_period.text.trim()),
+      counter: _kind == OtpKind.hotp ? int.parse(_counter.text.trim()) : 0,
     );
-    setState(() => _saving = true);
-    if (!await addAccountAndClose(context, acct) && mounted) {
-      setState(() => _saving = false);
-    }
+    final app = AppScope.appOf(context);
+    final shell = AppScope.shellOf(context);
+    if (!await app.accountActions.add(account)) throw AppError.duplicate;
+    if (!mounted) return;
+    showSnack(context, '${account.name} added');
+    shell.close(manualAddPage.name);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
-    TextField field(TextEditingController c, String label, String hint) =>
-        TextField(
-          controller: c,
-          style: c == _secret
-              ? theme.mono(size: 15, letterSpacing: 1)
-              : theme.ui(size: 15.5),
-          decoration: InputDecoration(labelText: label, hintText: hint),
-        );
-    return BackPage(
-      title: 'Enter manually',
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 6, 18, 30),
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            decoration: theme.cardDecoration(),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
-                    children: [
-                      Text(
-                        'PREVIEW',
-                        style: theme.ui(
-                          size: 12,
-                          weight: FontWeight.w600,
-                          color: theme.dim,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                      ValueListenableBuilder<int>(
-                        valueListenable: appTick,
-                        builder: (context, _, _) => Text(
-                          _valid
-                              ? Totp.format(
-                                  Totp.preview(
-                                    _secret.text,
-                                    _period,
-                                    _digits,
-                                    _alg,
-                                    _previewCache,
-                                  ),
-                                )
-                              : '••• •••',
-                          style: theme.mono(
-                            size: 30,
-                            weight: FontWeight.w700,
-                            letterSpacing: 4,
-                            color: _valid ? theme.text : theme.dim,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_valid)
-                  CountdownRing(period: _period)
-                else
-                  Icon(Icons.schedule, size: 28, color: theme.dim),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 18,
+  Widget build(BuildContext context) => BackPage(
+    title: 'Enter a setup key',
+    subtitle: 'Or paste a setup link',
+    child: AppForm(
+      onSubmit: _add,
+      child: Builder(
+        builder: (context) {
+          void submit(String _) => AppForm.of(context).submit();
+          return ListView(
             children: [
-              field(_issuer, 'Service / Issuer', 'e.g. GitHub'),
-              field(_label, 'Account name', 'e.g. you@email.com'),
-              field(_secret, 'Secret key', 'Base32 key from the service'),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: () => setState(() => _adv = !_adv),
-                  icon: AnimatedRotation(
-                    turns: _adv ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    child: const Icon(Icons.keyboard_arrow_down_rounded),
-                  ),
-                  label: const Text('Advanced options'),
+              ResponsiveBody(
+                maxWidth: 520,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Space.lg,
+                  children: [
+                    ChoiceField<OtpKind>(
+                      label: 'Type',
+                      value: _kind,
+                      options: const {
+                        OtpKind.totp: 'Time-based',
+                        OtpKind.hotp: 'Counter',
+                        OtpKind.steam: 'Steam',
+                      },
+                      onChanged: (kind) => setState(() => _kind = kind),
+                    ),
+                    TextFormField(
+                      controller: _issuer,
+                      autofocus: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Service',
+                        hintText: 'GitHub',
+                      ),
+                      validator: (_) =>
+                          validateAccountName(_issuer.text, _label.text),
+                      onFieldSubmitted: submit,
+                    ),
+                    TextFormField(
+                      controller: _label,
+                      decoration: const InputDecoration(
+                        labelText: 'Account',
+                        hintText: 'you@example.com',
+                      ),
+                      onFieldSubmitted: submit,
+                    ),
+                    TextFormField(
+                      controller: _secret,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      style: context.theme.mono(15),
+                      decoration: const InputDecoration(
+                        labelText: 'Setup key',
+                        hintText: 'JBSW Y3DP EHPK 3PXP',
+                      ),
+                      validator: (value) => validateSecret(value ?? ''),
+                      onFieldSubmitted: submit,
+                    ),
+                    if (_kind == OtpKind.hotp)
+                      TextFormField(
+                        controller: _counter,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Counter'),
+                        validator: (value) => validateCounter(value ?? ''),
+                        onFieldSubmitted: submit,
+                      ),
+                    if (_kind != OtpKind.steam) ..._advanced(submit),
+                    const FormErrorText(),
+                    const SubmitButton('Add account', icon: AppIcon.add),
+                    const SizedBox(height: Space.xl),
+                  ],
                 ),
               ),
-              if (_adv) ...[
-                ChoiceField(
-                  label: 'Algorithm',
-                  value: _alg,
-                  options: {for (final a in Totp.algorithms) a: a},
-                  onChanged: (v) => setState(() => _alg = v),
-                ),
-                ChoiceField(
-                  label: 'Digits',
-                  value: _digits,
-                  options: {for (final d in Totp.digitOptions) d: '$d'},
-                  onChanged: (v) => setState(() => _digits = v),
-                ),
-                ChoiceField(
-                  label: 'Period (seconds)',
-                  value: _period,
-                  options: const {30: '30', 60: '60'},
-                  onChanged: (v) => setState(() => _period = v),
-                ),
-              ],
             ],
-          ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            icon: const Icon(Icons.check_rounded),
-            label: const Text('Add account'),
-            onPressed: _saving || !_valid ? null : _add,
-          ),
-        ],
+          );
+        },
       ),
-    );
-  }
+    ),
+  );
+
+  List<Widget> _advanced(void Function(String) submit) => [
+    if (!_more)
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: () => setState(() => _more = true),
+          child: const Text('More options'),
+        ),
+      )
+    else ...[
+      ChoiceField<String>(
+        label: 'Algorithm',
+        value: _algorithm,
+        options: {for (final name in Otp.algorithms) name: name},
+        onChanged: (value) => setState(() => _algorithm = value),
+      ),
+      ChoiceField<int>(
+        label: 'Digits',
+        value: _digits,
+        options: {for (final count in Otp.digitOptions) count: '$count'},
+        onChanged: (value) => setState(() => _digits = value),
+      ),
+      if (_kind == OtpKind.totp)
+        TextFormField(
+          controller: _period,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'Period',
+            suffixText: 'seconds',
+          ),
+          validator: (value) => validatePeriod(value ?? ''),
+          onFieldSubmitted: submit,
+        ),
+    ],
+  ];
 }

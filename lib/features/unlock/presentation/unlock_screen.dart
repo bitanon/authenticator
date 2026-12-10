@@ -1,144 +1,187 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/app.dart';
-import '../../../shared/widgets.dart';
-import '../../vault/presentation/vault_screen.dart';
+import '../../../app/app_scope.dart';
+import '../../../shared/app_icons.dart';
+import '../../../shared/errors.dart';
+import '../../../shared/format.dart';
+import '../../../shared/forms.dart';
+import '../../../shared/layout.dart';
+import '../../../shared/theme/app_theme.dart';
+import '../../../shared/theme/tokens.dart';
+import '../../../shared/util.dart';
+import '../../../shared/widgets/basics.dart';
+import '../../../shared/widgets/vault_seal.dart';
+import '../../vault/domain/vault.dart';
+import '../data/secure_key_store.dart';
 import 'credential_prompt.dart';
 
-/// The lock gate for one vault. The right passphrase (or biometrics, if
-/// enabled for that vault) decrypts it and opens the vault above the chooser.
-/// Each failed attempt doubles the wait before the next one.
+/// The lock on one vault: the seal in the vault's color, the passphrase
+/// and biometrics when the vault uses them. After a wrong passphrase the
+/// vault waits a little longer each time, even if this screen closes.
 class UnlockScreen extends StatefulWidget {
-  final String vaultId;
+  const UnlockScreen({super.key, required this.vault, this.canGoBack = true});
 
-  const UnlockScreen({super.key, required this.vaultId});
+  final VaultRecord vault;
+  final bool canGoBack;
 
   @override
   State<UnlockScreen> createState() => _UnlockScreenState();
 }
 
 class _UnlockScreenState extends State<UnlockScreen> {
-  bool _enabled = false;
-  bool _authenticating = false;
-  bool _checking = false;
-  String _passphrase = '';
-  String? _error;
-  DateTime? _retryAfter;
-  int _failures = 0;
+  final _passphrase = TextEditingController();
+  var _biometricBusy = false;
+
+  bool get _biometric =>
+      widget.vault.biometric && SecureKeyStore.supportsBiometricCache;
+
+  /// Whether the shell still shows this vault, so an unlock finishing late
+  /// doesn't open a vault the user left.
+  bool _stillWanted() =>
+      mounted && AppScope.shellOf(context).vaultId == widget.vault.id;
 
   @override
   void initState() {
     super.initState();
-    // Offer biometric immediately if it is set up for this vault.
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final app = AppScope.appOf(context);
-      final enabled = await app.biometricEnabledFor(widget.vaultId);
-      if (!mounted || !enabled || ModalRoute.of(context)?.isCurrent != true) {
-        return;
-      }
-      setState(() => _enabled = true);
-      await _biometric();
-    });
+    if (_biometric) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _unlockWithBiometrics(),
+      );
+    }
   }
 
-  bool _isCurrent() => mounted && ModalRoute.of(context)?.isCurrent == true;
-
-  void _open() {
-    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
-    // Replace the unlock screen so Back from the vault returns to the chooser.
-    Navigator.pushReplacement(context, appRoute(const VaultScreen()));
+  @override
+  void dispose() {
+    _passphrase.dispose();
+    super.dispose();
   }
 
-  Future<void> _biometric() async {
-    if (_authenticating || !_enabled) return;
-    _authenticating = true;
-    final app = AppScope.appOf(context);
+  Future<void> _unlockWithBiometrics() async {
+    if (_biometricBusy || !_stillWanted()) return;
+    setState(() => _biometricBusy = true);
     try {
-      if (!_isCurrent()) return;
-      if (await app.unlockWithCachedKey(
-        widget.vaultId,
-        stillRequested: _isCurrent,
-      )) {
-        _open();
-      }
+      await AppScope.appOf(context).session.unlockWithCachedKey(
+        widget.vault.id,
+        stillRequested: _stillWanted,
+      );
+    } catch (_) {
+      // The passphrase still works.
     } finally {
-      _authenticating = false;
+      if (mounted) setState(() => _biometricBusy = false);
     }
   }
 
-  Future<void> _unlockWithPassphrase() async {
-    if (_checking || _passphrase.isEmpty) return;
-    final retry = _retryAfter;
-    if (retry != null && DateTime.now().isBefore(retry)) return;
-    final app = AppScope.appOf(context);
-    setState(() {
-      _checking = true;
-      _error = null;
-    });
-    final ok = await app.unlock(
-      widget.vaultId,
-      _passphrase,
-      stillRequested: _isCurrent,
-    );
-    if (!mounted) return;
-    if (ok) {
-      _open();
-      return;
+  Future<void> _unlock() async {
+    final session = AppScope.appOf(context).session;
+    if (session.waitFor(widget.vault.id) > Duration.zero) {
+      throw AppError.tooManyTries;
     }
-    final delay = Duration(seconds: 1 << _failures.clamp(0, 5));
-    _failures++;
-    setState(() {
-      _error = 'Could not unlock. Try again in ${delay.inSeconds}s.';
-      _retryAfter = DateTime.now().add(delay);
-    });
-    await Future<void>.delayed(delay);
-    if (mounted) setState(() => _checking = false);
+    await session.unlock(
+      widget.vault.id,
+      _passphrase.text,
+      stillRequested: _stillWanted,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.appOf(context);
-    final name = app.vaultById(widget.vaultId)?.name ?? 'vault';
-    return GradientScaffold(
-      maxWidth: 440,
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: AutofillGroup(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Unlock $name',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 16),
-                CredentialField(
-                  onChanged: (value) => setState(() => _passphrase = value),
-                  errorText: _error,
-                  onSubmitted: (_) => _unlockWithPassphrase(),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _checking || _passphrase.isEmpty
-                      ? null
-                      : _unlockWithPassphrase,
-                  child: const Text('Unlock'),
-                ),
-                if (_enabled)
-                  TextButton(
-                    onPressed: _biometric,
-                    child: const Text('Unlock with biometrics'),
-                  ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel'),
-                ),
-              ],
+    final theme = context.theme;
+    final compact = context.windowSize == WindowSize.compact;
+    return Stack(
+      children: [
+        Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(Space.xl),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: AppForm(onSubmit: _unlock, child: _body(theme, compact)),
             ),
           ),
         ),
-      ),
+        if (widget.canGoBack)
+          Positioned(
+            left: Space.lg,
+            top: Space.sm,
+            child: IconSquareButton(
+              icon: AppIcon.back,
+              tooltip: 'All vaults',
+              onPressed: () => Navigator.maybePop(context),
+            ),
+          ),
+      ],
     );
   }
+
+  Widget _body(AppTheme theme, bool compact) => Builder(
+    builder: (context) {
+      final busy = AppForm.of(context).busy || _biometricBusy;
+      return AutofillGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.md,
+          children: [
+            Center(
+              child: VaultSeal(
+                color: vaultColor(widget.vault.id),
+                turning: busy,
+                size: compact ? 200 : 248,
+              ),
+            ),
+            const SizedBox(height: Space.sm),
+            Semantics(
+              container: true,
+              header: true,
+              child: Text(
+                'Unlock ${widget.vault.name}',
+                textAlign: TextAlign.center,
+                style: theme.display.copyWith(fontSize: 28),
+              ),
+            ),
+            Text(
+              "Enter this vault's passphrase.",
+              textAlign: TextAlign.center,
+              style: theme.body,
+            ),
+            const SizedBox(height: Space.xs),
+            PassphraseField(controller: _passphrase),
+            const FormErrorText(),
+            _Wait(widget.vault.id),
+            const SubmitButton('Unlock', icon: AppIcon.unlocked),
+            if (_biometric)
+              OutlinedButton.icon(
+                icon: Icon(AppIcon.biometric.data),
+                label: const Text('Use biometrics'),
+                onPressed: busy ? null : _unlockWithBiometrics,
+              ),
+            const SizedBox(height: Space.sm),
+            Text(
+              'Your passphrase never leaves this device.',
+              textAlign: TextAlign.center,
+              style: theme.caption,
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// How long until another passphrase can be tried, while the vault waits.
+class _Wait extends StatelessWidget {
+  const _Wait(this.vaultId);
+
+  final String vaultId;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: appTick,
+    builder: (context, _, _) {
+      final left = AppScope.appOf(context).session.waitFor(vaultId);
+      if (left <= Duration.zero) return const SizedBox.shrink();
+      return Text(
+        'Try again in ${countdown(left, roundUp: true)}',
+        style: context.theme.secondary,
+      );
+    },
+  );
 }

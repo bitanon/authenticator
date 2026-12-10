@@ -6,57 +6,49 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:hashlib/codecs.dart' show toBase58;
 
+import '../../../shared/errors.dart';
+import '../../vault/data/vault_crypto.dart';
+import '../../vault/domain/vault.dart';
 import 'save_options.dart' if (dart.library.js_interop) 'save_options_web.dart';
 
-class UnsupportedBackupFile implements Exception {
-  const UnsupportedBackupFile();
-}
-
+/// Saving and picking `.anon` backup files. A file holds one vault's own
+/// envelope, or a full backup whose envelope ID is [allVaultsId].
 abstract final class BackupFile {
-  static const singleVaultExtension = 'anon';
-  static const allVaultsExtension = 'zip';
-  static const maxVaultBytes = 8 * 1024 * 1024;
-  static const maxZipBytes = 64 * 1024 * 1024;
-  static const _extensions = [singleVaultExtension, allVaultsExtension];
+  static const extension = 'anon';
 
-  static String singleVaultFileName(String vaultName) {
+  static String vaultFileName(String vaultName) {
     final encoded = toBase58(utf8.encode(vaultName));
     final prefix = encoded.length > 12 ? encoded.substring(0, 12) : encoded;
-    return 'bitanon-$prefix.$singleVaultExtension';
+    return 'bitanon-$prefix.$extension';
   }
 
-  static String allVaultsFileName(DateTime timestamp) {
+  static String bundleFileName(DateTime timestamp) {
     final seconds =
         timestamp.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond;
-    return 'bitanon-${seconds.toRadixString(16)}.$allVaultsExtension';
+    return 'bitanon-all-${seconds.toRadixString(16)}.$extension';
   }
 
-  static Future<bool> exportBytes(
-    Uint8List bytes, {
-    required String fileName,
-  }) async {
-    final isZip = fileName.endsWith('.$allVaultsExtension');
-    if (bytes.length > (isZip ? maxZipBytes : maxVaultBytes)) {
-      throw const FormatException('Backup is too large');
-    }
+  /// Asks where to save [text]. Returns false when the user cancels. A
+  /// browser that downloads instead can't cancel, so it returns true.
+  static Future<bool> save(String text, {required String fileName}) async {
+    final bytes = utf8.encode(text);
+    if (bytes.length > VaultCrypto.maxBundleLength) throw AppError.tooLarge;
     final uri = await FilePicker.saveFile(
       dialogTitle: 'Save encrypted backup',
       fileName: fileName,
       webOptions: saveOptions,
-      mimeType: isZip ? 'application/zip' : 'application/octet-stream',
+      mimeType: 'application/octet-stream',
       bytes: bytes,
     );
-    return uri != null;
+    return uri != null || savesByDownload;
   }
 
-  static Future<({Uint8List bytes, bool isSingleVault})?> pickForRestore({
-    bool singleVaultOnly = false,
-  }) async {
-    final extensions = singleVaultOnly
-        ? const [singleVaultExtension]
-        : _extensions;
-    // Android and Apple pickers resolve extensions through system file types.
-    // File providers can omit the type for .anon, so check the name after picking.
+  /// Lets the user choose a backup. Returns its text and whether it is a
+  /// full backup, or null when nothing was chosen.
+  static Future<({String text, bool isBundle})?> pick() async {
+    // Android and Apple pickers resolve extensions through system file types,
+    // and file providers can omit the type for .anon, so the name is checked
+    // after picking.
     final filterByExtension =
         kIsWeb ||
         switch (defaultTargetPlatform) {
@@ -66,30 +58,28 @@ abstract final class BackupFile {
           _ => true,
         };
     final file = await FilePicker.pickFile(
-      dialogTitle: singleVaultOnly
-          ? 'Choose a .anon vault backup'
-          : 'Choose a backup to restore',
+      dialogTitle: 'Choose a backup to restore',
       type: filterByExtension ? FileType.custom : FileType.any,
-      allowedExtensions: filterByExtension ? extensions : null,
+      allowedExtensions: filterByExtension ? const [extension] : null,
     );
     if (file == null) return null;
-    final extension = file.extension?.toLowerCase();
-    if (!extensions.contains(extension)) {
-      throw const UnsupportedBackupFile();
+    if (file.extension?.toLowerCase() != extension) {
+      throw AppError.unsupportedFile;
     }
-    final isSingleVault = extension == singleVaultExtension;
-    final max = isSingleVault ? maxVaultBytes : maxZipBytes;
+    const max = VaultCrypto.maxBundleLength;
     final size = await file.length();
-    if (size != null && size > max) {
-      throw const FormatException('Backup is too large');
-    }
+    if (size != null && size > max) throw AppError.tooLarge;
     final builder = BytesBuilder(copy: false);
     await for (final chunk in file.readAsByteStream()) {
-      if (chunk.length > max - builder.length) {
-        throw const FormatException('Backup is too large');
-      }
+      if (chunk.length > max - builder.length) throw AppError.tooLarge;
       builder.add(chunk);
     }
-    return (bytes: builder.takeBytes(), isSingleVault: isSingleVault);
+    final String text;
+    try {
+      text = utf8.decode(builder.takeBytes()).trim();
+    } on FormatException {
+      throw AppError.unsupportedFile;
+    }
+    return (text: text, isBundle: VaultCrypto.envelopeId(text) == allVaultsId);
   }
 }

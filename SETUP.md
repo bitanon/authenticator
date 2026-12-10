@@ -6,7 +6,7 @@ Use the Android toolchain reported by `flutter doctor -v`. For a signed release,
 
 For CI signing, set `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` in the repository secrets. Builds without an upload keystore are unsigned.
 
-Android cloud backup and device transfer are turned off for all app data. Move vaults to a new device with the app's own encrypted backups, then enable biometric unlock again there.
+Android cloud backup and device transfer are turned off for all app data. Move vaults to a new device with the app's own encrypted backups, then turn on biometric unlock again there.
 
 ## Apple platforms
 
@@ -14,7 +14,28 @@ Set your development team and signing identities in Xcode for distribution. Chec
 
 ## Web
 
-Prepare local scanner and worker assets with `node tool/prepare_web.mjs` and `dart compile js -O2 tool/vault_kdf_worker.dart -o web/vault-kdf.js`. Run `flutter build web --release --no-web-resources-cdn`. Serve `build/web` on a dedicated HTTPS origin, separate from any earlier PIN-based release. The page uses a same-origin content security policy.
+Prepare the files the repository doesn't hold, then build:
+
+```sh
+node tool/prepare_web.mjs
+dart compile js -O2 tool/vault_kdf_worker.dart -o web/vault-kdf.js
+flutter build web --release --no-web-resources-cdn
+```
+
+`tool/prepare_web.mjs` downloads the pinned ZXing scanner and the fallback fonts the Flutter web engine uses for scripts and emoji that Geist doesn't cover, about 35 MiB in 728 files. Each file is checked against a pinned hash, the fonts against `tool/web_fonts.lock`. Browsers download only the fonts a page needs. After a Flutter upgrade changes the engine's font list, the script stops and asks you to run `node tool/prepare_web.mjs --update-fonts`, which records the new fonts' hashes. Review that change like any other dependency update.
+
+Serve `build/web` on its own HTTPS origin. The page carries a strict content security policy, and everything it loads comes from that origin. A policy in the page can't stop other sites from framing it, so send these headers from the server:
+
+```
+Content-Security-Policy: frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Permissions-Policy: camera=(self), microphone=(), geolocation=()
+Cross-Origin-Opener-Policy: same-origin
+Strict-Transport-Security: max-age=31536000
+```
+
+Serve `.wasm` files as `application/wasm`.
 
 ## Windows
 
@@ -26,6 +47,17 @@ Install the [Flutter Linux toolchain](https://docs.flutter.dev/platform-integrat
 
 ## Release smoke checks
 
-The packaging workflow stages candidate artifacts as a draft. Before publication, sign Android and iOS with the `dev.bitanon.authenticator.v2` app identifier, sign and notarize the macOS app, and Authenticode-sign the Windows executable and installer. Verify the signatures on the artifacts that will actually be distributed, then replace the unsigned candidates in the draft. The v2 package identities install alongside any earlier PIN-based release, which this version does not read.
+The packaging workflow stages candidate artifacts as a draft. Before publication, sign Android and iOS with the `dev.bitanon.authenticator` app identifier, sign and notarize the macOS app, and Authenticode-sign the Windows executable and installer. Verify the signatures on the artifacts that will actually be distributed, then replace the unsigned candidates in the draft.
 
-Install the packaged build on each shipping target. Check first-run restore, vault switching and locking, manual setup, and copying a live code. On supported devices, check camera permissions and biometric enrollment and unlock. Confirm the system file picker supports cancel, save, and restoring a file from another platform. Verify that a signed upgrade from the previous v2 build can still open existing vaults.
+Install the packaged build on each shipping target and check:
+
+- First run: create a vault, and restore from a backup made on another platform.
+- Vault switching, locking, auto-lock and the lock button's countdown.
+- Manual setup, and copying a live code.
+- Camera permission and scanning, and reading a QR code from an image (Android, iOS and macOS).
+- Biometric enrollment and unlock (Android, iOS and macOS).
+- Screen capture: screenshots are blocked on Android, and the window is missing from screenshots and screen sharing on Windows and macOS. On iOS and Android, the app switcher shows a cover.
+- On desktop, the window opens centered at 1200 by 800 and can't shrink below 380 by 600. The launch screen uses the theme's background color.
+- The system file picker: cancel, save, and choosing a file.
+
+Once a release is out, also check that each new signed build opens the vaults the previous one saved.

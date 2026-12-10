@@ -1,19 +1,22 @@
 import 'dart:convert';
 
+import '../../../shared/errors.dart';
+import '../../settings/domain/app_settings.dart';
 import '../domain/vault.dart';
 
 export 'vault_repository_native.dart'
     if (dart.library.js_interop) 'vault_repository_web.dart';
 
-/// One complete, numbered snapshot of the catalog and every encrypted vault.
-/// Storage replaces the whole snapshot at once and only accepts the direct
-/// successor of the stored one.
+/// One complete, numbered snapshot of the catalog and every encrypted vault,
+/// deleted vaults included. Storage replaces the whole snapshot at once and
+/// only accepts the direct successor of the stored one.
 class VaultRevision {
+  const VaultRevision(this.number, this.catalog, this.blobs);
+
   final int number;
   final CatalogState catalog;
   final Map<String, String> blobs;
 
-  const VaultRevision(this.number, this.catalog, this.blobs);
   static const empty = VaultRevision(0, CatalogState.empty, {});
 
   String encode() => jsonEncode({
@@ -22,73 +25,114 @@ class VaultRevision {
     'blobs': blobs,
   });
 
-  /// Throws [FormatException] unless every cataloged vault has exactly one
-  /// stored blob.
+  /// Throws [AppError.unsupportedFile] unless every cataloged vault has
+  /// exactly one stored blob.
   static VaultRevision decode(String text) {
-    final map = jsonDecode(text);
-    if (map is! Map<String, dynamic>) {
-      throw const FormatException('Invalid vault revision');
+    final Object? map;
+    try {
+      map = jsonDecode(text);
+    } on FormatException {
+      throw AppError.unsupportedFile;
     }
-    final number = map['revision'];
-    final stored = map['blobs'];
-    if (number is! int || number < 0 || stored is! Map<String, dynamic>) {
-      throw const FormatException('Invalid vault revision');
+    if (map
+        case {
+          'revision': final int number,
+          'catalog': final Object? catalogJson,
+          'blobs': final Map<String, Object?> stored,
+        }
+        when number >= 0) {
+      final catalog = CatalogState.fromJson(catalogJson);
+      final blobs = <String, String>{
+        for (final vault in catalog.vaults)
+          if (stored[vault.id] case final String blob) vault.id: blob,
+      };
+      if (blobs.length != catalog.vaults.length ||
+          blobs.length != stored.length) {
+        throw AppError.unsupportedFile;
+      }
+      return VaultRevision(number, catalog, Map.unmodifiable(blobs));
     }
-    final catalog = CatalogState.fromJson(map['catalog']);
-    final blobs = <String, String>{
-      for (final vault in catalog.vaults)
-        if (stored[vault.id] case final String blob) vault.id: blob,
-    };
-    if (blobs.length != catalog.vaults.length ||
-        blobs.length != stored.length) {
-      throw const FormatException('Vault revision is incomplete');
-    }
-    return VaultRevision(number, catalog, Map.unmodifiable(blobs));
+    throw AppError.unsupportedFile;
   }
 }
 
-/// The stored revision is not the one a write was prepared from.
-class StaleVaultRevision implements Exception {
-  const StaleVaultRevision();
-}
-
-/// The set of known vaults and which one is active. Contains no secrets.
+/// Every vault record, the vault opened last and the app settings. Holds no
+/// secrets.
 class CatalogState {
-  final List<VaultRecord> vaults;
-  final String? activeId;
+  const CatalogState({
+    this.vaults = const [],
+    this.activeId,
+    this.settings = const AppSettings(),
+  });
 
-  const CatalogState({this.vaults = const [], this.activeId});
-
+  static const version = 1;
   static const empty = CatalogState();
 
-  Map<String, dynamic> toJson() => {
-    'version': 1,
+  /// All records, including vaults in Deleted vaults.
+  final List<VaultRecord> vaults;
+
+  /// The vault opened last. Never a deleted vault.
+  final String? activeId;
+  final AppSettings settings;
+
+  /// The vaults in use, without those in Deleted vaults.
+  List<VaultRecord> get activeVaults => [
+    for (final vault in vaults)
+      if (!vault.isDeleted) vault,
+  ];
+
+  Map<String, Object?> toJson() => {
+    'version': version,
     'vaults': [for (final vault in vaults) vault.toJson()],
     'activeId': activeId,
+    'settings': settings.toJson(),
   };
 
-  /// Skips invalid records and repeated IDs. If the active ID is missing or
-  /// unknown, selects the first valid record. Invalid catalog documents throw
-  /// [FormatException].
+  /// A copy with the given parts replaced. When the last-used vault is
+  /// missing or deleted, the first vault in use takes its place.
+  CatalogState copyWith({
+    List<VaultRecord>? vaults,
+    String? activeId,
+    AppSettings? settings,
+  }) {
+    final records = List<VaultRecord>.unmodifiable(vaults ?? this.vaults);
+    final wanted = activeId ?? this.activeId;
+    final inUse = [
+      for (final vault in records)
+        if (!vault.isDeleted) vault.id,
+    ];
+    return CatalogState(
+      vaults: records,
+      activeId: inUse.contains(wanted) ? wanted : inUse.firstOrNull,
+      settings: settings ?? this.settings,
+    );
+  }
+
+  /// A copy with the record that has [record]'s ID replaced by it.
+  CatalogState withRecord(VaultRecord record) => copyWith(
+    vaults: [
+      for (final vault in vaults) vault.id == record.id ? record : vault,
+    ],
+  );
+
+  /// Skips invalid records and repeated IDs. When the last-used vault is
+  /// missing, unknown or deleted, the first vault in use takes its place.
+  /// Throws [AppError.unsupportedFile] for an unknown version.
   static CatalogState fromJson(Object? json) {
-    if (json is! Map<String, dynamic> || json['version'] != 1) {
-      throw const FormatException('Invalid vault catalog');
+    if (json is! Map<String, Object?> || json['version'] != version) {
+      throw AppError.unsupportedFile;
     }
     final list = json['vaults'];
-    if (list is! List) throw const FormatException('Invalid vault list');
+    if (list is! List<Object?>) throw AppError.unsupportedFile;
     final vaults = <VaultRecord>[];
     final seen = <String>{};
     for (final item in list) {
-      if (item is! Map<String, dynamic>) continue;
       final record = VaultRecord.fromJson(item);
       if (record != null && seen.add(record.id)) vaults.add(record);
     }
-    final active = json['activeId'];
+    final last = json['activeId'];
     return CatalogState(
-      vaults: vaults,
-      activeId: seen.contains(active)
-          ? active as String
-          : vaults.firstOrNull?.id,
-    );
+      settings: AppSettings.fromJson(json['settings']),
+    ).copyWith(vaults: vaults, activeId: last is String ? last : null);
   }
 }

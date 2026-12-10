@@ -1,0 +1,6 @@
+otpauth://totp/Example:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example&algorithm=sha1&digits=6&period=30&codeDisplay=%7B%22pinned%22%3Afalse%7D
+otpauth://hotp/Counter%20Co:bob?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Counter%20Co&counter=9
+
+otpauth://steam/Steam:gamer?secret=STEAMGUARDTESTSECRETKEY2&issuer=Steam
+otpauth://totp/Broken?secret=***
+otpauth-migration://offline?data=CjYKCkhlbGxvId6tvu8SGUV4YW1wbGU6YWxpY2VAZXhhbXBsZS5jb20aB0V4YW1wbGUgASgBMAIKLwoUMTIzNDU2Nzg5MDEyMzQ1Njc4OTASA2JvYhoKQ291bnRlciBDbyACKAIwATgqEAEYASAAKMef%2F%2F%2F%2F%2F%2F%2F%2F%2FwE%3D

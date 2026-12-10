@@ -1,15 +1,33 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import '../../../shared/theme.dart';
+import '../../../shared/app_icons.dart';
+import '../../../shared/theme/app_theme.dart';
+import '../../../shared/theme/tokens.dart';
 
-/// A live QR scanner (mobile_scanner) wrapped in the design's square viewfinder
-/// with accent corner brackets and an animated scan line.
+/// Reading QR codes from images needs the platform's barcode reader.
+bool get readsQrImages =>
+    !kIsWeb &&
+    switch (defaultTargetPlatform) {
+      TargetPlatform.android ||
+      TargetPlatform.iOS ||
+      TargetPlatform.macOS => true,
+      _ => false,
+    };
+
+/// Whether QR codes can be scanned here at all: from the camera on the web,
+/// and from the camera or an image on Android, iOS and macOS. Windows and
+/// Linux have neither.
+bool get canScanQr => kIsWeb || readsQrImages;
+
+/// A live QR scanner in a square viewfinder, with corner brackets and a
+/// scan line that stays still when the system asks for reduced motion.
 class ScannerView extends StatefulWidget {
+  const ScannerView({super.key, required this.onCode});
+
   /// Returns true when the caller can use the code and scanning can stop.
   final bool Function(String rawValue) onCode;
-
-  const ScannerView({super.key, required this.onCode});
 
   @override
   State<ScannerView> createState() => _ScannerViewState();
@@ -17,25 +35,35 @@ class ScannerView extends StatefulWidget {
 
 class _ScannerViewState extends State<ScannerView>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _scan = AnimationController(
+  late final _line = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2400),
-  )..repeat(reverse: true);
-  bool _handled = false;
+    duration: Motion.slow * 4,
+  );
+  var _handled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _line.value = 0.5;
+    } else if (!_line.isAnimating) {
+      _line.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
-    _scan.dispose();
+    _line.dispose();
     super.dispose();
   }
 
   void _onDetect(BarcodeCapture capture) {
     if (_handled) return;
-    for (final b in capture.barcodes) {
-      final v = b.rawValue;
-      if (v != null && v.isNotEmpty && widget.onCode(v)) {
+    for (final barcode in capture.barcodes) {
+      final value = barcode.rawValue;
+      if (value != null && value.isNotEmpty && widget.onCode(value)) {
         _handled = true;
-        break;
+        return;
       }
     }
   }
@@ -43,119 +71,108 @@ class _ScannerViewState extends State<ScannerView>
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    final side = BorderSide(color: theme.accent, width: 3);
-    const corner = Radius.circular(16);
-    Widget bracket(bool top, bool left) => Positioned(
-      top: top ? -2 : null,
-      bottom: top ? null : -2,
-      left: left ? -2 : null,
-      right: left ? null : -2,
-      child: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          border: Border(
-            top: top ? side : BorderSide.none,
-            bottom: top ? BorderSide.none : side,
-            left: left ? side : BorderSide.none,
-            right: left ? BorderSide.none : side,
-          ),
-          borderRadius: BorderRadius.only(
-            topLeft: top && left ? corner : Radius.zero,
-            topRight: top && !left ? corner : Radius.zero,
-            bottomLeft: !top && left ? corner : Radius.zero,
-            bottomRight: !top && !left ? corner : Radius.zero,
-          ),
-        ),
-      ),
-    );
-
     return AspectRatio(
       aspectRatio: 1,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppTheme.radius),
+        borderRadius: BorderRadius.circular(Radii.lg),
         child: Stack(
           fit: StackFit.expand,
           children: [
             MobileScanner(
               fit: BoxFit.cover,
               onDetect: _onDetect,
-              errorBuilder: (_, _) => Container(
-                color: const Color(0xFF0C0E13),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 12,
-                  children: [
-                    Icon(Icons.qr_code_2, size: 40, color: theme.dim),
-                    Text(
-                      'Camera unavailable on this device.\n'
-                      'Use "Enter manually" instead.',
-                      textAlign: TextAlign.center,
-                      style: theme.ui(
-                        size: 13.5,
-                        weight: FontWeight.w400,
-                        color: theme.muted,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Container(color: Colors.black.withValues(alpha: 0.30)),
-            LayoutBuilder(
-              builder: (context, c) {
-                final frame = c.maxWidth * 0.64;
-                return Center(
-                  child: SizedBox.square(
-                    dimension: frame,
-                    child: Stack(
+              errorBuilder: (context, _) => ColoredBox(
+                color: theme.surface2,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(Space.xl),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: Space.md,
                       children: [
-                        bracket(true, true),
-                        bracket(true, false),
-                        bracket(false, true),
-                        bracket(false, false),
-                        AnimatedBuilder(
-                          animation: _scan,
-                          builder: (context, _) => Positioned(
-                            left: 6,
-                            right: 6,
-                            top:
-                                Curves.easeInOut.transform(_scan.value) *
-                                (frame - 4),
-                            child: Container(
-                              height: 2.5,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    Colors.transparent,
-                                    theme.accent,
-                                    Colors.transparent,
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(2),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: theme.accent,
-                                    blurRadius: 14,
-                                    spreadRadius: 2,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                        Icon(AppIcon.scan.data, size: 40, color: theme.dim),
+                        Text(
+                          readsQrImages
+                              ? "The camera isn't available. Choose an image, "
+                                    'or enter the setup key instead.'
+                              : "The camera isn't available. Enter the setup "
+                                    'key instead.',
+                          textAlign: TextAlign.center,
+                          style: theme.secondary,
                         ),
                       ],
                     ),
                   ),
-                );
-              },
+                ),
+              ),
+            ),
+            const ColoredBox(color: FixedColors.scrim),
+            LayoutBuilder(
+              builder: (context, box) => Center(
+                child: SizedBox.square(
+                  dimension: box.maxWidth * 0.64,
+                  child: AnimatedBuilder(
+                    animation: _line,
+                    builder: (context, _) => CustomPaint(
+                      painter: _Viewfinder(theme.ring, _line.value),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// Corner brackets and the scan line at [line], from 0 at the top to 1.
+class _Viewfinder extends CustomPainter {
+  _Viewfinder(this.color, this.line);
+
+  final Color color;
+  final double line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const arm = 34.0;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    final w = size.width;
+    final h = size.height;
+    for (final (x, y, dx, dy) in [
+      (0.0, 0.0, 1.0, 1.0),
+      (w, 0.0, -1.0, 1.0),
+      (0.0, h, 1.0, -1.0),
+      (w, h, -1.0, -1.0),
+    ]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, y + dy * arm)
+          ..lineTo(x, y)
+          ..lineTo(x + dx * arm, y),
+        paint,
+      );
+    }
+    final y = Curves.easeInOut.transform(line) * (h - 4) + 2;
+    final rect = Rect.fromLTWH(6, y - 1, w - 12, 2.5);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            color.withValues(alpha: 0),
+            color,
+            color.withValues(alpha: 0),
+          ],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Viewfinder old) => old.line != line || old.color != color;
 }

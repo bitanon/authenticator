@@ -7,6 +7,6 @@ Uint8List deriveVaultKey((List<int>, List<int>) input) => Uint8List.fromList(
     input.$1,
     input.$2,
     hashLength: 32,
-    security: const Argon2Security('Bitanon vault v2', m: 65536, t: 3, p: 1),
+    security: const Argon2Security('Bitanon vault', m: 65536, t: 3, p: 1),
   ).bytes,
 );

@@ -16,6 +16,16 @@ namespace {
 #define DWMWA_USE_IMMERSIVE_DARK_MODE 20
 #endif
 
+/// Display affinity that keeps a window out of screenshots, recordings and
+/// screen sharing. Redefined for Windows SDKs older than 10.0.19041.0.
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
+
+/// The smallest window the app's layouts fit, in logical pixels.
+constexpr int kMinWidth = 380;
+constexpr int kMinHeight = 600;
+
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 
 /// Registry key for app theme preference.
@@ -134,14 +144,29 @@ bool Win32Window::Create(const std::wstring& title,
   UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
   double scale_factor = dpi / 96.0;
 
-  HWND window = CreateWindow(
-      window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
-      Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      Scale(size.width, scale_factor), Scale(size.height, scale_factor),
-      nullptr, nullptr, GetModuleHandle(nullptr), this);
+  // Centre the window on the work area of that monitor, shrinking it to fit.
+  MONITORINFO info = {sizeof(MONITORINFO)};
+  GetMonitorInfo(monitor, &info);
+  const RECT& area = info.rcWork;
+  int width = Scale(size.width, scale_factor);
+  int height = Scale(size.height, scale_factor);
+  if (width > area.right - area.left) width = area.right - area.left;
+  if (height > area.bottom - area.top) height = area.bottom - area.top;
+  const int left = area.left + (area.right - area.left - width) / 2;
+  const int top = area.top + (area.bottom - area.top - height) / 2;
+
+  HWND window = CreateWindow(window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
+                             left, top, width, height, nullptr, nullptr,
+                             GetModuleHandle(nullptr), this);
 
   if (!window) {
     return false;
+  }
+
+  // Codes never show in screenshots, recordings or screen sharing. Builds
+  // before Windows 10 2004 can't exclude a window, so they capture it black.
+  if (!SetWindowDisplayAffinity(window, WDA_EXCLUDEFROMCAPTURE)) {
+    SetWindowDisplayAffinity(window, WDA_MONITOR);
   }
 
   UpdateTheme(window);
@@ -186,6 +211,15 @@ Win32Window::MessageHandler(HWND hwnd,
         PostQuitMessage(0);
       }
       return 0;
+
+    case WM_GETMINMAXINFO: {
+      auto limits = reinterpret_cast<MINMAXINFO*>(lparam);
+      HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+      double scale = FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
+      limits->ptMinTrackSize.x = Scale(kMinWidth, scale);
+      limits->ptMinTrackSize.y = Scale(kMinHeight, scale);
+      return 0;
+    }
 
     case WM_DPICHANGED: {
       auto newRectSize = reinterpret_cast<RECT*>(lparam);

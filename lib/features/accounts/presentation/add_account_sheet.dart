@@ -1,73 +1,57 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/app.dart';
+import '../../../app/app_actions.dart';
+import '../../../app/app_scope.dart';
+import '../../../shared/actions.dart';
 import '../../../shared/overlays.dart';
-import '../../../shared/theme.dart';
-import '../../../shared/widgets.dart';
-import 'import_screen.dart';
+import '../../../shared/widgets/basics.dart';
+import 'file_import.dart';
 import 'manual_add_screen.dart';
 import 'scan_screen.dart';
+import 'scanner_view.dart';
 
-/// Offers the ways to add an account: scan, type or import.
-void openAddAccountSheet(BuildContext context) {
-  final hasScanner =
-      kIsWeb ||
-      switch (defaultTargetPlatform) {
-        TargetPlatform.android ||
-        TargetPlatform.iOS ||
-        TargetPlatform.macOS => true,
-        _ => false,
-      };
-  showAppSheet(
-    context: context,
-    title: 'Add account',
-    builder: (ctx) {
-      final theme = ctx.theme;
-      Widget option(IconData icon, String title, String subtitle, Widget to) =>
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.push(context, appRoute(to));
-              },
-              tileColor: theme.surface2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: theme.border),
-              ),
-              leading: IconWell(icon: icon),
-              title: Text(title, style: theme.title),
-              subtitle: Text(subtitle, style: theme.secondary),
-              trailing: Icon(Icons.chevron_right, size: 20, color: theme.muted),
-            ),
-          );
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (hasScanner)
-            option(
-              Icons.qr_code_2,
-              'Scan QR code',
-              'Point your camera at a setup code',
-              const ScanScreen(),
-            ),
-          option(
-            Icons.edit,
-            'Enter manually',
-            'Type a setup key or otpauth URL',
-            const ManualAddScreen(),
-          ),
-          if (hasScanner)
-            option(
-              Icons.download,
-              'Import from Google Authenticator',
-              'Batch-transfer your existing accounts',
-              const ImportScreen(),
-            ),
-        ],
-      );
-    },
-  );
-}
+typedef AddWay = ({
+  AppAction action,
+  String detail,
+  void Function(BuildContext context) run,
+});
+
+/// The ways to add an account, in the order they are offered.
+final List<AddWay> addAccountWays = [
+  if (canScanQr)
+    (
+      action: AppActions.scan,
+      detail: 'From a website, or a Google Authenticator export',
+      run: (context) => AppScope.shellOf(context).open(scanPage),
+    ),
+  (
+    action: AppActions.manual,
+    detail: 'Type the key a website shows instead of a QR code',
+    run: (context) => AppScope.shellOf(context).open(manualAddPage),
+  ),
+  (
+    action: AppActions.importFile,
+    detail: 'Aegis, 2FAS, Bitwarden, andOTP, Ente Auth or a list of links',
+    run: importAccountFile,
+  ),
+];
+
+/// Asks how to add an account.
+Future<void> openAddAccount(BuildContext context) => showAdaptive<void>(
+  context,
+  title: AppActions.addAccount.label,
+  builder: (sheet) => Column(
+    children: [
+      for (final way in addAccountWays)
+        ListTile(
+          leading: IconWell(icon: way.action.icon),
+          title: Text(way.action.label),
+          subtitle: Text(way.detail),
+          onTap: () {
+            Navigator.pop(sheet);
+            way.run(context);
+          },
+        ),
+    ],
+  ),
+);

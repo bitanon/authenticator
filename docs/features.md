@@ -1,0 +1,125 @@
+# Features
+
+Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your device. This page lists everything the app does. [Restore and trash](restore.md) explains backups, merging and deletion in detail.
+
+## Vaults
+
+- **Several vaults.** Each vault has its own name, passphrase and color. The vault list (a rail on wide screens) shows which vault is open.
+- **Create vault.** Name, passphrase, confirmation and a strength meter, plus a biometric unlock switch where the device supports it. You always choose the passphrase; the app never generates one. It needs at least 10 characters with an uppercase letter, a lowercase letter, a number and a punctuation mark. The strength meter only advises.
+- **First run.** A short introduction, the Create vault form and a **Restore from backup** link.
+- **Rename and Delete.** In Settings, or from a vault's menu (right-click or long-press).
+- **Deleted vaults.** Deleting a vault asks for its passphrase, then moves it to **Deleted vaults**, with **Undo** right after. The vault stays encrypted and nothing in it is lost. **Restore** puts it back. **Delete forever** (one vault) and **Empty** (all of them) remove vaults for good after a confirmation. Nothing is ever deleted automatically.
+
+## Unlock and auto-lock
+
+- **Unlock screen.** The vault seal in the vault's color, the passphrase field and, where it's on, a biometric button.
+- **Wrong passphrases.** Each wrong passphrase makes that vault wait before the next try: 1 second, then twice as long each time, up to 32 seconds. The wait belongs to the vault, so leaving the screen doesn't reset it.
+- **Lock button.** The header shows the time left before auto-lock, such as "1:42". Selecting it locks the vault.
+- **Auto-lock.** The open vault locks after 30 seconds, 1, 2 or 5 minutes without input or in the background. The default is 2 minutes. **Lock when leaving the app** locks as soon as you switch away.
+- **Biometric unlock** (Android, iOS and macOS). The vault key is kept in the system's secure storage after you agree. The passphrase is never stored.
+- **Access re-check.** Revealing or copying a setup key and exporting accounts ask for biometrics or the passphrase, unless you proved access in the last minute. Locking ends that minute.
+
+## Accounts and codes
+
+- **Kinds.** Time-based codes (TOTP), counter-based codes (HOTP) and Steam Guard codes.
+- **Copy.** Select an account to copy its code. The clipboard is cleared after 30 seconds unless you copied something else since. Screen readers announce the copy.
+- **Countdown.** A segmented ring around each account counts down the code's period, and the code turns red in its last 5 seconds. Counter-based accounts show the ring unlit and a **Next code** button.
+- **Details.** The chevron or a long-press opens an account: its code, the next code, its details, and the setup key behind a re-check.
+- **Edit in place.** Change the service and account name from the details pane.
+- **Pin.** Pinned accounts come first.
+- **Search.** Matches word starts, then any part of a name, then near misses, so "gihtub" still finds GitHub. Enter copies the code when the top result matches what you typed, or when only one result is left.
+- **Move or copy** an account to another vault, after entering that vault's passphrase.
+- **Trash.** Deleting an account moves it to that vault's **Trash**, with **Undo** right after. **Restore**, **Delete forever** and **Empty trash** work as they do for vaults.
+
+## Adding accounts
+
+- **Scan a QR code** from the camera (Android, iOS, macOS and the web) or from an image (Android, iOS and macOS). This reads setup QR codes and Google Authenticator export QR codes.
+- **Enter a setup key** by hand, choosing the kind, and the digits, period, algorithm or counter under **More options**. A pasted `otpauth://` link fills the form.
+- **Import from a file:**
+  - Aegis export, plain or encrypted.
+  - 2FAS export, plain or encrypted.
+  - Bitwarden JSON export. Only the authenticator keys are read; passwords and every other field are ignored.
+  - andOTP plain export.
+  - Ente Auth plain export, or any list of `otpauth://` links.
+  - Files over 8 MiB are refused.
+- **Review before saving.** Every scan and import opens a list where you tick the accounts to add and can rename them. Accounts already in the vault are marked and can't be ticked. Accounts this vault deleted start unticked.
+- **Delete the export file.** After a plain (unencrypted) import, the app reminds you to delete the file, since it holds your setup keys unprotected.
+- **An empty vault** shows the ways to add an account.
+
+## Export
+
+- **One account** gives its setup QR code.
+- **Several accounts** give Google Authenticator transfer QR codes, 10 accounts each. Steam accounts and periods other than 30 seconds can't be transferred this way, and the app says which were left out.
+
+## Backup and restore
+
+- **Back up this vault** saves the vault as an encrypted `.anon` file. It opens with the passphrase the vault had when it was saved.
+- **Back up all vaults** saves every vault that isn't deleted in one encrypted `.anon` file, under a password you choose. Each vault inside still needs its own passphrase.
+- **Checked before saving.** The app reopens every backup before it is saved, so the message says "Backup checked and saved".
+- **Reminder.** A banner appears when a vault has changed since its last backup. Dismissing it holds until the next change.
+- **Restore wizard.** Choose a file, unlock it, choose what to do with each vault (Add, Merge, Add as copy or Skip) and which accounts to bring, then review a summary. See [Restore and trash](restore.md).
+
+## Settings
+
+- **This vault:** Lock now, Rename, Change passphrase, Biometric unlock, Back up, Export accounts, Trash and Delete vault.
+- **Security:** auto-lock time and Lock when leaving the app.
+- **Appearance:** System, Light or Dark theme.
+- **Backup:** Back up all vaults and Restore from backup.
+- **About:** the version, the source code and the licenses.
+
+Settings are kept with the vault list and survive a restart.
+
+## Keyboard
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+F or Cmd+F | Search accounts |
+| Enter in search | Copy the matching code |
+| Esc | Clear the search, then leave it |
+| Up and Down arrows | Move through accounts and command results |
+| Ctrl+K or Cmd+K | Command palette: actions, vaults and accounts |
+| Ctrl+L or Cmd+L | Lock |
+| Ctrl+, or Cmd+, | Settings |
+
+Every form submits with Enter and closes with Esc.
+
+## Security and privacy
+
+- **Encryption.** Each vault is sealed with AES-256-GCM under a key derived from its passphrase with Argon2id (64 MiB, 3 passes). The sealed data is bound to the vault's ID, so it can't be swapped for another vault's. A lost passphrase can't be recovered.
+- **One save at a time.** All vaults are saved together as one revision, so an interrupted save never leaves half a change.
+- **Unencrypted details.** Vault names and the times a vault was changed, backed up or deleted are stored unencrypted, so the locked vault list can show them. Backup file names hold part of the vault name.
+- **On the device only.** Vaults never leave the device except in backups you save. Android cloud backup and device transfer are turned off.
+- **Screen capture.**
+  - Android blocks screenshots and recordings.
+  - Windows and macOS keep the window out of screenshots, recordings and screen sharing, so the app can't be shown in a video call.
+  - iOS and Android cover the app in the app switcher.
+  - iOS screenshots, Linux and the web can't be blocked.
+- **Web.** A strict content security policy allows only the app's own files. The scanner, the rendering engine and all fonts are served by the app itself, so the page never contacts another site.
+- **Logs.** Passphrases, setup keys, codes and vault contents are never logged.
+
+## Accessibility
+
+- Every button has a label, and codes are read digit by digit.
+- Text stays usable at 200% size.
+- Keyboard focus is always visible.
+- Colors meet WCAG AA contrast in both themes.
+- Animations stop when the system asks for reduced motion.
+
+## Layouts
+
+- **Phones and narrow windows** (under 700 px): one page at a time.
+- **Medium** (700 to 1099 px): accounts and details side by side, with a vault switcher in the header.
+- **Wide** (1100 px and wider): the vault rail, accounts and details.
+- Prompts open as bottom sheets on phones and as dialogs on wider screens.
+- Desktop windows open at 1200 by 800, centered, and can't shrink below 380 by 600.
+
+## Platforms
+
+| Feature | Android | iOS | macOS | Windows | Linux | Web |
+| --- | --- | --- | --- | --- | --- | --- |
+| Camera scanning | Yes | Yes | Yes | No | No | Yes |
+| QR from an image | Yes | Yes | Yes | No | No | No |
+| Biometric unlock | Yes | Yes | Yes | No | No | No |
+| Screenshot blocking | Yes | No | Yes | Yes | No | No |
+| App switcher cover | Yes | Yes | No | No | No | No |
+| File import, backup and restore | Yes | Yes | Yes | Yes | Yes | Yes |

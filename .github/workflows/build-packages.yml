@@ -1,10 +1,10 @@
-﻿name: Build packages
+name: Build packages
 
 on:
   workflow_dispatch:
   push:
     tags:
-      - 'v2*'
+      - 'v[0-9]*'
 
 permissions:
   contents: read
@@ -330,7 +330,7 @@ jobs:
 
   release:
     name: Stage GitHub release draft
-    if: startsWith(github.ref, 'refs/tags/v2')
+    if: startsWith(github.ref, 'refs/tags/v')
     needs:
       - android
       - ios

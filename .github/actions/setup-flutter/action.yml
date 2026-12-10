@@ -1,4 +1,4 @@
-﻿name: Set up Flutter
+name: Set up Flutter
 description: Installs the release SDK and resolves the checked-in dependency lockfile.
 runs:
   using: composite

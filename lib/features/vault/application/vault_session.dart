@@ -1,122 +1,92 @@
 import 'dart:typed_data';
 
 import '../../accounts/domain/account.dart';
+import '../data/vault_codec.dart';
 import '../data/vault_crypto.dart';
-import '../domain/vault.dart';
 
 /// An unlocked vault: its key and decrypted contents.
 final class VaultSession {
+  VaultSession(this.id, this.key, this.salt, VaultPayload payload)
+    : _payload = _frozen(payload);
+
   final String id;
   final Uint8List key;
   final Uint8List salt;
-  List<Account> accounts;
-
-  /// Credential fingerprints of accounts deleted from this vault.
-  Set<String> deleted;
-
-  VaultSession(
-    this.id,
-    this.key,
-    this.salt,
-    List<Account> accounts, {
-    Set<String> deleted = const {},
-  }) : accounts = List.unmodifiable(accounts),
-       deleted = Set.unmodifiable(deleted);
+  VaultPayload _payload;
 
   /// Derives a key for [credential] under a fresh salt.
   static Future<VaultSession> create(
     String id,
     String credential, {
-    List<Account> accounts = const [],
-    Set<String> deleted = const {},
+    VaultPayload payload = VaultCodec.empty,
   }) async {
     final salt = VaultCrypto.newSalt();
     return VaultSession(
       id,
       await VaultCrypto.deriveKey(credential, salt),
       salt,
-      accounts,
-      deleted: deleted,
+      payload,
     );
   }
 
+  /// Reads an opened envelope. Wipes its key when the contents can't be read.
   factory VaultSession.open(DecryptedVault data) {
-    final payload = VaultCodec.decode(data.json);
-    return VaultSession(
-      data.id,
-      data.key,
-      data.salt,
-      payload.accounts,
-      deleted: payload.deleted,
-    );
+    try {
+      return VaultSession(
+        data.id,
+        data.key,
+        data.salt,
+        VaultCodec.decode(data.json),
+      );
+    } catch (_) {
+      wipeKey(data.key);
+      rethrow;
+    }
   }
 
-  /// The same contents and key, bound to another vault ID.
-  VaultSession copyFor(String newId) =>
-      VaultSession(newId, key, salt, accounts, deleted: deleted);
+  VaultPayload get payload => _payload;
+  set payload(VaultPayload next) => _payload = _frozen(next);
 
-  /// Seals [accounts] and [deleted], defaulting to the current contents.
-  String encrypt({List<Account>? accounts, Set<String>? deleted}) =>
-      VaultCrypto.seal(
-        VaultCodec.encode(accounts ?? this.accounts, deleted ?? this.deleted),
-        key,
-        salt,
-        id,
-      );
+  List<Account> get accounts => _payload.accounts;
+
+  /// Credential fingerprints of accounts deleted from this vault.
+  Set<String> get deleted => _payload.deleted;
+
+  /// Deleted accounts that can still be restored.
+  List<TrashedAccount> get trash => _payload.trash;
+
+  /// Seals [next], or the current contents, for storage.
+  String seal([VaultPayload? next]) =>
+      VaultCrypto.seal(VaultCodec.encode(next ?? _payload), key, salt, id);
+
+  /// The same key and contents bound to another vault ID, with its own copy
+  /// of the key.
+  VaultSession copyFor(String newId, {VaultPayload? payload}) => VaultSession(
+    newId,
+    Uint8List.fromList(key),
+    salt,
+    payload ?? _payload,
+  );
 
   /// Overwrites the key so a locked vault leaves no usable copy behind.
-  void wipe() => key.fillRange(0, key.length, 0);
-}
+  void wipe() => wipeKey(key);
 
-/// Proof that a vault was opened while the controller was at [epoch]. Writes
-/// that present stale access are rejected.
-typedef VaultAccess = ({VaultSession session, int epoch});
-
-/// What the user chose for a backup vault that already exists locally.
-enum MergeChoice { merge, keepBoth, skip }
-
-/// Prompts supplied by the UI layer while vaults are merged or restored.
-abstract interface class MergePrompts {
-  /// Returns one choice per collision in order, or null to cancel.
-  Future<List<MergeChoice>?> chooseActions(
-    List<({VaultRecord source, VaultRecord target})> collisions,
+  static VaultPayload _frozen(VaultPayload payload) => (
+    accounts: List.unmodifiable(payload.accounts),
+    deleted: Set.unmodifiable(payload.deleted),
+    trash: List.unmodifiable(payload.trash),
   );
-
-  /// Asks for [vault]'s passphrase until [verify] accepts one. Returns false
-  /// when the prompt is dismissed. [destination] tells whether accounts are
-  /// being added to the vault or read from it.
-  Future<bool> requestPassphrase(
-    VaultRecord vault, {
-    required bool destination,
-    required Future<bool> Function(String passphrase) verify,
-  });
 }
 
-/// Grants access to a vault's contents.
-abstract interface class VaultAuthorizer {
-  /// Returns the open session when [id] is unlocked. Otherwise opens the vault
-  /// with [credential] without changing the visible vault. Returns null when
-  /// access cannot be granted.
-  Future<VaultAccess?> authorize(String id, {String? credential});
-}
+/// Overwrites [key] once it is no longer needed.
+void wipeKey(Uint8List key) => key.fillRange(0, key.length, 0);
 
-/// Uses the open session for [vault], or asks for its passphrase. Returns null
-/// when the prompt is dismissed.
-Future<VaultAccess?> requestVaultAccess(
-  VaultAuthorizer vaults,
-  MergePrompts prompts,
-  VaultRecord vault, {
-  bool destination = true,
-}) async {
-  var access = await vaults.authorize(vault.id);
-  if (access != null) return access;
-  await prompts.requestPassphrase(
-    vault,
-    destination: destination,
-    verify: (passphrase) async {
-      access = await vaults.authorize(vault.id, credential: passphrase);
-      return access != null;
-    },
-  );
-  return access;
+/// Compares two keys in time that doesn't depend on where they differ.
+bool sameKey(Uint8List a, Uint8List b) {
+  if (a.length != b.length) return false;
+  var difference = 0;
+  for (var i = 0; i < a.length; i++) {
+    difference |= a[i] ^ b[i];
+  }
+  return difference == 0;
 }

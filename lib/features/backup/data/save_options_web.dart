@@ -5,3 +5,8 @@ FilePickerWebOptions get saveOptions => FilePickerWebOptions(
       ? WebSaveFileMode.dialog
       : WebSaveFileMode.download,
 );
+
+/// Whether saving starts a download that reports nothing back. Browsers
+/// without a save dialog download the file, so no result means it started,
+/// not that the user cancelled.
+bool get savesByDownload => !supportsShowSaveFileDialog;

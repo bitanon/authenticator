@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+# Binary files are never converted.
+*.png binary
+*.ico binary
+*.icns binary
+*.ttf binary
+*.otf binary
+*.jar binary
+*.wasm binary

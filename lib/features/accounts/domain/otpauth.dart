@@ -1,103 +1,142 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../shared/theme.dart';
+import '../../../shared/theme/tokens.dart';
 import 'account.dart';
-import 'totp.dart';
+import 'otp.dart';
 
-/// Parses `otpauth://totp/...` URIs (the QR/manual format) into [Account]s,
-/// and assigns a deterministic brand color.
-class OtpAuth {
-  OtpAuth._();
+/// Reads and writes `otpauth://` setup URIs, the format of setup QR codes,
+/// and builds new accounts.
+abstract final class OtpAuth {
+  static final _control = RegExp(r'[\x00-\x1F\x7F]');
 
-  /// A spread of pleasant brand-ish colors; chosen deterministically per issuer
-  /// so the same service always gets the same tile color.
-  static const List<Color> _palette = [
-    Color(0xFF4285F4),
-    Color(0xFF1652F0),
-    Color(0xFFFF9900),
-    Color(0xFF0061FF),
-    Color(0xFF5865F2),
-    Color(0xFFF6821F),
-    Color(0xFFA259FF),
-    Color(0xFFF0B90B),
-    Color(0xFF611F69),
-    Color(0xFF635BFF),
-    Color(0xFF0070E0),
-    Color(0xFF9146FF),
-    Color(0xFF34D399),
-    Color(0xFFF43F5E),
-    Color(0xFF6366F1),
-  ];
-
+  /// The tile color of [issuer], the same wherever it appears.
   static Color colorForIssuer(String issuer) =>
-      stableColor(issuer.toLowerCase(), _palette);
+      stableColor(issuer.toLowerCase(), kBrandColors);
 
-  static Uri setupUri(Account account) => _setupUri(
-    issuer: account.issuer,
-    label: account.label,
-    secret: account.secret,
-    algorithm: account.algorithm,
-    digits: account.digits,
-    period: account.period,
-  );
-
-  static Uri _setupUri({
-    required String issuer,
-    required String label,
-    required String secret,
-    required String algorithm,
-    required int digits,
-    required int period,
-  }) => Uri(
+  /// The setup URI of [account]. Steam accounts use `otpauth://steam/`.
+  static Uri setupUri(Account account) => Uri(
     scheme: 'otpauth',
-    host: 'totp',
-    pathSegments: ['$issuer:$label'],
+    host: account.kind.name,
+    pathSegments: ['${account.issuer}:${account.label}'],
     queryParameters: {
-      'secret': secret,
-      'issuer': issuer,
-      'algorithm': algorithm.replaceAll('-', ''),
-      'digits': '$digits',
-      'period': '$period',
+      'secret': account.secret,
+      'issuer': account.issuer,
+      if (account.kind != OtpKind.steam) ...{
+        'algorithm': account.algorithm.replaceAll('-', ''),
+        'digits': '${account.digits}',
+        if (account.kind == OtpKind.hotp)
+          'counter': '${account.counter}'
+        else
+          'period': '${account.period}',
+      },
     },
   );
 
+  /// A new account. Its ID comes from [qrContent] when it was scanned, and
+  /// otherwise from its own setup URI. Names lose control characters, a
+  /// missing name falls back to the other one, and Steam settings are fixed.
   static Account createAccount({
+    required OtpKind kind,
     required String issuer,
     required String label,
     required String secret,
-    required String algorithm,
-    required int digits,
-    required int period,
+    String algorithm = 'SHA-1',
+    int digits = 6,
+    int period = Otp.defaultPeriod,
+    int counter = 0,
+    bool pinned = false,
     String? qrContent,
   }) {
-    final normalizedSecret = secret.replaceAll(RegExp(r'\s'), '').toUpperCase();
-    final accountId = accountIdFromQr(
-      qrContent ??
-          _setupUri(
-            issuer: issuer,
-            label: label,
-            secret: normalizedSecret,
-            algorithm: algorithm,
-            digits: digits,
-            period: period,
-          ).toString(),
+    final steam = kind == OtpKind.steam;
+    final cleanLabel = label.replaceAll(_control, ' ').trim();
+    final cleanIssuer = issuer.replaceAll(_control, ' ').trim();
+    final name = cleanIssuer.isNotEmpty
+        ? cleanIssuer
+        : cleanLabel.isNotEmpty
+        ? cleanLabel
+        : 'Account';
+    final draft = Account(
+      id: '',
+      issuer: name,
+      label: cleanLabel.isEmpty ? name : cleanLabel,
+      secret: Otp.normalizeSecret(secret),
+      color: colorForIssuer(name),
+      kind: kind,
+      algorithm: steam ? 'SHA-1' : algorithm,
+      digits: steam ? Otp.steamDigits : digits,
+      period: kind == OtpKind.totp ? period : Otp.defaultPeriod,
+      counter: kind == OtpKind.hotp ? counter : 0,
+      pinned: pinned,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
     );
     return Account(
-      id: accountId,
-      issuer: issuer,
-      label: label,
-      secret: normalizedSecret,
-      logo: issuer.toLowerCase(),
-      color: colorForIssuer(issuer),
-      period: period,
-      digits: digits,
-      algorithm: algorithm,
-      updatedAt: DateTime.now().millisecondsSinceEpoch,
+      id: accountIdFromQr(qrContent ?? setupUri(draft).toString()),
+      issuer: draft.issuer,
+      label: draft.label,
+      secret: draft.secret,
+      color: draft.color,
+      kind: draft.kind,
+      algorithm: draft.algorithm,
+      digits: draft.digits,
+      period: draft.period,
+      counter: draft.counter,
+      pinned: draft.pinned,
+      updatedAt: draft.updatedAt,
     );
   }
 
-  /// The stored spelling of an otpauth `algorithm` value, or null when it
-  /// is not supported.
+  /// An account from loosely typed fields, such as those of an export file,
+  /// or null when one is missing, has the wrong type or isn't supported.
+  /// [kind] is `totp`, `hotp` or `steam` in any case. Missing settings take
+  /// the usual defaults.
+  static Account? fromFields({
+    required Object? kind,
+    required Object? issuer,
+    required Object? label,
+    required Object? secret,
+    Object? algorithm,
+    Object? digits,
+    Object? period,
+    Object? counter,
+    bool pinned = false,
+    String? qrContent,
+  }) {
+    final type = kind is String ? _kinds[kind.toLowerCase()] : null;
+    final algo = algorithm == null
+        ? 'SHA-1'
+        : algorithm is String
+        ? normalizeAlgorithm(algorithm)
+        : null;
+    final size = digits ?? 6;
+    final seconds = period ?? Otp.defaultPeriod;
+    final count = counter ?? 0;
+    if (type == null ||
+        algo == null ||
+        secret is! String ||
+        size is! int ||
+        seconds is! int ||
+        count is! int) {
+      return null;
+    }
+    final account = createAccount(
+      kind: type,
+      issuer: issuer is String ? issuer : '',
+      label: label is String ? label : '',
+      secret: secret,
+      algorithm: algo,
+      digits: size,
+      period: seconds,
+      counter: count,
+      pinned: pinned,
+      qrContent: qrContent,
+    );
+    return account.isUsable ? account : null;
+  }
+
+  static final _kinds = OtpKind.values.asNameMap();
+
+  /// The stored spelling of an `algorithm` value, or null when it isn't
+  /// supported.
   static String? normalizeAlgorithm(String raw) =>
       switch (raw.toUpperCase().replaceAll('-', '')) {
         'SHA1' => 'SHA-1',
@@ -106,73 +145,52 @@ class OtpAuth {
         _ => null,
       };
 
-  /// Returns an [Account] from an otpauth URI, or null if it isn't a valid
-  /// TOTP setup URI with a usable secret.
+  /// The account in an `otpauth://` URI, or null when it isn't a supported
+  /// setup URI with a usable secret. Steam accounts come as
+  /// `otpauth://steam/` or as `otpauth://totp/` with `encoder=steam`.
   static Account? parse(String raw) {
     try {
-      return _parse(Uri.parse(raw.trim()), raw);
+      final uri = Uri.parse(raw.trim());
+      if (uri.scheme.toLowerCase() != 'otpauth') return null;
+      // Reading the parts decodes their escapes, which fails on bad UTF-8.
+      final query = uri.queryParameters;
+      final host = uri.host.toLowerCase();
+      final steam = query['encoder']?.toLowerCase() == 'steam';
+      final (issuer, label) = splitLabel(
+        uri.pathSegments.join('/'),
+        query['issuer'] ?? '',
+      );
+      return fromFields(
+        kind: host == 'totp' && steam ? 'steam' : host,
+        issuer: issuer,
+        label: label,
+        secret: query['secret'],
+        algorithm: query['algorithm'],
+        digits: _number(query['digits']),
+        period: _number(query['period']),
+        counter: _number(query['counter']),
+        qrContent: raw,
+      );
     } on FormatException {
       return null;
     }
   }
 
-  static Account? _parse(Uri uri, String qrContent) {
-    if (uri.scheme.toLowerCase() != 'otpauth') return null;
-    if (uri.host.toLowerCase() != 'totp') return null; // HOTP not supported
+  /// A missing value stays null so it takes its default. Text that isn't a
+  /// number becomes a value no account accepts.
+  static Object? _number(String? value) =>
+      value == null ? null : int.tryParse(value) ?? value;
 
-    final secret = uri.queryParameters['secret'] ?? '';
-    if (!Totp.isValidSecret(secret)) return null;
-
-    // Path is "/Issuer:Account" or "/Account".
-    final path = uri.pathSegments.join('/');
-    String issuer = uri.queryParameters['issuer'] ?? '';
-    String label = path;
-    if (path.contains(':')) {
-      final parts = path.split(':');
-      if (issuer.isEmpty) issuer = parts.first.trim();
-      label = parts.sublist(1).join(':').trim();
+  /// Splits a label such as `Issuer:Account` into the issuer and the account
+  /// name. A given [issuer] wins over the label's own prefix.
+  static (String, String) splitLabel(String path, String issuer) {
+    final given = issuer.trim();
+    if (given.isNotEmpty && path.startsWith('$given:')) {
+      return (given, path.substring(given.length + 1).trim());
     }
-    if (issuer.isEmpty) issuer = label.isEmpty ? 'Account' : label;
-
-    final parameters = uri.queryParameters;
-    final digits = int.tryParse(parameters['digits'] ?? '6');
-    final period = int.tryParse(parameters['period'] ?? '30');
-    final algorithm = normalizeAlgorithm(parameters['algorithm'] ?? 'SHA1');
-
-    if (period == null ||
-        period <= 0 ||
-        digits == null ||
-        !Totp.digitOptions.contains(digits) ||
-        algorithm == null) {
-      return null;
-    }
-    return createAccount(
-      qrContent: qrContent,
-      issuer: issuer,
-      label: label.isEmpty ? issuer : label,
-      secret: secret,
-      period: period,
-      digits: digits,
-      algorithm: algorithm,
-    );
+    final colon = path.indexOf(':');
+    if (colon < 0) return (given, path.trim());
+    final prefix = path.substring(0, colon).trim();
+    return (given.isEmpty ? prefix : given, path.substring(colon + 1).trim());
   }
-}
-
-Account manualAccount({
-  required String issuerInput,
-  required String labelInput,
-  required String secretInput,
-  required int period,
-  required int digits,
-  required String algorithm,
-}) {
-  final issuer = issuerInput.trim();
-  return OtpAuth.createAccount(
-    issuer: issuer,
-    label: labelInput.trim().isEmpty ? issuer : labelInput.trim(),
-    secret: secretInput,
-    period: period,
-    digits: digits,
-    algorithm: algorithm,
-  );
 }

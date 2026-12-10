@@ -34,6 +34,7 @@ migrate_working_dir/
 /web/zxing.js
 /web/zxing.LICENSE
 /web/vault-kdf.js*
+/web/fallback-fonts/
 /coverage/
 
 # Symbolication related
@@ -47,3 +48,5 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /android/build/
+# Widget Preview related
+.widget_preview/

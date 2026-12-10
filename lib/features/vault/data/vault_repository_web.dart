@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:js_interop';
 
+import '../../../shared/errors.dart';
 import 'vault_storage.dart';
 
 @JS('indexedDB.open')
@@ -31,12 +32,14 @@ extension type _Store(JSObject _) implements JSObject {
   external _Request put(String value, String key);
 }
 
+/// Keeps the revision in IndexedDB. One transaction reads the stored
+/// revision and writes its direct successor.
 class VaultRepository {
   const VaultRepository();
   static const _store = 'vaults';
 
   Future<_Database> _database() {
-    final open = _open('bitanon-v2', 1);
+    final open = _open('bitanon', 1);
     final result = Completer<_Database>();
     open.onupgradeneeded = (() {
       _Database(open.result as JSObject).createObjectStore(_store);
@@ -45,13 +48,14 @@ class VaultRepository {
       _Database(open.result as JSObject),
     )).toJS;
     open.onerror = (() => result.completeError(
-      StateError('Vault storage unavailable'),
+      AppError.storageUnavailable,
     )).toJS;
     return result.future;
   }
 
   Future<VaultRevision> load() => _transact(null);
 
+  /// Throws [AppError.staleRevision] unless [next] follows the stored one.
   Future<void> save(VaultRevision next) async => await _transact(next);
 
   Future<VaultRevision> _transact(VaultRevision? next) async {
@@ -68,7 +72,7 @@ class VaultRepository {
       Object? failure;
       txn.oncomplete = (() => result.complete(next ?? current)).toJS;
       txn.onabort = (() => result.completeError(
-        failure ?? StateError('Vault transaction failed'),
+        failure ?? AppError.storageUnavailable,
       )).toJS;
       request.onsuccess = (() {
         try {
@@ -78,7 +82,7 @@ class VaultRepository {
           }
           if (next != null) {
             if (current.number != next.number - 1) {
-              throw const StaleVaultRevision();
+              throw AppError.staleRevision;
             }
             store.put(next.encode(), 'revision');
           }
