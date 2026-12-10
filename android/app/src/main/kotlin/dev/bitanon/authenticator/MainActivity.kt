@@ -9,7 +9,9 @@ import android.content.ClipboardManager
 import android.os.Build
 import android.os.PersistableBundle
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
+import java.time.DateTimeException
 
 // FlutterFragmentActivity (instead of FlutterActivity) is required by
 // local_auth so the biometric prompt can attach to a FragmentActivity.
@@ -21,6 +23,24 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // The network time the system already has, so codes stay right when
+        // the device clock is off. Android 13 and later; null otherwise.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.bitanon.authenticator/time")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "networkTime") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    result.success(null)
+                    return@setMethodCallHandler
+                }
+                try {
+                    result.success(SystemClock.currentNetworkTimeClock().millis())
+                } catch (_: DateTimeException) {
+                    result.success(null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.bitanon.authenticator/clipboard")
             .setMethodCallHandler { call, result ->
                 if (call.method != "copySensitive") {

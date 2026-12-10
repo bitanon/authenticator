@@ -17,6 +17,7 @@ Each vault has its own passphrase, with optional biometric unlock on Android, iO
 - Each vault is encrypted with AES-256-GCM under a key derived from its passphrase with Argon2id (64 MiB, 3 passes), and bound to its vault ID.
 - An open vault locks after 2 minutes without input or in the background. You can choose 30 seconds to 5 minutes, or lock as soon as you leave the app. Locking overwrites the key in memory.
 - Copied codes and setup keys are cleared from the clipboard after 30 seconds.
+- Codes follow network time, so a wrong device clock doesn't break them. Android 13 and later and the web use time they already have. Elsewhere the app reads the time from cloudflare.com over HTTPS at most once an hour, its only request to another site. It sends no cookies and nothing from your vaults, but Cloudflare sees your IP address.
 - Biometric unlock keeps the vault key in the system's secure storage. The passphrase is never stored.
 - Android blocks screenshots, Windows and macOS keep the window out of screen capture and sharing, and iOS and Android hide the app in the app switcher.
 - Vault names and change times are stored unencrypted so the locked vault list can show them. Vaults stay on the device: Android cloud backup and device transfer are turned off, and on the web, clearing site data removes them.

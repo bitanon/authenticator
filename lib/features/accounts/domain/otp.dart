@@ -5,6 +5,7 @@ import 'package:hashlib/hashlib.dart'
     show BlockHashBase, HMAC, sha1, sha256, sha512;
 
 import 'account.dart';
+import 'code_time.dart';
 
 /// Makes the codes for all three kinds of account. Each code is an HMAC of
 /// an 8-byte counter, cut down by dynamic truncation (RFC 4226). Time-based
@@ -82,17 +83,17 @@ abstract final class Otp {
     return out.toString();
   }
 
-  /// The time step of a [period] at [at], or now.
+  /// The time step of a [period] at [at], or now by [CodeTime].
   static int step(int period, {DateTime? at}) =>
-      (at ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000 ~/ period;
+      (at ?? CodeTime.now()).millisecondsSinceEpoch ~/ 1000 ~/ period;
 
   /// Whole seconds left in the current period.
   static int remaining(int period) =>
-      period - DateTime.now().millisecondsSinceEpoch ~/ 1000 % period;
+      period - CodeTime.now().millisecondsSinceEpoch ~/ 1000 % period;
 
   /// The part of the current period still left, from 1 down to 0.
   static double progress(int period) {
-    final seconds = DateTime.now().millisecondsSinceEpoch / 1000;
+    final seconds = CodeTime.now().millisecondsSinceEpoch / 1000;
     return 1 - seconds % period / period;
   }
 

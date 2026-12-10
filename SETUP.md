@@ -8,9 +8,11 @@ For CI signing, set `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROI
 
 Android cloud backup and device transfer are turned off for all app data. Move vaults to a new device with the app's own encrypted backups, then turn on biometric unlock again there.
 
+The `INTERNET` permission serves only the time check against cloudflare.com, which runs when the system has no network time (always before Android 13).
+
 ## Apple platforms
 
-Set your development team and signing identities in Xcode for distribution. Check camera access, Face ID on iOS and Keychain access on the signed app. The macOS sandbox grants access to files the user selects. Configure iOS provisioning and macOS notarization for your distribution channel.
+Set your development team and signing identities in Xcode for distribution. Check camera access, Face ID on iOS and Keychain access on the signed app. The macOS sandbox grants access to files the user selects, and the network client entitlement allows only the time check against cloudflare.com. Configure iOS provisioning and macOS notarization for your distribution channel.
 
 ## Web
 
@@ -35,7 +37,7 @@ Cross-Origin-Opener-Policy: same-origin
 Strict-Transport-Security: max-age=31536000
 ```
 
-Serve `.wasm` files as `application/wasm`.
+Serve `.wasm` files as `application/wasm`. The app corrects its clock from the `Date` header of its own origin, so keep the server's clock synced and don't strip that header.
 
 ## Windows
 
@@ -54,6 +56,7 @@ Install the packaged build on each shipping target and check:
 - First run: create a vault, and restore from a backup made on another platform.
 - Vault switching, locking, auto-lock and the lock button's countdown.
 - Manual setup, and copying a live code.
+- Network time: with the device clock set 3 minutes off and automatic time turned off, a code still matches another authenticator after the app starts or returns.
 - Camera permission and scanning, and reading a QR code from an image (Android, iOS and macOS).
 - Biometric enrollment and unlock (Android, iOS and macOS).
 - Screen capture: screenshots are blocked on Android, and the window is missing from screenshots and screen sharing on Windows and macOS. On iOS and Android, the app switcher shows a cover.

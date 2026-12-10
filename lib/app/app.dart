@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/accounts/application/time_sync.dart';
 import '../shared/app_icons.dart';
 import '../shared/theme/app_theme.dart';
 import '../shared/theme/material_theme.dart';
@@ -40,6 +41,9 @@ class _BitanonAppState extends State<BitanonApp> {
   /// Checks the auto-lock deadline. Timers may stop in the background, so
   /// resuming checks it too.
   late final Timer _clock;
+
+  /// Corrects code time when the device clock is off.
+  final _time = TimeSync();
   var _covered = false;
   var _wasUnlocked = false;
 
@@ -54,8 +58,10 @@ class _BitanonAppState extends State<BitanonApp> {
       onResume: () {
         _app.session.autoLock.check();
         _cover(false);
+        unawaited(_time.refresh());
       },
     );
+    unawaited(_time.refresh());
     _clock = Timer.periodic(
       const Duration(seconds: 1),
       (_) => _app.session.autoLock.check(),

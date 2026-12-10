@@ -24,6 +24,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Kinds.** Time-based codes (TOTP), counter-based codes (HOTP) and Steam Guard codes.
 - **Copy.** Select an account to copy its code. The clipboard is cleared after 30 seconds unless you copied something else since. Screen readers announce the copy.
 - **Countdown.** A segmented ring around each account counts down the code's period, and the code turns red in its last 5 seconds. Counter-based accounts show the ring unlit and a **Next code** button.
+- **Network time.** Time-based codes follow network time, so they still work when the device clock is off. The app checks the time when it starts and whenever you return to it, with no button. Android 13 and later use the network time the system already has, and the web reads the time from the server the app came from, so neither sends a new request. Elsewhere, and on Android when the system has no network time, the app reads the time from cloudflare.com over HTTPS, at most once an hour. A difference under half a second is ignored.
 - **Details.** The chevron or a long-press opens an account: its code, the next code, its details, and the setup key behind a re-check.
 - **Edit in place.** Change the service and account name from the details pane.
 - **Pin.** Pinned accounts come first.
@@ -95,6 +96,7 @@ Every form submits with Enter and closes with Esc.
   - iOS and Android cover the app in the app switcher.
   - iOS screenshots, Linux and the web can't be blocked.
 - **Web.** A strict content security policy allows only the app's own files. The scanner, the rendering engine and all fonts are served by the app itself, so the page never contacts another site.
+- **Network.** The only request the app makes to another site is the time check to cloudflare.com, on the platforms that need it. It carries no cookies, no user agent and nothing from your vaults, but Cloudflare sees the device's IP address. HTTPS keeps anyone on the network from shifting the time.
 - **Logs.** Passphrases, setup keys, codes and vault contents are never logged.
 
 ## Accessibility
@@ -122,4 +124,5 @@ Every form submits with Enter and closes with Esc.
 | Biometric unlock | Yes | Yes | Yes | No | No | No |
 | Screenshot blocking | Yes | No | Yes | Yes | No | No |
 | App switcher cover | Yes | Yes | No | No | No | No |
+| Network time with no new request | 13 and later | No | No | No | No | Yes |
 | File import, backup and restore | Yes | Yes | Yes | Yes | Yes | Yes |

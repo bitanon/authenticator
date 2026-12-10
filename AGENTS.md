@@ -52,6 +52,7 @@ Put new code in the feature that owns the behavior, in `presentation`, `applicat
 - Never generate a passphrase. The user always types their own.
 - Nothing is deleted automatically. A deleted account goes to its vault's Trash and a deleted vault to Deleted vaults; only Delete forever or Empty removes data. Moving a vault to Deleted vaults always asks for its passphrase; the trash actions only ask for confirmation.
 - Restores never bring back deleted accounts. Accounts merge by ID, the newer edit wins and a tie keeps this device's copy. Update [restore and trash](docs/restore.md) when restore or merge behavior changes.
+- Codes read the time from `CodeTime.now()`, never `DateTime.now()`, so they follow network time. `TimeSync` measures the offset; it asks cloudflare.com only when the system has no network time, at most once an hour. Add no other request to another site.
 - Keep `appVersion` in `features/settings/domain/app_settings.dart` in step with the version in `pubspec.yaml`.
 
 To add an import format, put its reader in its own file under `accounts/domain/import/`, detect it in `parseAccountFile`, throw `AppError.needsPassword` and `AppError.wrongCredential` for an encrypted variant, run slow key derivation off the UI thread, and read only the authenticator fields. Add a sample under `test/fixtures/import/` with a test, then name the format in the Import from a file option and in [features](docs/features.md).

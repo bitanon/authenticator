@@ -44,6 +44,12 @@ A strict content security policy allows only the app's own scripts, styles, imag
 
 **Revisit if** Flutter offers a smaller way to cover scripts outside Geist offline.
 
+## Codes follow network time, asking another site only when needed
+
+A time-based code depends on the clock, and a device clock a minute off gives codes that servers refuse. The app keeps an offset from network time and measures it in the background when it starts and when it returns, with no button, since people rarely know their clock is wrong. To reveal as little as possible, it prefers sources that send nothing new: Android 13 and later already hold network time, and the web reads the `Date` header of the server it came from. iOS, macOS, Windows, Linux and older Android have no such source, so the app reads the `Date` header of cloudflare.com, at most once an hour. HTTPS keeps anyone on the network from shifting the time, and the request carries no cookies or user agent, but Cloudflare sees the device's IP address. A stopwatch times the round trip, so a clock change during the check doesn't skew it, and differences under half a second count as measuring noise and are ignored.
+
+**Revisit if** these platforms give apps their network time, or users ask to turn the check off.
+
 ## Vault metadata isn't encrypted
 
 Vault names and the times a vault was changed, backed up or deleted are stored unencrypted, so the locked vault list, the backup reminder and Deleted vaults can show them without a passphrase. Codes, setup keys and account names stay encrypted.
