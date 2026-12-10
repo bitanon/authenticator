@@ -10,7 +10,6 @@ import '../../../../shared/widgets/basics.dart';
 import '../../../backup/presentation/restore/restore_wizard.dart';
 import '../../../settings/presentation/settings_screen.dart';
 import '../../../unlock/presentation/create_vault.dart';
-import '../deleted_vaults_screen.dart';
 import 'vault_card.dart';
 
 /// The start screen on phones and mid-size windows: every vault, then
@@ -56,7 +55,6 @@ class VaultsScreen extends StatelessWidget {
                   accountCount: app.accounts.length,
                   onTap: () => shell.selectVault(vault.id),
                 ),
-              if (app.deletedVaults.isNotEmpty) const DeletedVaultsTile(),
               const SizedBox(height: Space.sm),
               FilledButton.icon(
                 icon: Icon(AppActions.newVault.icon.data),

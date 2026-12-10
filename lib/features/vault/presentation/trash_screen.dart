@@ -13,7 +13,9 @@ import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/pages.dart';
+import '../../accounts/presentation/detail/account_details_table.dart';
 import '../data/vault_codec.dart';
+import 'trashed_sheet.dart';
 
 const trashPage = ShellPage('trash', _build, ofVault: true);
 
@@ -51,8 +53,16 @@ class TrashScreen extends StatelessWidget {
               children: [
                 ResponsiveBody(
                   child: Column(
-                    spacing: Space.xs,
-                    children: [for (final item in trash) _TrashTile(item)],
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: Space.md,
+                    children: [
+                      Text(
+                        'Deleted accounts stay encrypted in this vault. '
+                        'Restore puts an account back in its list.',
+                        style: context.theme.caption,
+                      ),
+                      for (final item in trash) _TrashRow(item),
+                    ],
                   ),
                 ),
               ],
@@ -77,60 +87,40 @@ class TrashScreen extends StatelessWidget {
   }
 }
 
-class _TrashTile extends StatelessWidget {
-  const _TrashTile(this.item);
+class _TrashRow extends StatelessWidget {
+  const _TrashRow(this.trashed);
 
-  final TrashedAccount item;
+  final TrashedAccount trashed;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.appOf(context);
-    final account = item.account;
+    final account = trashed.account;
     final name = account.issuer.isEmpty ? account.label : account.issuer;
-    final deleted = relativeTime(context, item.deletedAt, app.now());
-    return ListTile(
-      leading: MonogramTile(text: name, color: account.color),
-      title: Text(name),
-      subtitle: Text(
-        account.issuer.isEmpty || account.label.isEmpty
-            ? 'Deleted $deleted'
-            : '${account.label}, deleted $deleted',
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: '${AppActions.restore.label} $name',
-            icon: Icon(AppActions.restore.icon.data),
-            onPressed: () => runAction(context, () async {
-              final back = await app.accountActions.restore(account.id);
-              if (!back) throw AppError.duplicate;
-            }, done: '$name restored'),
-          ),
-          IconButton(
-            tooltip: '${AppActions.deleteForever.label}: $name',
-            icon: Icon(AppActions.deleteForever.icon.data),
-            onPressed: () => _deleteForever(context, name),
-          ),
-        ],
-      ),
+    final vault = app.session.record?.name ?? 'this vault';
+    final TrashedItem item = (
+      name: name,
+      color: account.color,
+      deletedAt: trashed.deletedAt,
+      facts: [
+        if (account.issuer.isNotEmpty && account.label.isNotEmpty)
+          ('Account', account.label),
+        ('Type', otpKindLabel(account.kind)),
+      ],
+      restoreNote: 'Restore puts $name back in $vault.',
     );
-  }
-
-  Future<void> _deleteForever(BuildContext context, String name) async {
-    final app = AppScope.appOf(context);
-    final sure = await confirm(
-      context,
-      title: 'Delete $name forever?',
-      message: "The account will be gone for good. This can't be undone.",
-      action: AppActions.deleteForever.label,
-      destructive: true,
-    );
-    if (sure && context.mounted) {
-      await runAction(
+    return TrashedRow(
+      item: item,
+      onTap: () => showTrashedSheet(
         context,
-        () => app.accountActions.deleteForever(item.account.id),
-      );
-    }
+        item: item,
+        forgetWarning: 'The account and its setup key will be gone for good.',
+        restore: () async {
+          final back = await app.accountActions.restore(account.id);
+          if (!back) throw AppError.duplicate;
+        },
+        deleteForever: () => app.accountActions.deleteForever(account.id),
+      ),
+    );
   }
 }

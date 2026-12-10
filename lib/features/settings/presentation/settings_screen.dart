@@ -18,14 +18,16 @@ Widget _build(BuildContext context) => const SettingsScreen();
 
 /// One settings page: the settings of the vault on screen first, when it
 /// is open, then the ones for every vault. Opened from the vault list, it
-/// shows only the ones for every vault.
+/// shows only the ones for every vault. With no vault in use, as on first
+/// run, it leaves out Security, which has nothing to lock.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.appOf(context);
     final shown = AppScope.shellOf(context).vaultId;
-    final vault = switch (AppScope.appOf(context).session.record) {
+    final vault = switch (app.session.record) {
       final open? when open.id == shown => open,
       _ => null,
     };
@@ -41,8 +43,10 @@ class SettingsScreen extends StatelessWidget {
                   SectionLabel('This vault: ${vault.name}'),
                   VaultSection(vault: vault),
                 ],
-                const SectionLabel('Security'),
-                const SecuritySection(),
+                if (app.hasVaults) ...[
+                  const SectionLabel('Security'),
+                  const SecuritySection(),
+                ],
                 const SectionLabel('Appearance'),
                 const AppearanceSection(),
                 const SectionLabel('Backup'),

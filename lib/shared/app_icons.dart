@@ -9,7 +9,7 @@ enum AppIcon {
   edit(Icons.edit_rounded),
   delete(Icons.delete_rounded),
   deleteForever(Icons.delete_forever_rounded),
-  restore(Icons.restore_from_trash_rounded),
+  restore(Icons.undo_rounded),
   trash(Icons.auto_delete_rounded),
   emptyTrash(Icons.delete_sweep_rounded),
   lock(Icons.lock_rounded),

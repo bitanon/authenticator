@@ -11,19 +11,24 @@ Future<T?> showAdaptive<T>(
   BuildContext context, {
   required String title,
   String? message,
+  Widget? leading,
+  String? subtitle,
   required WidgetBuilder builder,
 }) {
+  Widget prompt({bool sheet = false}) => _Prompt(
+    title: title,
+    message: message,
+    leading: leading,
+    subtitle: subtitle,
+    sheet: sheet,
+    builder: builder,
+  );
   if (context.windowSize == WindowSize.compact) {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => _Prompt(
-        title: title,
-        message: message,
-        sheet: true,
-        builder: builder,
-      ),
+      builder: (context) => prompt(sheet: true),
     );
   }
   return showDialog<T>(
@@ -31,7 +36,7 @@ Future<T?> showAdaptive<T>(
     builder: (context) => Dialog(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
-        child: _Prompt(title: title, message: message, builder: builder),
+        child: prompt(),
       ),
     ),
   );
@@ -42,12 +47,16 @@ class _Prompt extends StatelessWidget {
     required this.title,
     required this.message,
     required this.builder,
+    this.leading,
+    this.subtitle,
     this.sheet = false,
   });
 
   final String title;
   final String? message;
   final WidgetBuilder builder;
+  final Widget? leading;
+  final String? subtitle;
   final bool sheet;
 
   @override
@@ -67,16 +76,50 @@ class _Prompt extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Space.md,
           children: [
-            Semantics(
-              container: true,
-              header: true,
-              child: Text(title, style: theme.headline),
-            ),
+            _PromptTitle(title: title, leading: leading, subtitle: subtitle),
             if (message case final message?) Text(message, style: theme.body),
             Builder(builder: builder),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A prompt's title, with an optional [leading] widget and a [subtitle]
+/// under the title.
+class _PromptTitle extends StatelessWidget {
+  const _PromptTitle({required this.title, this.leading, this.subtitle});
+
+  final String title;
+  final Widget? leading;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.theme;
+    final heading = Semantics(
+      container: true,
+      header: true,
+      child: Text(title, style: theme.headline),
+    );
+    if (leading == null && subtitle == null) return heading;
+    return Row(
+      spacing: Space.md,
+      children: [
+        ?leading,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.xs,
+            children: [
+              heading,
+              if (subtitle case final subtitle?)
+                Text(subtitle, style: theme.secondary),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

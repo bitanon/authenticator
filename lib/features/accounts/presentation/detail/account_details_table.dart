@@ -65,7 +65,7 @@ class _AccountDetailsTableState extends State<AccountDetailsTable> {
           ],
         ),
       ),
-      ('Type', Text(_kindName(account.kind))),
+      ('Type', Text(otpKindLabel(account.kind))),
       ('Algorithm', Text(account.algorithm)),
       ('Digits', Text('${account.digits}')),
       if (account.kind == OtpKind.hotp)
@@ -111,10 +111,11 @@ class _AccountDetailsTableState extends State<AccountDetailsTable> {
       ),
     );
   }
-
-  static String _kindName(OtpKind kind) => switch (kind) {
-    OtpKind.totp => 'Time-based (TOTP)',
-    OtpKind.hotp => 'Counter-based (HOTP)',
-    OtpKind.steam => 'Steam Guard',
-  };
 }
+
+/// The name of a kind of code, as the details and the Trash show it.
+String otpKindLabel(OtpKind kind) => switch (kind) {
+  OtpKind.totp => 'Time-based (TOTP)',
+  OtpKind.hotp => 'Counter-based (HOTP)',
+  OtpKind.steam => 'Steam Guard',
+};

@@ -8,7 +8,6 @@ import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/unlock/presentation/create_vault.dart';
 import '../../features/vault/domain/vault.dart';
 import '../../features/vault/presentation/accounts/account_row.dart';
-import '../../features/vault/presentation/deleted_vaults_screen.dart';
 import '../../features/vault/presentation/trash_screen.dart';
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
@@ -89,8 +88,6 @@ class _ShellState extends State<Shell> {
       command(AppActions.backUpAll, () => backUpAllVaults(context)),
       command(AppActions.restoreBackup, () => shell.open(restorePage)),
       command(AppActions.newVault, () => shell.open(createVaultPage)),
-      if (app.deletedVaults.isNotEmpty)
-        command(AppActions.deletedVaults, () => shell.open(deletedVaultsPage)),
       for (final vault in app.vaults)
         Command(
           'Open ${vault.name}',

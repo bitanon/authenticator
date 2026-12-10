@@ -9,7 +9,7 @@ import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
 import '../../../shared/widgets/vault_seal.dart';
 import '../../backup/presentation/restore/restore_wizard.dart';
-import '../../vault/presentation/deleted_vaults_screen.dart';
+import '../../settings/presentation/settings_screen.dart';
 
 const _title = 'Create your first vault';
 const _subtitle =
@@ -27,7 +27,6 @@ class FirstRun extends StatelessWidget {
   Widget build(BuildContext context) {
     if (context.windowSize == WindowSize.expanded) return _Wide(form: form);
     final theme = context.theme;
-    final app = AppScope.appOf(context);
     return ListView(
       children: [
         ResponsiveBody(
@@ -42,7 +41,6 @@ class FirstRun extends StatelessWidget {
               const SizedBox(height: Space.xl),
               const _Heading(center: true),
               const SizedBox(height: Space.xl),
-              if (app.deletedVaults.isNotEmpty) const DeletedVaultsTile(),
               form,
               const SizedBox(height: Space.lg),
               const _RestoreLink(),
@@ -141,7 +139,6 @@ class _Introduction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    final app = AppScope.appOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -166,12 +163,13 @@ class _Introduction extends StatelessWidget {
           title: 'Backups you control',
           text: 'Save an encrypted file, then restore it on any device.',
         ),
-        if (app.deletedVaults.isNotEmpty) const DeletedVaultsTile(),
       ],
     );
   }
 }
 
+/// The brand, and Settings: with no vaults in use, this page is the only
+/// way to the theme, restoring and Deleted vaults.
 class _Brand extends StatelessWidget {
   const _Brand();
 
@@ -180,7 +178,11 @@ class _Brand extends StatelessWidget {
     spacing: Space.sm,
     children: [
       Icon(AppIcon.brand.data, color: context.theme.ring),
-      Text('Bitanon', style: context.theme.title),
+      Expanded(child: Text('Bitanon', style: context.theme.title)),
+      IconSquareButton.action(
+        AppActions.settings,
+        onPressed: () => AppScope.shellOf(context).open(settingsPage),
+      ),
     ],
   );
 }

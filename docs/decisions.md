@@ -10,13 +10,13 @@ The app had never been released when it was redesigned, so every stored format (
 
 ## Nothing is deleted automatically
 
-A deleted account goes to its vault's Trash and a deleted vault to Deleted vaults. Both stay, encrypted, until the user chooses Delete forever or Empty. There is no purge after a number of days. A setup key lost by mistake can lock someone out of an account for good, while a full trash only costs a little space.
+A deleted account goes to its vault's Trash and a deleted vault to Deleted vaults. Both stay, encrypted, until the user chooses Delete forever (or Empty trash, for accounts). There is no purge after a number of days. A setup key lost by mistake can lock someone out of an account for good, while a full trash only costs a little space. Deleted vaults has no Empty: a vault holds many accounts, so it is deleted forever one at a time, and the page opens only from Settings, out of the daily path.
 
 **Revisit if** stored trash grows large enough to matter on real devices; even then, ask before deleting.
 
 ## A passphrase to delete a vault, confirmation to delete forever
 
-Moving a vault to Deleted vaults asks for its passphrase every time, with no grace period and no biometrics, so someone holding an unlocked device can't remove a vault. Delete forever, Empty and Restore inside a trash ask only for confirmation: the vault is already out of use, and asking twice adds little.
+Moving a vault to Deleted vaults asks for its passphrase every time, with no grace period and no biometrics, so someone holding an unlocked device can't remove a vault. Delete forever, Empty trash and Restore inside a trash ask only for confirmation: the vault is already out of use, and asking twice adds little.
 
 **Revisit if** deleted vaults become reachable without first passing the passphrase check.
 

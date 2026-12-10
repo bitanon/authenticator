@@ -8,7 +8,6 @@ import '../../../../shared/theme/tokens.dart';
 import '../../../backup/presentation/restore/restore_wizard.dart';
 import '../../../settings/presentation/settings_screen.dart';
 import '../../../unlock/presentation/create_vault.dart';
-import '../deleted_vaults_screen.dart';
 import 'vault_card.dart';
 
 /// The vault list beside the accounts on wide windows.
@@ -54,7 +53,6 @@ class VaultRail extends StatelessWidget {
                     onTap: () => shell.selectVault(vault.id),
                   ),
                 ),
-              if (app.deletedVaults.isNotEmpty) const DeletedVaultsTile(),
             ],
           ),
         ),

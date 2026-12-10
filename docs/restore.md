@@ -59,14 +59,15 @@ Each vault records the credential of every account it deleted, whether the accou
 ## Trash
 
 - **Delete** moves an account to its vault's **Trash**, with **Undo** right after. It stays there, still encrypted, and in that vault's backups, until you choose **Delete forever** or **Empty trash**. Both ask for confirmation.
-- **Restore** puts it back and clears its deletion record.
+- Tapping an account in Trash shows its details. **Restore** puts it back and clears its deletion record.
 
 ## Deleted vaults
 
+- Deleted vaults opens only from Settings.
 - **Delete vault** asks for the vault's passphrase every time, with no grace period and no biometrics. The vault then moves to **Deleted vaults**, with **Undo** right after. If it was open, it locks first.
 - A deleted vault stays encrypted with all its data. It can't be opened, isn't in full backups and can't be merged into. Its ID stays reserved.
 - Deleting removes the vault's cached biometric key. After restoring it, Undo included, turn biometric unlock on again.
 - **Restore** needs nothing. A name that is now taken gets " 2", " 3" and so on.
-- **Delete forever** and **Empty** ask for confirmation and remove the vaults for good.
+- **Delete forever** asks for confirmation and removes that vault for good. There is no way to empty Deleted vaults in one step.
 
 The code is in [restore.dart](../lib/features/backup/application/restore.dart), [restore_entry.dart](../lib/features/backup/application/restore_entry.dart) and [account_merge.dart](../lib/features/accounts/domain/account_merge.dart).

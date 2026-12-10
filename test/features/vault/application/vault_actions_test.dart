@@ -90,7 +90,7 @@ void main() {
       expect(names(), ['Personal 2', 'personal']);
     });
 
-    test('delete forever and empty remove only deleted vaults', () async {
+    test('delete forever removes only the deleted vault it names', () async {
       final work = await h.createVault('Work');
       final spare = await h.createVault('Spare');
       await actions().trash(work, passphrase);
@@ -99,9 +99,7 @@ void main() {
       expect(names(), ['Personal']);
       await actions().deleteForever(work);
       expect([for (final v in h.app.deletedVaults) v.id], [spare]);
-      await actions().emptyDeleted();
-      expect(h.app.deletedVaults, isEmpty);
-      expect(h.app.store.blobs.keys, [id]);
+      expect(h.app.store.blobs.keys, unorderedEquals([id, spare]));
     });
   });
 

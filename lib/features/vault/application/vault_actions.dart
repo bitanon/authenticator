@@ -121,34 +121,26 @@ class VaultActions {
     changed();
   });
 
-  /// Removes vault [id] from Deleted vaults for good.
-  Future<void> deleteForever(String id) =>
-      _removeDeleted((vault) => vault.id == id);
-
-  /// Removes every vault in Deleted vaults for good.
-  Future<void> emptyDeleted() => _removeDeleted((_) => true);
-
-  Future<void> _removeDeleted(bool Function(VaultRecord) test) =>
-      store.queue(() async {
-        final gone = {
+  /// Removes vault [id] from Deleted vaults for good. A vault in use is
+  /// never removed.
+  Future<void> deleteForever(String id) => store.queue(() async {
+    if (!store.records.any((vault) => vault.id == id && vault.isDeleted)) {
+      return;
+    }
+    await store.commit(
+      store.catalog.copyWith(
+        vaults: [
           for (final vault in store.records)
-            if (vault.isDeleted && test(vault)) vault.id,
-        };
-        if (gone.isEmpty) return;
-        await store.commit(
-          store.catalog.copyWith(
-            vaults: [
-              for (final vault in store.records)
-                if (!gone.contains(vault.id)) vault,
-            ],
-          ),
-          {
-            for (final entry in store.blobs.entries)
-              if (!gone.contains(entry.key)) entry.key: entry.value,
-          },
-        );
-        changed();
-      });
+            if (vault.id != id) vault,
+        ],
+      ),
+      {
+        for (final entry in store.blobs.entries)
+          if (entry.key != id) entry.key: entry.value,
+      },
+    );
+    changed();
+  });
 
   /// Caches the open vault's key for biometric unlock, after one biometric
   /// check, or removes it. Throws [AppError.biometricCheckFailed] when the
