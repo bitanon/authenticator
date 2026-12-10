@@ -13,8 +13,11 @@ import '../domain/ga_migration.dart';
 import '../domain/otpauth.dart';
 
 /// The export page for [accounts]. Open it only after access is confirmed.
-ShellPage exportPage(List<Account> accounts) =>
-    ShellPage('export', (_) => ExportScreen(accounts: accounts));
+ShellPage exportPage(List<Account> accounts) => ShellPage(
+  'export',
+  (_) => ExportScreen(accounts: accounts),
+  ofVault: true,
+);
 
 /// Shows QR codes another app can scan: a setup code for one account, or
 /// Google Authenticator transfer codes for several.

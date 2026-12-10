@@ -107,10 +107,7 @@ void main() {
 
   group('turning on biometric unlock', () {
     test('a new vault saves its key with one check', () async {
-      expect(
-        await actions().create('Work', passphrase, biometric: true),
-        isTrue,
-      );
+      await actions().create('Work', passphrase, biometric: true);
       final work = h.app.openId!;
       expect(h.keys.checks, 1);
       expect(h.app.vaultById(work)!.biometric, isTrue);
@@ -119,15 +116,20 @@ void main() {
       expect(await h.app.session.unlockWithCachedKey(work), isTrue);
     });
 
-    test('a failed check still creates the vault, with it off', () async {
+    test('a failed check creates nothing, and a retry works', () async {
+      final revision = h.app.store.revision;
       h.keys.failChecks = true;
-      expect(
-        await actions().create('Work', passphrase, biometric: true),
-        isFalse,
+      await expectLater(
+        actions().create('Work', passphrase, biometric: true),
+        throwsA(AppError.biometricSetupFailed),
       );
-      expect(names(), ['Personal', 'Work']);
-      expect(h.app.vaultById(h.app.openId!)!.biometric, isFalse);
+      expect(names(), ['Personal']);
+      expect(h.app.store.revision, revision);
       expect(h.keys.keys, isEmpty);
+      h.keys.failChecks = false;
+      await actions().create('Work', passphrase, biometric: true);
+      expect(names(), ['Personal', 'Work']);
+      expect(h.app.vaultById(h.app.openId!)!.biometric, isTrue);
     });
 
     test('from Settings asks once and keeps it off on failure', () async {

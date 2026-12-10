@@ -5,6 +5,7 @@ import '../../features/unlock/presentation/create_vault.dart';
 import '../../features/unlock/presentation/unlock_screen.dart';
 import '../../features/vault/presentation/accounts/vault_screen.dart';
 import '../../features/vault/presentation/vault_list/vaults_screen.dart';
+import '../../shared/theme/tokens.dart';
 import '../app_scope.dart';
 import 'shell.dart';
 import 'shell_state.dart';
@@ -22,6 +23,7 @@ class CompactLayout extends StatelessWidget {
     final shell = AppScope.shellOf(context);
     final vault = selectedVault(context);
     final account = selectedAccount(context);
+    final glow = vault == null ? null : vaultColor(vault.id);
     return ShellNavigator(
       navigatorKey: navigatorKey,
       pages: [
@@ -30,10 +32,12 @@ class CompactLayout extends StatelessWidget {
           app.hasVaults
               ? const VaultsScreen()
               : const CreateVaultScreen(firstRun: true),
+          engraved: !app.hasVaults,
         ),
         if (vault != null)
           shellPage(
             ShellState.vaultPage,
+            glow: glow,
             vault.id == app.openId
                 ? const VaultScreen()
                 : UnlockScreen(key: ValueKey(vault.id), vault: vault),
@@ -45,8 +49,9 @@ class CompactLayout extends StatelessWidget {
           shellPage(
             ShellState.detailPage,
             DetailScreen(key: ValueKey(account.id), account: account),
+            glow: glow,
           ),
-        ...openPages(shell),
+        ...openPages(shell, glow: glow),
       ],
     );
   }

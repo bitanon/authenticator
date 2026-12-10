@@ -125,52 +125,50 @@ class _UnlockScreenState extends State<UnlockScreen> {
   Widget _body(AppTheme theme, bool compact) => Builder(
     builder: (context) {
       final busy = AppForm.of(context).busy || _biometricBusy;
-      return AutofillGroup(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Space.md,
-          children: [
-            Center(
-              child: VaultSeal(
-                color: vaultColor(widget.vault.id),
-                turning: busy,
-                size: compact ? 200 : 248,
-              ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.md,
+        children: [
+          Center(
+            child: VaultSeal(
+              color: vaultColor(widget.vault.id),
+              turning: busy,
+              size: compact ? 200 : 248,
             ),
-            const SizedBox(height: Space.sm),
-            Semantics(
-              container: true,
-              header: true,
-              child: Text(
-                'Unlock ${widget.vault.name}',
-                textAlign: TextAlign.center,
-                style: theme.display.copyWith(fontSize: 28),
-              ),
-            ),
-            Text(
-              "Enter this vault's passphrase.",
+          ),
+          const SizedBox(height: Space.sm),
+          Semantics(
+            container: true,
+            header: true,
+            child: Text(
+              'Unlock ${widget.vault.name}',
               textAlign: TextAlign.center,
-              style: theme.body,
+              style: theme.display.copyWith(fontSize: 28),
             ),
-            const SizedBox(height: Space.xs),
-            PassphraseField(controller: _passphrase),
-            const FormErrorText(),
-            _Wait(widget.vault.id),
-            const SubmitButton('Unlock', icon: AppIcon.unlocked),
-            if (_biometric)
-              OutlinedButton.icon(
-                icon: Icon(AppIcon.biometric.data),
-                label: const Text('Use biometrics'),
-                onPressed: busy ? null : _unlockWithBiometrics,
-              ),
-            const SizedBox(height: Space.sm),
-            Text(
-              'Your passphrase never leaves this device.',
-              textAlign: TextAlign.center,
-              style: theme.caption,
+          ),
+          Text(
+            "Enter this vault's passphrase.",
+            textAlign: TextAlign.center,
+            style: theme.body,
+          ),
+          const SizedBox(height: Space.xs),
+          PassphraseField(controller: _passphrase),
+          const FormErrorText(),
+          _Wait(widget.vault.id),
+          const SubmitButton('Unlock', icon: AppIcon.unlocked),
+          if (_biometric)
+            OutlinedButton.icon(
+              icon: Icon(AppIcon.biometric.data),
+              label: const Text('Use biometrics'),
+              onPressed: busy ? null : _unlockWithBiometrics,
             ),
-          ],
-        ),
+          const SizedBox(height: Space.sm),
+          Text(
+            'Your passphrase never leaves this device.',
+            textAlign: TextAlign.center,
+            style: theme.caption,
+          ),
+        ],
       );
     },
   );

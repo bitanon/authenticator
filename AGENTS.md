@@ -50,6 +50,7 @@ Put new code in the feature that owns the behavior, in `presentation`, `applicat
 - Keep passphrases, setup keys, codes and decrypted payloads out of logs and error messages.
 - Route vault changes through the write queue and save each as one revision. Check every vault passphrase through `SessionController.checkPassphrase`, so the wrong-passphrase wait applies everywhere.
 - Never generate a passphrase. The user always types their own.
+- Type passphrases and passwords only in `PassphraseField`, which keeps password managers, autofill, keyboard learning and the clipboard out. Never wrap a form in an `AutofillGroup`. `web/no-autofill.js` asks browser extensions to skip every field.
 - Nothing is deleted automatically. A deleted account goes to its vault's Trash and a deleted vault to Deleted vaults; only Delete forever or Empty removes data. Moving a vault to Deleted vaults always asks for its passphrase; the trash actions only ask for confirmation.
 - Restores never bring back deleted accounts. Accounts merge by ID, the newer edit wins and a tie keeps this device's copy. Update [restore and trash](docs/restore.md) when restore or merge behavior changes.
 - Codes read the time from `CodeTime.now()`, never `DateTime.now()`, so they follow network time. `TimeSync` measures the offset; it asks cloudflare.com only when the system has no network time, at most once an hour. Add no other request to another site.

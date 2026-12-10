@@ -32,6 +32,7 @@ ShellPage reviewPage(
     notice: notice,
     plainFile: plainFile,
   ),
+  ofVault: true,
 );
 
 /// Lets the user tick which accounts to add and rename them first.

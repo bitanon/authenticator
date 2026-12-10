@@ -35,6 +35,7 @@ enum AppIcon {
   info(Icons.info_rounded),
   link(Icons.open_in_new_rounded),
   success(Icons.check_circle_rounded),
+  unmet(Icons.radio_button_unchecked_rounded),
   warning(Icons.warning_rounded),
   pin(Icons.push_pin_rounded),
   move(Icons.drive_file_move_rounded),

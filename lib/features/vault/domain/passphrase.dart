@@ -1,26 +1,36 @@
 import 'dart:math' show log, ln2;
 
 /// Shortest passphrase accepted for a new vault, in characters.
-const int minPassphraseLength = 10;
+const int minPassphraseLength = 8;
 
-/// The rule shown wherever a passphrase is chosen.
+/// The rule, for messages. Forms show it as [passphraseChecks].
 const String passphraseRule =
-    'Use at least $minPassphraseLength characters with an uppercase letter, '
-    'a lowercase letter, a number and a punctuation mark.';
+    'Use at least $minPassphraseLength characters with a letter, a number '
+    'and a symbol.';
 
+final _letter = RegExp(r'\p{L}', unicode: true);
 final _upper = RegExp(r'\p{Lu}', unicode: true);
 final _lower = RegExp(r'\p{Ll}', unicode: true);
 final _digit = RegExp(r'\p{Nd}', unicode: true);
 final _punctuation = RegExp(r'[\p{P}\p{S}]', unicode: true);
 
+/// Each part of the rule, with whether [value] meets it, for a checklist
+/// that ticks as the passphrase is typed. A letter is one of any case or
+/// script. A symbol is any punctuation mark or symbol, emoji included.
+List<(String, bool)> passphraseChecks(String value) => [
+  (
+    '$minPassphraseLength or more characters',
+    value.runes.length >= minPassphraseLength,
+  ),
+  ('Letter', _letter.hasMatch(value)),
+  ('Number', _digit.hasMatch(value)),
+  ('Symbol', _punctuation.hasMatch(value)),
+];
+
 /// Whether [value] may protect a new vault. A vault keeps opening with
 /// whatever passphrase sealed it.
 bool meetsPassphraseRule(String value) =>
-    value.runes.length >= minPassphraseLength &&
-    _upper.hasMatch(value) &&
-    _lower.hasMatch(value) &&
-    _digit.hasMatch(value) &&
-    _punctuation.hasMatch(value);
+    passphraseChecks(value).every((check) => check.$2);
 
 enum PassphraseStrength { weak, fair, strong }
 
@@ -105,6 +115,7 @@ int _poolSize(String value) {
   var size = 0;
   if (_lower.hasMatch(value)) size += 26;
   if (_upper.hasMatch(value)) size += 26;
+  if (size == 0 && _letter.hasMatch(value)) size = 26;
   if (_digit.hasMatch(value)) size += 10;
   if (_punctuation.hasMatch(value) || value.contains(' ')) size += 33;
   return size == 0 ? 26 : size;

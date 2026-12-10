@@ -5,8 +5,8 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 ## Vaults
 
 - **Several vaults.** Each vault has its own name, passphrase and color. The vault list (a rail on wide screens) shows which vault is open.
-- **Create vault.** Name, passphrase, confirmation and a strength meter, plus a biometric unlock switch where the device supports it. You always choose the passphrase; the app never generates one. It needs at least 10 characters with an uppercase letter, a lowercase letter, a number and a punctuation mark. The strength meter only advises.
-- **First run.** A short introduction, the Create vault form and a **Restore from backup** link.
+- **Create vault.** Name, passphrase, a checklist of the rule that ticks as you type, a strength meter and a reminder that a lost passphrase can't be recovered, plus a biometric unlock switch where the device supports it. You always choose the passphrase; the app never generates one, and you type it once (**Show** lets you check it). It needs at least 8 characters with a letter, a number and a symbol: any letter counts, in any case or script. The strength meter only advises. Done or Enter in a field only closes the keyboard: the **Create vault** button is the only way to create the vault.
+- **First run.** The vault seal, a one-line introduction, the Create vault form and a **Restore from backup** link. On wide windows the introduction sits on the left with three short facts (encryption, the passphrase, backups) and the form in a card on the right.
 - **Rename and Delete.** In Settings, or from a vault's menu (right-click or long-press).
 - **Deleted vaults.** Deleting a vault asks for its passphrase, then moves it to **Deleted vaults**, with **Undo** right after. The vault stays encrypted and nothing in it is lost. **Restore** puts it back. **Delete forever** (one vault) and **Empty** (all of them) remove vaults for good after a confirmation. Nothing is ever deleted automatically.
 
@@ -16,7 +16,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Wrong passphrases.** Each wrong passphrase makes that vault wait before the next try: 1 second, then twice as long each time, up to 32 seconds. The wait belongs to the vault, so leaving the screen doesn't reset it.
 - **Lock button.** The header shows the time left before auto-lock, such as "1:42". Selecting it locks the vault.
 - **Auto-lock.** The open vault locks after 30 seconds, 1, 2 or 5 minutes without input or in the background. The default is 2 minutes. **Lock when leaving the app** locks as soon as you switch away.
-- **Biometric unlock** (Android, iOS and macOS). The vault key is kept in the system's secure storage after you agree. Turning it on asks for one biometric check, at vault creation or in Settings. If the check doesn't finish, it stays off and the app says so. If the saved key is gone, such as after the device's biometrics change, it turns off and the unlock screen says so. The passphrase is never stored.
+- **Biometric unlock** (Android 9 and later, iOS and macOS). The vault key is kept in the system's secure storage after you agree. Turning it on asks for one biometric check. At vault creation, the vault is created only once the check passes; if it doesn't finish, the form stays open with the error. In Settings, it stays off and the app says so. If the saved key is gone, such as after the device's biometrics change, it turns off and the unlock screen says so. The passphrase is never stored.
 - **Access re-check.** Revealing or copying a setup key and exporting accounts ask for biometrics or the passphrase, unless you proved access in the last minute. Locking ends that minute.
 
 ## Accounts and codes
@@ -82,7 +82,7 @@ Settings are kept with the vault list and survive a restart.
 | Ctrl+L or Cmd+L | Lock |
 | Ctrl+, or Cmd+, | Settings |
 
-Every form submits with Enter and closes with Esc.
+Every form submits with Enter and closes with Esc, except Create vault, which only its button submits.
 
 ## Security and privacy
 
@@ -97,6 +97,7 @@ Every form submits with Enter and closes with Esc.
   - iOS screenshots, Linux and the web can't be blocked.
 - **Web.** A strict content security policy allows only the app's own files. The scanner, the rendering engine and all fonts are served by the app itself, so the page never contacts another site.
 - **Network.** The only request the app makes to another site is the time check to cloudflare.com, on the platforms that need it. It carries no cookies, no user agent and nothing from your vaults, but Cloudflare sees the device's IP address. HTTPS keeps anyone on the network from shifting the time.
+- **Passphrase fields.** Password managers, autofill and keyboard suggestions and learning are kept out of passphrase and password fields, and their text can't be copied or cut, even while shown. Pasting still works. On the web, the app also asks browser password-manager extensions to skip its fields; most of them respect that, but a web page can't enforce it.
 - **Logs.** Passphrases, setup keys, codes and vault contents are never logged.
 
 ## Accessibility
@@ -121,7 +122,7 @@ Every form submits with Enter and closes with Esc.
 | --- | --- | --- | --- | --- | --- | --- |
 | Camera scanning | Yes | Yes | Yes | No | No | Yes |
 | QR from an image | Yes | Yes | Yes | No | No | No |
-| Biometric unlock | Yes | Yes | Yes | No | No | No |
+| Biometric unlock | 9 and later | Yes | Yes | No | No | No |
 | Screenshot blocking | Yes | No | Yes | Yes | No | No |
 | App switcher cover | Yes | Yes | No | No | No | No |
 | Network time with no new request | 13 and later | No | No | No | No | Yes |

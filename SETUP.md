@@ -58,7 +58,8 @@ Install the packaged build on each shipping target and check:
 - Manual setup, and copying a live code.
 - Network time: with the device clock set 3 minutes off and automatic time turned off, a code still matches another authenticator after the app starts or returns.
 - Camera permission and scanning, and reading a QR code from an image (Android, iOS and macOS).
-- Biometric enrollment and unlock (Android, iOS and macOS).
+- Biometric enrollment and unlock (Android, iOS and macOS). Creating a vault with biometric unlock on and cancelling the check leaves the form open, with no vault created. Android 6 to 8 shows no biometric unlock switch, since the secure storage there releases the key without a check.
+- Password managers and autofill don't offer to fill or save any passphrase or password, and Done or Enter in the Create vault form only closes the keyboard.
 - Screen capture: screenshots are blocked on Android, and the window is missing from screenshots and screen sharing on Windows and macOS. On iOS and Android, the app switcher shows a cover.
 - On desktop, the window opens centered at 1200 by 800 and can't shrink below 380 by 600. The launch screen uses the theme's background color.
 - The system file picker: cancel, save, and choosing a file.

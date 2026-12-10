@@ -72,50 +72,48 @@ class _TransferFormState extends State<_TransferForm> {
   @override
   Widget build(BuildContext context) => AppForm(
     onSubmit: _submit,
-    child: AutofillGroup(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Space.md,
-        children: [
-          ChoiceField<bool>(
-            label: 'Keep a copy here?',
-            value: _move,
-            options: const {false: 'Copy', true: 'Move'},
-            onChanged: (move) => setState(() => _move = move),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.md,
+      children: [
+        ChoiceField<bool>(
+          label: 'Keep a copy here?',
+          value: _move,
+          options: const {false: 'Copy', true: 'Move'},
+          onChanged: (move) => setState(() => _move = move),
+        ),
+        RadioGroup<String>(
+          groupValue: _target.id,
+          onChanged: (id) => setState(
+            () => _target = widget.targets.firstWhere((v) => v.id == id),
           ),
-          RadioGroup<String>(
-            groupValue: _target.id,
-            onChanged: (id) => setState(
-              () => _target = widget.targets.firstWhere((v) => v.id == id),
-            ),
-            child: Column(
-              children: [
-                for (final vault in widget.targets)
-                  RadioListTile<String>(
-                    value: vault.id,
-                    secondary: MonogramTile(
-                      text: vault.name,
-                      color: vaultColor(vault.id),
-                      size: 32,
-                    ),
-                    title: Text(vault.name),
+          child: Column(
+            children: [
+              for (final vault in widget.targets)
+                RadioListTile<String>(
+                  value: vault.id,
+                  secondary: MonogramTile(
+                    text: vault.name,
+                    color: vaultColor(vault.id),
+                    size: 32,
                   ),
-              ],
-            ),
+                  title: Text(vault.name),
+                ),
+            ],
           ),
-          PassphraseField(
-            controller: _passphrase,
-            label: 'Passphrase of ${_target.name}',
+        ),
+        PassphraseField(
+          controller: _passphrase,
+          label: 'Passphrase of ${_target.name}',
+        ),
+        const FormErrorText(),
+        PromptButtons(
+          primary: SubmitButton(
+            _move ? 'Move' : 'Copy',
+            icon: AppActions.move.icon,
           ),
-          const FormErrorText(),
-          PromptButtons(
-            primary: SubmitButton(
-              _move ? 'Move' : 'Copy',
-              icon: AppActions.move.icon,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

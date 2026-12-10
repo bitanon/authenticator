@@ -5,6 +5,7 @@ import '../../features/vault/presentation/accounts/vault_screen.dart';
 import '../../features/vault/presentation/vault_list/vault_rail.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/theme/app_theme.dart';
+import '../../shared/theme/tokens.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/pages.dart';
 import '../app_scope.dart';
@@ -25,6 +26,7 @@ class ExpandedLayout extends StatelessWidget {
     final shell = AppScope.shellOf(context);
     final vault = selectedVault(context);
     final open = vault != null && vault.id == app.openId;
+    final glow = vault == null ? null : vaultColor(vault.id);
     final Widget main = switch (vault) {
       null => const EmptyState(
         icon: AppIcon.lock,
@@ -45,9 +47,12 @@ class ExpandedLayout extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(
+          SizedBox(
             width: 300,
-            child: Backdrop(child: SafeArea(right: false, child: VaultRail())),
+            child: Backdrop(
+              glow: context.theme.accent,
+              child: const SafeArea(right: false, child: VaultRail()),
+            ),
           ),
           VerticalDivider(width: 1, color: context.theme.border),
           Expanded(
@@ -57,10 +62,12 @@ class ExpandedLayout extends StatelessWidget {
                 shellPage(
                   ShellState.rootPage,
                   main,
+                  glow: glow,
+                  besideRail: true,
                   floatingActionButton: open ? addAccountButton(context) : null,
                   floatingActionButtonLocation: const ListPaneEndFloat(),
                 ),
-                ...openPages(shell),
+                ...openPages(shell, glow: glow, besideRail: true),
               ],
             ),
           ),

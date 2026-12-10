@@ -59,19 +59,17 @@ class _ChangeFormState extends State<_ChangeForm> {
       ).vaultActions.changePassphrase(current: _current.text, next: _next.text);
       if (context.mounted) Navigator.pop(context, true);
     },
-    child: AutofillGroup(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Space.md,
-        children: [
-          PassphraseField(controller: _current, label: 'Current passphrase'),
-          NewPassphraseFields(controller: _next, label: 'New passphrase'),
-          const FormErrorText(),
-          const PromptButtons(
-            primary: SubmitButton('Change', icon: AppIcon.passphrase),
-          ),
-        ],
-      ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.md,
+      children: [
+        PassphraseField(controller: _current, label: 'Current passphrase'),
+        NewPassphraseFields(controller: _next, label: 'New passphrase'),
+        const FormErrorText(),
+        const PromptButtons(
+          primary: SubmitButton('Change', icon: AppIcon.passphrase),
+        ),
+      ],
     ),
   );
 }

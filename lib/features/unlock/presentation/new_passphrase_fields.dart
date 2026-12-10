@@ -3,32 +3,36 @@ import 'package:material_ui/material_ui.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/forms.dart';
 import '../../../shared/overlays.dart';
-import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../vault/domain/passphrase.dart';
 import 'credential_prompt.dart';
+import 'passphrase_feedback.dart';
 
-/// Choosing a passphrase or password: the field with its rule and a
-/// strength meter, and a field to type it again. The meter only advises.
+/// Choosing a passphrase or password: the field, a checklist of the rule
+/// and, once typing starts, a strength meter that only advises. An optional
+/// [note] follows. Show is the guard against a typo: there is no second
+/// field to type it again.
 class NewPassphraseFields extends StatefulWidget {
   const NewPassphraseFields({
     super.key,
     required this.controller,
     this.label = 'Passphrase',
     this.autofocus = false,
+    this.submitOnEnter = true,
+    this.note,
   });
 
   final TextEditingController controller;
   final String label;
   final bool autofocus;
+  final bool submitOnEnter;
+  final String? note;
 
   @override
   State<NewPassphraseFields> createState() => _NewPassphraseFieldsState();
 }
 
 class _NewPassphraseFieldsState extends State<NewPassphraseFields> {
-  final _again = TextEditingController();
-
   @override
   void initState() {
     super.initState();
@@ -40,7 +44,6 @@ class _NewPassphraseFieldsState extends State<NewPassphraseFields> {
   @override
   void dispose() {
     widget.controller.removeListener(_changed);
-    _again.dispose();
     super.dispose();
   }
 
@@ -55,70 +58,15 @@ class _NewPassphraseFieldsState extends State<NewPassphraseFields> {
           controller: widget.controller,
           label: widget.label,
           autofocus: widget.autofocus,
-          newPassword: true,
+          submitOnEnter: widget.submitOnEnter,
           validator: (value) =>
               meetsPassphraseRule(value ?? '') ? null : passphraseRule,
         ),
-        if (value.isEmpty)
-          Text(passphraseRule, style: context.theme.caption)
-        else
-          _StrengthMeter(passphraseStrength(value)),
-        PassphraseField(
-          controller: _again,
-          label: 'Type it again',
-          autofocus: false,
-          newPassword: true,
-          validator: (again) =>
-              again == widget.controller.text ? null : "These don't match",
-        ),
+        PassphraseChecklist(value),
+        if (value.isNotEmpty)
+          PassphraseStrengthMeter(passphraseStrength(value)),
+        if (widget.note case final note?) PassphraseNote(note),
       ],
-    );
-  }
-}
-
-class _StrengthMeter extends StatelessWidget {
-  const _StrengthMeter(this.strength);
-
-  final PassphraseStrength strength;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
-    final (lit, color, text) = switch (strength) {
-      PassphraseStrength.weak => (
-        1,
-        theme.danger,
-        'Weak. Add a few more words to make it harder to guess.',
-      ),
-      PassphraseStrength.fair => (2, theme.ring, 'Fair. Longer is stronger.'),
-      PassphraseStrength.strong => (3, theme.success, 'Strong.'),
-    };
-    return Semantics(
-      liveRegion: true,
-      label: 'Strength: $text',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: Space.xs,
-        children: [
-          Row(
-            spacing: Space.xs,
-            children: [
-              for (var i = 0; i < 3; i++)
-                Expanded(
-                  child: Container(
-                    height: Space.xs,
-                    decoration: BoxDecoration(
-                      color: i < lit ? color : theme.tick,
-                      borderRadius: BorderRadius.circular(Radii.pill),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          Text(text, style: theme.caption),
-        ],
-      ),
     );
   }
 }
@@ -180,22 +128,20 @@ class _NewPasswordPromptState extends State<_NewPasswordPrompt> {
       await widget.onSubmit(_value.text);
       if (context.mounted) Navigator.pop(context, true);
     },
-    child: AutofillGroup(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Space.md,
-        children: [
-          NewPassphraseFields(
-            controller: _value,
-            label: widget.label,
-            autofocus: true,
-          ),
-          const FormErrorText(),
-          PromptButtons(
-            primary: SubmitButton(widget.action, icon: widget.icon),
-          ),
-        ],
-      ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.md,
+      children: [
+        NewPassphraseFields(
+          controller: _value,
+          label: widget.label,
+          autofocus: true,
+        ),
+        const FormErrorText(),
+        PromptButtons(
+          primary: SubmitButton(widget.action, icon: widget.icon),
+        ),
+      ],
     ),
   );
 }

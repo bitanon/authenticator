@@ -52,9 +52,15 @@ class AppTheme extends ThemeExtension<AppTheme> {
   Color get success => _pick(0xFF34D399, 0xFF1F9D6B);
 
   // Backdrop and glow.
-  Color get glowWarm => _pick(0x26F59E0B, 0x1CF59E0B);
-  Color get glowWarmMid => _pick(0x0DF59E0B, 0x09F59E0B);
+  /// The page glow in [color]: strong in its corner, faint halfway out.
+  List<Color> glow(Color color) => [
+    color.withAlpha(dark ? 0x26 : 0x1C),
+    color.withAlpha(dark ? 0x0D : 0x09),
+    color.withAlpha(0),
+  ];
   Color get glowCool => _pick(0x1494A3B8, 0x1A64748B);
+
+  /// The fine curves engraved on the first-run page.
   Color get etch => _pick(0x2EF59E0B, 0x29D97706);
   Color get fabGlow => _pick(0x4DF59E0B, 0x40D97706);
   Color get scrim => const Color(0x8C000000);

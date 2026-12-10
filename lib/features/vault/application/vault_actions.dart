@@ -29,9 +29,9 @@ class VaultActions {
 
   /// Creates a vault and opens it, unless a lock was asked for meanwhile.
   /// With [biometric], its key is cached for biometric unlock first, after
-  /// one biometric check. When that check fails the vault is still created,
-  /// with biometric unlock off. Returns whether biometric unlock is on.
-  Future<bool> create(
+  /// one biometric check. Throws [AppError.biometricSetupFailed] when that
+  /// check fails or is cancelled, and creates nothing.
+  Future<void> create(
     String name,
     String passphrase, {
     bool biometric = false,
@@ -48,12 +48,19 @@ class VaultActions {
         throw StateError('Vault ID is unavailable');
       }
       final created = await VaultSession.create(id, passphrase);
-      final cached = biometric && await _tryEnroll(id, created.key);
+      if (biometric) {
+        try {
+          await keys.enroll(id, created.key);
+        } on AppError {
+          created.wipe();
+          throw AppError.biometricSetupFailed;
+        }
+      }
       final record = VaultRecord(
         id: id,
         name: resolved,
         createdAt: now(),
-        biometric: cached,
+        biometric: biometric,
       );
       try {
         await store.commit(
@@ -65,7 +72,7 @@ class VaultActions {
         );
       } catch (_) {
         created.wipe();
-        if (cached) await _clearKey(id);
+        if (biometric) await _clearKey(id);
         rethrow;
       }
       if (session.epoch == start) {
@@ -74,7 +81,6 @@ class VaultActions {
         created.wipe();
         changed();
       }
-      return cached;
     });
   }
 
@@ -206,15 +212,6 @@ class VaultActions {
       store.catalog.withRecord(record.copyWith(biometric: enabled)),
     );
     changed();
-  }
-
-  Future<bool> _tryEnroll(String id, Uint8List key) async {
-    try {
-      await keys.enroll(id, key);
-      return true;
-    } on AppError {
-      return false;
-    }
   }
 
   Future<void> _clearKey(String id) async {

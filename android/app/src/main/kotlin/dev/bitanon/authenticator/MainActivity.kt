@@ -41,6 +41,12 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(null)
                 }
             }
+        // The Android version, so biometric unlock stays off before Android 9,
+        // where the secure storage saves the key without a biometric check.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.bitanon.authenticator/device")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "sdkInt") result.success(Build.VERSION.SDK_INT) else result.notImplemented()
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.bitanon.authenticator/clipboard")
             .setMethodCallHandler { call, result ->
                 if (call.method != "copySensitive") {

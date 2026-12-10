@@ -25,6 +25,7 @@ class MediumLayout extends StatelessWidget {
     final shell = AppScope.shellOf(context);
     final vault = selectedVault(context);
     final open = vault != null && vault.id == app.openId;
+    final glow = vault == null ? null : vaultColor(vault.id);
     final Widget main = switch (vault) {
       null => const VaultsScreen(),
       _ when open => const AccountsAndDetail(switcher: true),
@@ -42,10 +43,11 @@ class MediumLayout extends StatelessWidget {
             },
             child: main,
           ),
+          glow: glow,
           floatingActionButton: open ? addAccountButton(context) : null,
           floatingActionButtonLocation: const ListPaneEndFloat(),
         ),
-        ...openPages(shell),
+        ...openPages(shell, glow: glow),
       ],
     );
   }

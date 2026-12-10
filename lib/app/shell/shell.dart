@@ -133,22 +133,37 @@ Account? selectedAccount(BuildContext context) {
 Page<void> shellPage(
   String name,
   Widget child, {
+  Color? glow,
+  bool besideRail = false,
+  bool engraved = false,
   Widget? floatingActionButton,
   FloatingActionButtonLocation? floatingActionButtonLocation,
 }) => MaterialPage(
   key: ValueKey(name),
   name: name,
   child: AppScaffold(
+    glow: glow,
+    besideRail: besideRail,
+    engraved: engraved,
     floatingActionButton: floatingActionButton,
     floatingActionButtonLocation: floatingActionButtonLocation,
     body: child,
   ),
 );
 
-/// The pages opened over the panes.
-List<Page<void>> openPages(ShellState shell) => [
+/// The pages opened over the panes. A vault's pages glow in [glow].
+List<Page<void>> openPages(
+  ShellState shell, {
+  Color? glow,
+  bool besideRail = false,
+}) => [
   for (final page in shell.pages)
-    shellPage(page.name, Builder(builder: page.builder)),
+    shellPage(
+      page.name,
+      Builder(builder: page.builder),
+      glow: page.ofVault ? glow : null,
+      besideRail: besideRail,
+    ),
 ];
 
 /// A navigator over [pages] that tells the shell when the user leaves one,

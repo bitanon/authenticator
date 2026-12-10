@@ -22,7 +22,7 @@ Moving a vault to Deleted vaults asks for its passphrase every time, with no gra
 
 ## The user always chooses the passphrase
 
-The app never generates or suggests a passphrase. A generated one tends to be saved nowhere and lost. A strength meter advises, and a minimum rule (10 characters with an uppercase letter, a lowercase letter, a number and a punctuation mark) blocks the weakest choices.
+The app never generates or suggests a passphrase. A generated one tends to be saved nowhere and lost. A strength meter advises, and a minimum rule (8 characters with a letter, a number and a symbol) blocks the weakest choices. Any letter counts, in any case or script, so the rule never forces a mix of cases. A new passphrase or password is typed once, with a checklist of the rule and **Show** to check it, rather than typed twice.
 
 **Revisit if** the app gains a safe place to hand a generated passphrase to, such as a password manager integration.
 
@@ -68,6 +68,18 @@ A full backup is one `.anon` file sealed under a password the user chooses, hold
 
 **Revisit if** backups need to hold something other than vaults.
 
+## Passphrase fields keep password managers out
+
+Passphrase and password fields opt out of autofill, so no password manager offers to fill or save them, and keyboards don't suggest or learn from them. Their text can't be copied or cut, even while shown, so it never reaches the clipboard where other apps can read it. A vault passphrase saved in another app is only as safe as that app, and a save prompt that appears while a biometric prompt is open cancels the check. Pasting still works, since it is the user's own action. On the web, `web/no-autofill.js` adds the attributes common browser extensions read as "skip this field", which most respect but none must.
+
+**Revisit if** users ask to keep vault passphrases in their own password manager.
+
+## Biometric unlock needs Android 9
+
+On Android 6 to 8 the secure storage library releases a saved key without asking for a biometric check, so biometric unlock there would open the vault with no check at all. The app hides the switch below Android 9 (API 28), where the check is enforced, and the vault opens with its passphrase.
+
+**Revisit if** the secure storage library enforces the check on older versions, or the minimum Android version rises to 9.
+
 ## Unit tests now, widget tests later
 
 The unit tests cover the domain and data layers: code vectors, formats, imports, restore, and the trash and deletion rules, with real cryptography on a temporary folder. Widget and integration tests wait until the design settles. Screens were checked by hand in the web build at three widths.
@@ -76,7 +88,9 @@ The unit tests cover the domain and data layers: code vectors, formats, imports,
 
 ## The look extends the existing design
 
-The redesign keeps the near-black (or light grey) ground, the amber accent, rounded cards and round brand tiles, and adds a warm glow with fine engraving, a segmented countdown ring and the vault seal. Three metal looks and an ink-blue look were tried as mockups and rejected.
+The redesign keeps the near-black (or light grey) ground, the amber accent, rounded cards and round brand tiles, and adds a soft glow, a segmented countdown ring and the vault seal. Three metal looks and an ink-blue look were tried as mockups and rejected.
+
+The glow takes the open vault's color on that vault's pages, and the accent elsewhere. Beside the vault rail only the rail glows. The fine engraved curves stay on the vault cards and on the first-run page; other pages dropped them, since they competed with the content.
 
 **Revisit if** the brand changes.
 

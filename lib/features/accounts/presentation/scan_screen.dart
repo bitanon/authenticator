@@ -17,7 +17,7 @@ import 'file_import.dart';
 import 'review_list.dart';
 import 'scanner_view.dart';
 
-const scanPage = ShellPage('scan', _build);
+const scanPage = ShellPage('scan', _build, ofVault: true);
 
 Widget _build(BuildContext context) => const ScanScreen();
 

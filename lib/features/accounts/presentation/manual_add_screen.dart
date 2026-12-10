@@ -15,7 +15,7 @@ import '../domain/account.dart';
 import '../domain/otp.dart';
 import '../domain/otpauth.dart';
 
-const manualAddPage = ShellPage('manual-add', _build);
+const manualAddPage = ShellPage('manual-add', _build, ofVault: true);
 
 Widget _build(BuildContext context) => const ManualAddScreen();
 

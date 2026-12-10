@@ -15,7 +15,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/pages.dart';
 import '../data/vault_codec.dart';
 
-const trashPage = ShellPage('trash', _build);
+const trashPage = ShellPage('trash', _build, ofVault: true);
 
 Widget _build(BuildContext context) => const TrashScreen();
 

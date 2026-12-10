@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart' show FocusNode, WidgetBuilder;
 /// A page opened over the vault and account panes, such as Settings.
 @immutable
 class ShellPage {
-  const ShellPage(this.name, this.builder);
+  const ShellPage(this.name, this.builder, {this.ofVault = false});
 
   /// Unique among open pages. Opening a page with the same name replaces
   /// it.
   final String name;
   final WidgetBuilder builder;
+
+  /// Whether the page belongs to the chosen vault, so it glows in its color.
+  final bool ofVault;
 }
 
 /// What the shell shows: the chosen vault, the chosen account and the pages

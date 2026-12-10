@@ -36,13 +36,33 @@ class SecureKeyStore {
     ),
   );
 
+  static const _device = MethodChannel('dev.bitanon.authenticator/device');
+
+  /// Android 9 and later, the first with a biometric prompt: before it, the
+  /// secure storage saves the key without any check.
+  static const _firstAndroidSdk = 28;
+  static var _androidChecks = false;
+
+  /// Reads the Android version once at startup. Until then, and when it
+  /// can't be read, biometric unlock stays off on Android.
+  static Future<void> init() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final sdk = await _device.invokeMethod<int>('sdkInt');
+      _androidChecks = sdk != null && sdk >= _firstAndroidSdk;
+    } on PlatformException {
+      _androidChecks = false;
+    } on MissingPluginException {
+      _androidChecks = false;
+    }
+  }
+
   // Other platforms unlock with the passphrase only and need no OS keyring.
   static bool get supportsBiometricCache =>
       !kIsWeb &&
       switch (defaultTargetPlatform) {
-        TargetPlatform.android ||
-        TargetPlatform.iOS ||
-        TargetPlatform.macOS => true,
+        TargetPlatform.android => _androidChecks,
+        TargetPlatform.iOS || TargetPlatform.macOS => true,
         _ => false,
       };
 
