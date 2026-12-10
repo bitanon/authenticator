@@ -180,20 +180,29 @@ class VaultActions {
   }
 
   /// Seals the open vault again under [next], with a fresh salt, once
-  /// [current] opens it, or with a null [current] once a biometric check
-  /// releases its key. A cached biometric key is replaced, or removed if
-  /// that fails.
+  /// [current] opens it. No biometric check stands in for [current].
+  /// [biometric] turns biometric unlock on or off, or when null keeps it.
+  /// The vault counts as changed, so its backup reminder shows: older
+  /// backups open only with [current].
   Future<void> changePassphrase({
-    required String? current,
+    required String current,
     required String next,
+    bool? biometric,
   }) => session.withSession((old) async {
     if (!meetsPassphraseRule(next)) {
       throw const AppError.invalidInput(passphraseRule);
     }
-    wipeKey((await session.checkCredential(old.id, current)).key);
+    if (next == current) throw const AppError.invalidInput(samePassphrase);
+    wipeKey((await session.checkPassphrase(old.id, current)).key);
+    final had = store.activeRecord(old.id).biometric;
+    final want = biometric ?? had;
     final fresh = await VaultSession.create(old.id, next, payload: old.payload);
+    final record = store
+        .activeRecord(old.id)
+        .copyWith(changedAt: now(), biometric: want && had);
     try {
-      await store.commit(store.catalog, {...store.blobs, old.id: fresh.seal()});
+      final blobs = {...store.blobs, old.id: fresh.seal()};
+      await store.commit(store.catalog.withRecord(record), blobs);
     } catch (_) {
       fresh.wipe();
       rethrow;
@@ -201,19 +210,30 @@ class VaultActions {
     // Swap keys at once, so no later save seals the vault under the old one.
     final key = Uint8List.fromList(fresh.key);
     session.replace(old, fresh);
-    if (!(store.record(old.id)?.biometric ?? false)) {
-      wipeKey(key);
-      return;
-    }
     try {
-      await keys.saveKey(old.id, key);
-    } catch (_) {
-      await _clearKey(old.id);
-      await _setBiometricFlag(old.id, false);
+      if (!want) return await _clearKey(old.id);
+      await _cacheKey(old.id, key, replace: had);
     } finally {
       wipeKey(key);
     }
   });
+
+  /// Caches [key] for vault [id] with biometric unlock on, or turns it off
+  /// when the check fails. A cached key is replaced, which only Android
+  /// checks; a first one asks once everywhere, proving the check works.
+  Future<void> _cacheKey(
+    String id,
+    Uint8List key, {
+    required bool replace,
+  }) async {
+    try {
+      await (replace ? keys.saveKey(id, key) : keys.enroll(id, key));
+      if (!replace) await _setBiometricFlag(id, true);
+    } catch (_) {
+      await _clearKey(id);
+      if (replace) await _setBiometricFlag(id, false);
+    }
+  }
 
   Future<void> _setBiometricFlag(String id, bool enabled) async {
     final record = store.activeRecord(id);

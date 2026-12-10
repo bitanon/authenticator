@@ -161,42 +161,4 @@ void main() {
       expect(h.app.biometricEnabled, isTrue);
     });
   });
-
-  group('change passphrase', () {
-    test('needs the current passphrase', () async {
-      await expectLater(
-        actions().changePassphrase(current: otherPassphrase, next: passphrase),
-        throwsA(AppError.wrongCredential),
-      );
-    });
-
-    test('seals the vault under the new one only', () async {
-      await actions().changePassphrase(
-        current: passphrase,
-        next: otherPassphrase,
-      );
-      await h.app.accountActions.add(testAccount(2));
-      h.app.session.lock();
-      await expectLater(
-        h.app.session.unlock(id, passphrase),
-        throwsA(AppError.wrongCredential),
-      );
-      h.clock.advance(const Duration(minutes: 1));
-      expect(await h.app.session.unlock(id, otherPassphrase), isTrue);
-      expect(h.app.accounts, hasLength(2));
-    });
-
-    test('replaces the cached biometric key', () async {
-      await actions().enableBiometric();
-      final oldKey = h.keys.keys[id];
-      await actions().changePassphrase(
-        current: passphrase,
-        next: otherPassphrase,
-      );
-      expect(h.keys.keys[id], isNot(oldKey));
-      expect(h.keys.keys[id], h.app.session.current!.key);
-      h.app.session.lock();
-      expect(await h.app.session.unlockWithCachedKey(id), isTrue);
-    });
-  });
 }

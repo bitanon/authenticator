@@ -8,24 +8,28 @@ import '../../vault/domain/passphrase.dart';
 import 'credential_prompt.dart';
 import 'passphrase_feedback.dart';
 
+/// The reminder under every new vault passphrase.
+const String lostPassphraseNote =
+    "Bitanon never stores your passphrase and can't recover it. "
+    'Write it down and keep it somewhere safe.';
+
 /// Choosing a passphrase or password: the field, a checklist of the rule
 /// and, once typing starts, a strength meter that only advises. An optional
 /// [note] follows. Show is the guard against a typo: there is no second
-/// field to type it again.
+/// field to type it again. Done or Enter only closes the keyboard, so a
+/// half-typed passphrase is never used: only the form's button submits.
 class NewPassphraseFields extends StatefulWidget {
   const NewPassphraseFields({
     super.key,
     required this.controller,
     this.label = 'Passphrase',
     this.autofocus = false,
-    this.submitOnEnter = true,
     this.note,
   });
 
   final TextEditingController controller;
   final String label;
   final bool autofocus;
-  final bool submitOnEnter;
   final String? note;
 
   @override
@@ -58,7 +62,7 @@ class _NewPassphraseFieldsState extends State<NewPassphraseFields> {
           controller: widget.controller,
           label: widget.label,
           autofocus: widget.autofocus,
-          submitOnEnter: widget.submitOnEnter,
+          submitOnEnter: false,
           validator: (value) =>
               meetsPassphraseRule(value ?? '') ? null : passphraseRule,
         ),

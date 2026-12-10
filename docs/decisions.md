@@ -20,7 +20,7 @@ A vault is never deleted in one step. **Archive vault** moves it to Archived vau
 
 **Delete forever** asks a final confirmation, then removes the vault, its data and its cached biometric key. It asks for no passphrase or biometric check. The user chose this knowing that someone holding an unlocked device could archive a vault and delete it forever with two confirmations; a backup is the protection against that.
 
-Where a vault's biometric unlock is on, a biometric check can stand in for its passphrase in every passphrase prompt: the system releases the vault's key only to strong biometrics enrolled on the device (no device PIN), which proves the same person is there. Turning biometric unlock off asks for the passphrase itself, never biometrics, so it can't be switched off with only the device and a finger.
+Where a vault's biometric unlock is on, a biometric check can stand in for its passphrase in every passphrase prompt: the system releases the vault's key only to strong biometrics enrolled on the device (no device PIN), which proves the same person is there. Turning biometric unlock off and changing the passphrase ask for the passphrase itself, never biometrics, so neither can be done with only the device and a finger. A new passphrase chosen after a biometric check would lock the owner out of their own vault and every device holding it.
 
 **Revisit if** Delete forever should be harder to reach on a shared or lost device, or the key store starts accepting the device PIN.
 

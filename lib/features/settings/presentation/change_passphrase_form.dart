@@ -5,37 +5,47 @@ import '../../../shared/app_icons.dart';
 import '../../../shared/forms.dart';
 import '../../../shared/overlays.dart';
 import '../../../shared/theme/tokens.dart';
-import '../../unlock/presentation/biometric_option.dart';
+import '../../backup/presentation/backup_actions.dart';
+import '../../unlock/data/secure_key_store.dart';
+import '../../unlock/presentation/biometric_switch.dart';
 import '../../unlock/presentation/credential_prompt.dart';
 import '../../unlock/presentation/new_passphrase_fields.dart';
 
-/// Asks for the open vault's passphrase and a new one, then seals the
-/// vault again under the new one. When the new key can't be cached for
-/// biometric unlock, says that biometric unlock is off.
+/// Asks for the open vault's passphrase, a new one and whether to unlock
+/// with biometrics, then seals the vault again under the new one. Only the
+/// passphrase opens this: no biometric check stands in for it. Afterwards
+/// offers a fresh backup, since older ones still need the old passphrase,
+/// and says when biometric unlock is off because its check didn't finish.
 Future<void> changePassphrase(BuildContext context) async {
   final app = AppScope.appOf(context);
-  final hadBiometric = app.biometricEnabled;
-  final changed = await showAdaptive<bool>(
+  // Whether biometric unlock was asked for, or null when nothing changed.
+  final biometric = await showAdaptive<bool>(
     context,
     title: 'Change passphrase',
     message:
-        'Your backups keep the passphrase they were made with. Back up '
-        'again after the change.',
-    builder: (context) => const _ChangeForm(),
+        'Backups you already made still open only with the current '
+        'passphrase. Back up again after the change.',
+    builder: (context) => _ChangeForm(biometric: app.biometricEnabled),
   );
-  if (changed == true && context.mounted) {
-    showSnack(
-      context,
-      hadBiometric && !app.biometricEnabled
-          ? 'Passphrase changed. Biometric unlock is off, so turn it on '
-                'again to use it.'
-          : 'Passphrase changed',
-    );
-  }
+  if (biometric == null || !context.mounted) return;
+  showSnack(
+    context,
+    biometric && !app.biometricEnabled
+        ? 'Passphrase changed. Biometric unlock is off because its check '
+              "didn't finish."
+        : 'Passphrase changed',
+    action: 'Back up',
+    onAction: () {
+      if (context.mounted) backUpOpenVault(context);
+    },
+  );
 }
 
 class _ChangeForm extends StatefulWidget {
-  const _ChangeForm();
+  const _ChangeForm({required this.biometric});
+
+  /// Whether biometric unlock is on now, where the switch starts.
+  final bool biometric;
 
   @override
   State<_ChangeForm> createState() => _ChangeFormState();
@@ -44,6 +54,7 @@ class _ChangeForm extends StatefulWidget {
 class _ChangeFormState extends State<_ChangeForm> {
   final _current = TextEditingController();
   final _next = TextEditingController();
+  late var _biometric = widget.biometric;
 
   @override
   void dispose() {
@@ -52,32 +63,46 @@ class _ChangeFormState extends State<_ChangeForm> {
     super.dispose();
   }
 
-  /// Changes it once [current] opens the vault, or with a null [current]
-  /// once a biometric check passes.
-  Future<void> _change(String? current) async {
-    await AppScope.appOf(
-      context,
-    ).vaultActions.changePassphrase(current: current, next: _next.text);
-    if (mounted) Navigator.pop(context, true);
+  /// With biometric unlock on, its check follows the change, so the
+  /// keyboard closes first to give the check the screen.
+  Future<void> _change() async {
+    final biometric = _biometric && SecureKeyStore.supportsBiometricCache;
+    if (biometric) FocusManager.instance.primaryFocus?.unfocus();
+    await AppScope.appOf(context).vaultActions.changePassphrase(
+      current: _current.text,
+      next: _next.text,
+      biometric: biometric,
+    );
+    if (mounted) Navigator.pop(context, biometric);
   }
 
   @override
   Widget build(BuildContext context) => AppForm(
-    onSubmit: () => _change(_current.text),
+    onSubmit: _change,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.md,
       children: [
-        PassphraseField(controller: _current, label: 'Current passphrase'),
-        if (biometricsReady(context, AppScope.appOf(context).openId))
-          BiometricOption(
-            label: 'Change with biometrics',
-            onPassed: () => _change(null),
+        // Done or Enter only closes the keyboard: the button is the only
+        // way to change the passphrase, so a half-typed one never is.
+        PassphraseField(
+          controller: _current,
+          label: 'Current passphrase',
+          submitOnEnter: false,
+        ),
+        NewPassphraseFields(
+          controller: _next,
+          label: 'New passphrase',
+          note: lostPassphraseNote,
+        ),
+        if (SecureKeyStore.supportsBiometricCache)
+          BiometricSwitch(
+            value: _biometric,
+            onChanged: (on) => setState(() => _biometric = on),
           ),
-        NewPassphraseFields(controller: _next, label: 'New passphrase'),
         const FormErrorText(),
         const PromptButtons(
-          primary: SubmitButton('Change', icon: AppIcon.passphrase),
+          primary: SubmitButton('Change passphrase', icon: AppIcon.passphrase),
         ),
       ],
     ),

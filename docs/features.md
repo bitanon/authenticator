@@ -16,7 +16,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Wrong passphrases.** Each wrong passphrase makes that vault wait before the next try: 1 second, then twice as long each time, up to 32 seconds. The wait belongs to the vault, so leaving the screen doesn't reset it.
 - **Lock button.** The header shows the time left before auto-lock, such as "1:42". Selecting it locks the vault.
 - **Auto-lock.** The open vault locks after 30 seconds, 1, 2 or 5 minutes without input or in the background. The default is 2 minutes. **Lock when leaving the app** locks as soon as you switch away.
-- **Biometric unlock** (Android 9 and later, iOS and macOS). The vault key is kept in the system's secure storage after you agree. Turning it on asks for one biometric check. At vault creation, the vault is created only once the check passes; if it doesn't finish, the form stays open with the error. In Settings, it stays off and the app says so. If the saved key is gone, such as after the device's biometrics change, it turns off and the app says so. The passphrase is never stored. While it is on, every prompt for that vault's passphrase also offers **Use biometrics**: Change passphrase, Move or copy into it, the access re-check and restoring into it or from its backup. Turning it off asks for the passphrase.
+- **Biometric unlock** (Android 9 and later, iOS and macOS). The vault key is kept in the system's secure storage after you agree. Turning it on asks for one biometric check. At vault creation, the vault is created only once the check passes; if it doesn't finish, the form stays open with the error. In Settings, it stays off and the app says so. If the saved key is gone, such as after the device's biometrics change, it turns off and the app says so. The passphrase is never stored. While it is on, every prompt for that vault's passphrase also offers **Use biometrics**: Move or copy into it, the access re-check and restoring into it or from its backup. Turning it off and Change passphrase ask for the passphrase only.
 - **Access re-check.** Revealing or copying a setup key and exporting accounts ask for biometrics or the passphrase, unless you proved access in the last minute. Locking ends that minute.
 
 ## Accounts and codes
@@ -64,6 +64,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 
 - **Vault card.** At the top, when Settings is opened from an open vault: its emblem, account count and last backup, with **Lock now** and **Back up**.
 - **This vault:** Rename, Color, Change passphrase, Biometric unlock, Export accounts, Trash and Archive vault. From the vault list, Settings holds only the sections below.
+- **Change passphrase** asks for the current passphrase (never biometrics) and a new one, with the same checklist, strength meter and reminder as Create vault. A new passphrase that matches the current one is refused. The vault is sealed again under a fresh key. Where the device supports it, the form has the same **Unlock with biometrics** switch as Create vault, set to the vault's current choice. Left or turned on, the new key is saved after one biometric check (iOS and macOS replace a key already saved without one); turned off, the saved key is removed. If that check is cancelled, the passphrase still changes, biometric unlock is off and the app says so. Backups made before still open only with the old passphrase, so the message offers **Back up** and the vault's backup reminder shows until the next backup.
 - **Security:** Auto-lock (30 seconds to 5 minutes), Lock when leaving the app, and the clock check.
 - **Appearance:** System, Light or Dark theme, chosen from small previews.
 - **Backup:** Back up all vaults, Backup reminder, Restore from backup and Archived vaults.
@@ -88,7 +89,7 @@ Settings are kept with the vault list and survive a restart.
 | Ctrl+L or Cmd+L (on the web, Ctrl+Shift+L or Cmd+Shift+L) | Lock |
 | Ctrl+, or Cmd+, | Settings |
 
-Every form submits with Enter and closes with Esc, except Create vault, which only its button submits.
+Every form submits with Enter and closes with Esc, except where you choose a new passphrase or password (Create vault, Change passphrase and the password for Back up all vaults): there Enter only closes the keyboard, and only the form's button submits.
 
 ## Security and privacy
 

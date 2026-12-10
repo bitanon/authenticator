@@ -21,6 +21,9 @@ class MemoryKeyStore implements SecureKeyStore {
   /// Makes turning biometric unlock on fail, like a cancelled check.
   bool failChecks = false;
 
+  /// Makes saving a key fail, like a check cancelled on Android.
+  bool failSaves = false;
+
   /// How many biometric checks turning it on asked for.
   int checks = 0;
 
@@ -32,8 +35,10 @@ class MemoryKeyStore implements SecureKeyStore {
   }
 
   @override
-  Future<void> saveKey(String id, Uint8List key) async =>
-      keys[id] = Uint8List.fromList(key);
+  Future<void> saveKey(String id, Uint8List key) async {
+    if (failSaves) throw StateError('Biometric check cancelled');
+    keys[id] = Uint8List.fromList(key);
+  }
 
   @override
   Future<Uint8List?> readKey(String id) async {

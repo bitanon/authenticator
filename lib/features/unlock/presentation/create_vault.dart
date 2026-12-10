@@ -5,11 +5,11 @@ import '../../../app/shell/shell_state.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/forms.dart';
 import '../../../shared/layout.dart';
-import '../../../shared/overlays.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/pages.dart';
 import '../../vault/domain/vault.dart';
 import '../data/secure_key_store.dart';
+import 'biometric_switch.dart';
 import 'first_run.dart';
 import 'new_passphrase_fields.dart';
 
@@ -57,16 +57,6 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
     shell.selectVault(app.openId);
   }
 
-  Future<void> _setBiometric(bool on) async {
-    if (on && !await Biometric.instance.isAvailable()) {
-      if (mounted) {
-        showSnack(context, 'Biometric unlock is unavailable on this device.');
-      }
-      return;
-    }
-    if (mounted) setState(() => _biometric = on);
-  }
-
   @override
   Widget build(BuildContext context) {
     final form = AppForm(onSubmit: _create, child: _form());
@@ -103,22 +93,12 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
           ),
           NewPassphraseFields(
             controller: _passphrase,
-            submitOnEnter: false,
-            note:
-                "Bitanon never stores your passphrase and can't recover it. "
-                'Write it down and keep it somewhere safe.',
+            note: lostPassphraseNote,
           ),
           if (SecureKeyStore.supportsBiometricCache)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
+            BiometricSwitch(
               value: _biometric,
-              onChanged: _setBiometric,
-              secondary: Icon(AppIcon.biometric.data),
-              title: const Text('Unlock with biometrics'),
-              subtitle: const Text(
-                'Open this vault with your fingerprint or face. Its key '
-                "stays in your device's secure storage.",
-              ),
+              onChanged: (on) => setState(() => _biometric = on),
             ),
           const FormErrorText(),
           const SubmitButton('Create vault', icon: AppIcon.lock),

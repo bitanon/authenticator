@@ -8,6 +8,10 @@ const String passphraseRule =
     'Use at least $minPassphraseLength characters with a letter, a number '
     'and a symbol.';
 
+/// Why a new passphrase that matches the current one is refused.
+const String samePassphrase =
+    'The new passphrase is the same as the current one. Choose another.';
+
 final _letter = RegExp(r'\p{L}', unicode: true);
 final _upper = RegExp(r'\p{Lu}', unicode: true);
 final _lower = RegExp(r'\p{Ll}', unicode: true);

@@ -19,66 +19,61 @@ void main() {
 
   tearDown(() => h.dispose());
 
-  Future<void> changeWithBiometrics() =>
-      actions().changePassphrase(current: null, next: otherPassphrase);
+  /// Work, with biometric unlock on when [biometric], while Personal is
+  /// open again.
+  Future<String> work({bool biometric = true}) async {
+    final target = await h.createVault('Work', secret: otherPassphrase);
+    if (biometric) await actions().enableBiometric();
+    h.app.session.lock();
+    await h.app.session.unlock(id, passphrase);
+    return target;
+  }
+
+  /// Moves Personal's account to [target] after a biometric check.
+  Future<bool> moveWithBiometrics(String target) =>
+      h.app.accountActions.transfer(
+        h.app.accounts.single.id,
+        targetId: target,
+        passphrase: null,
+        move: true,
+      );
 
   group('in place of the passphrase', () {
     test('a failed check changes nothing', () async {
-      await actions().enableBiometric();
-      final blob = h.app.store.blob(id);
+      final target = await work();
+      final blob = h.app.store.blob(target);
       h.keys.failReads = true;
       await expectLater(
-        changeWithBiometrics(),
+        moveWithBiometrics(target),
         throwsA(AppError.biometricNotPassed),
       );
-      expect(h.app.store.blob(id), blob);
-      expect(h.app.vaultById(id)!.biometric, isTrue);
+      expect(h.app.store.blob(target), blob);
+      expect(h.app.accounts, hasLength(1));
+      expect(h.app.vaultById(target)!.biometric, isTrue);
     });
 
     test('a key that is gone turns it off and says so', () async {
-      await actions().enableBiometric();
-      final blob = h.app.store.blob(id);
-      h.keys.keys.remove(id);
+      final target = await work();
+      h.keys.keys.remove(target);
       await expectLater(
-        changeWithBiometrics(),
+        moveWithBiometrics(target),
         throwsA(AppError.biometricStopped),
       );
-      expect(h.app.store.blob(id), blob);
-      expect(h.app.vaultById(id)!.biometric, isFalse);
+      expect(h.app.accounts, hasLength(1));
+      expect(h.app.vaultById(target)!.biometric, isFalse);
     });
 
     test('is refused when biometric unlock is off', () async {
-      final blob = h.app.store.blob(id);
+      final target = await work(biometric: false);
       await expectLater(
-        changeWithBiometrics(),
+        moveWithBiometrics(target),
         throwsA(AppError.biometricNotPassed),
       );
-      expect(h.app.store.blob(id), blob);
-    });
-
-    test('changes the passphrase after the check', () async {
-      await actions().enableBiometric();
-      await changeWithBiometrics();
-      h.app.session.lock();
-      await h.app.session.unlock(id, otherPassphrase);
       expect(h.app.accounts, hasLength(1));
     });
 
     test('opens the vault an account moves to', () async {
-      final target = await h.createVault('Work', secret: otherPassphrase);
-      await actions().enableBiometric();
-      h.app.session.lock();
-      await h.app.session.unlock(id, passphrase);
-      final account = h.app.accounts.single;
-      expect(
-        await h.app.accountActions.transfer(
-          account.id,
-          targetId: target,
-          passphrase: null,
-          move: true,
-        ),
-        isTrue,
-      );
+      expect(await moveWithBiometrics(await work()), isTrue);
       expect(h.app.accounts, isEmpty);
     });
   });
