@@ -8,7 +8,7 @@ See [features](docs/features.md) for everything the app does, and [restore and t
 
 1. Create your first vault: give it a name and choose its passphrase, or select **Restore from backup**. The passphrase needs at least 8 characters with a letter, a number and a symbol. Several unrelated words make a strong one. Bitanon can't recover a lost passphrase.
 2. Select **Add account** to scan a QR code, enter a setup key, or import a file from Aegis, 2FAS, Bitwarden, andOTP or Ente Auth.
-3. Select an account to copy its code. Search finds accounts even with a typo, and Ctrl+K (Cmd+K on Apple devices) opens the command palette.
+3. Select an account to copy its code; on wide windows its details open beside the list. Search finds accounts even with a typo, and Ctrl+K (Cmd+K on Apple devices) opens the command palette.
 
 Each vault has its own passphrase, with optional biometric unlock on Android 9 and later, iOS and macOS. Deleted accounts go to a trash and archived vaults to Archived vaults, and both stay recoverable until you delete them forever.
 

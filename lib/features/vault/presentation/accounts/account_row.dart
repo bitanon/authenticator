@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_actions.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../shared/app_icons.dart';
 import '../../../../shared/copy_text.dart';
+import '../../../../shared/layout.dart';
 import '../../../../shared/overlays.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
@@ -24,8 +27,9 @@ Future<void> copyCode(BuildContext context, Account account) => copyText(
 String spokenCode(String code) => code.split('').join(' ');
 
 /// One account: its brand in the countdown ring, its names and its code.
-/// A tap copies the code; a long press, right-click or the chevron opens
-/// its details.
+/// A tap copies the code, and where the details show in a pane beside the
+/// list, opens them there too. A long press, right-click or the chevron
+/// opens the details.
 class AccountRow extends StatelessWidget {
   const AccountRow({super.key, required this.account, this.selected = false});
 
@@ -36,8 +40,13 @@ class AccountRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.theme;
     final shell = AppScope.shellOf(context);
+    final besidePane = context.windowSize != WindowSize.compact;
     void details() => shell.selectAccount(account.id);
-    void copy() => copyCode(context, account);
+    void copy() {
+      unawaited(copyCode(context, account));
+      if (besidePane) details();
+    }
+
     return Material(
       color: selected ? theme.selected : theme.surface,
       shape: RoundedRectangleBorder(
@@ -63,7 +72,15 @@ class AccountRow extends StatelessWidget {
             builder: (context, _, _) => Row(
               spacing: Space.md,
               children: [
-                Expanded(child: _Face(account, onCopy: copy)),
+                Expanded(
+                  child: _Face(
+                    account,
+                    onCopy: copy,
+                    hint: besidePane
+                        ? 'copy the code and show its details'
+                        : 'copy the code',
+                  ),
+                ),
                 if (account.kind == OtpKind.hotp)
                   IconButton(
                     tooltip: '${AppActions.nextCode.label} for ${account.name}',
@@ -93,10 +110,13 @@ class AccountRow extends StatelessWidget {
 }
 
 class _Face extends StatelessWidget {
-  const _Face(this.account, {required this.onCopy});
+  const _Face(this.account, {required this.onCopy, required this.hint});
 
   final Account account;
   final VoidCallback onCopy;
+
+  /// What a tap does, for screen readers.
+  final String hint;
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +136,7 @@ class _Face extends StatelessWidget {
         'code ${spokenCode(code)}',
         if (left != null) '$left seconds left',
       ].join(', '),
-      onTapHint: 'copy the code',
+      onTapHint: hint,
       excludeSemantics: true,
       child: Row(
         spacing: Space.md,
