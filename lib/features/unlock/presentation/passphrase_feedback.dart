@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
-import '../../vault/domain/passphrase.dart';
+import '../../../vault/model/passphrase.dart';
 
 /// Each part of the passphrase rule, ticked once [value] meets it.
 class PassphraseChecklist extends StatelessWidget {

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/theme/tokens.dart';
-import 'account.dart';
-import 'otp.dart';
+import '../../../vault/model/account.dart';
+import '../../../vault/model/otp_rules.dart';
 
 /// Reads and writes `otpauth://` setup URIs, the format of setup QR codes,
 /// and builds new accounts.
@@ -41,7 +41,7 @@ abstract final class OtpAuth {
     required String secret,
     String algorithm = 'SHA-1',
     int digits = 6,
-    int period = Otp.defaultPeriod,
+    int period = OtpRules.defaultPeriod,
     int counter = 0,
     bool pinned = false,
     String? qrContent,
@@ -58,12 +58,12 @@ abstract final class OtpAuth {
       id: '',
       issuer: name,
       label: cleanLabel.isEmpty ? name : cleanLabel,
-      secret: Otp.normalizeSecret(secret),
+      secret: OtpRules.normalizeSecret(secret),
       color: colorForIssuer(name),
       kind: kind,
       algorithm: steam ? 'SHA-1' : algorithm,
-      digits: steam ? Otp.steamDigits : digits,
-      period: kind == OtpKind.totp ? period : Otp.defaultPeriod,
+      digits: steam ? OtpRules.steamDigits : digits,
+      period: kind == OtpKind.totp ? period : OtpRules.defaultPeriod,
       counter: kind == OtpKind.hotp ? counter : 0,
       pinned: pinned,
       updatedAt: DateTime.now().millisecondsSinceEpoch,
@@ -107,7 +107,7 @@ abstract final class OtpAuth {
         ? normalizeAlgorithm(algorithm)
         : null;
     final size = digits ?? 6;
-    final seconds = period ?? Otp.defaultPeriod;
+    final seconds = period ?? OtpRules.defaultPeriod;
     final count = counter ?? 0;
     if (type == null ||
         algo == null ||

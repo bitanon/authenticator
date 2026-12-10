@@ -20,7 +20,7 @@ Add vaults to keep groups of accounts apart, such as work and family. Biometric 
 - Codes follow network time, so a wrong device clock doesn't break them. Android 13 and later and the web use time they already have. Elsewhere the app reads the time from cloudflare.com over HTTPS at most once an hour, its only request to another site. It sends no cookies and nothing from your vaults, but Cloudflare sees your IP address.
 - Biometric unlock keeps the app's key in the system's secure storage. The passphrase is never stored.
 - Android blocks screenshots, Windows and macOS keep the window out of screen capture and sharing, and iOS and Android hide the app in the app switcher.
-- Only the settings, whether biometric unlock is on and the wrong-passphrase count are stored unencrypted. Vaults stay on the device: Android cloud backup and device transfer are turned off, and on the web, clearing site data removes them.
+- Only the settings, whether biometric unlock is on, the wrong-passphrase count and when you last backed up are stored unencrypted. Vaults stay on the device: Android cloud backup and device transfer are turned off, and on the web, clearing site data removes them.
 
 ## Back up and restore
 
@@ -40,7 +40,7 @@ dart run tool/verify.dart
 
 `tool/verify.dart` runs every check CI runs. `git config core.hooksPath .githooks` runs the quick ones before each commit, and `dart run tool/bump_version.dart` changes the version.
 
-The app uses a feature-first layout. `lib/app` handles startup, the shell and navigation. `lib/features` holds accounts, backup, settings, unlock and vaults, each owning its screens, rules and storage. `lib/shared` provides the theme, layout, icons and reusable widgets. See [AGENTS.md](AGENTS.md) for conventions and [decisions](docs/decisions.md) for why things are the way they are.
+`lib/app` handles startup, the shell and navigation. `lib/vault` holds everything the app stores: the models, the encryption, storage, the session and the actions that change the vaults. `lib/features` holds the screens for accounts, backup, settings, unlock and vaults, with the code engine and imports under accounts. `lib/shared` provides the theme, layout, icons and reusable widgets. See [AGENTS.md](AGENTS.md) for conventions and [decisions](docs/decisions.md) for why things are the way they are.
 
 For the web build, prepare the scanner, fonts and key worker first, as [platform setup](SETUP.md) describes.
 

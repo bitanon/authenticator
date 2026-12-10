@@ -2,13 +2,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/app_version.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/overlays.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
 import '../../../shared/widgets/vault_seal.dart';
-import '../domain/app_settings.dart';
 
 const _repository = 'https://github.com/bitanon/authenticator';
 const _privacy = 'https://bitanon.dev/authenticator/privacy';

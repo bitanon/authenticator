@@ -95,7 +95,7 @@ Every form submits with Enter and closes with Esc, except where you choose a new
 
 - **Encryption.** Every vault is sealed with AES-256-GCM under a key derived from the passphrase with Argon2id (64 MiB, 3 passes). Vault names, colors and dates are sealed with the accounts. The sealed data is marked as the app's own or as a backup, so one can't be swapped for the other. A lost passphrase can't be recovered.
 - **One save at a time.** All vaults are saved together as one revision, so an interrupted save never leaves half a change.
-- **Unencrypted details.** Only the settings, whether biometric unlock is on, and the count of recent wrong passphrases are stored unencrypted, so the locked app keeps its theme and auto-lock and the wrong-passphrase wait works without the passphrase. Nothing about the vaults is readable while the app is locked.
+- **Unencrypted details.** Only the settings, whether biometric unlock is on, the count of recent wrong passphrases and when you last backed up or dismissed the backup reminder are stored unencrypted, so the locked app keeps its theme and auto-lock and the wrong-passphrase wait works without the passphrase. Nothing about the vaults is readable while the app is locked.
 - **Damaged storage.** The app keeps two copies of its vaults and reads the second when the first is damaged. If neither can be read, it says so and offers to set them aside and start over; the files are renamed, never deleted, and a backup brings the vaults back.
 - **Passphrases on any keyboard.** Passphrases are normalized to Unicode NFC, so an accented letter typed on any platform opens the same vaults.
 - **On the device only.** Vaults never leave the device except in backups you save. Android cloud backup and device transfer are turned off.

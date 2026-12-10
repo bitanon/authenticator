@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../features/accounts/domain/account.dart';
-import '../features/vault/domain/vault_data.dart';
 import '../shared/errors.dart';
+import '../vault/model/account.dart';
+import '../vault/model/vault_data.dart';
 import 'app_controller.dart';
 import 'shell/shell_state.dart';
 
@@ -32,7 +32,8 @@ class AppScope extends InheritedNotifier<Listenable> {
 /// another vault closes them.
 Vault? selectedVault(BuildContext context) {
   final id = AppScope.shellOf(context).vaultId;
-  return AppScope.appOf(context).vaults.where((v) => v.id == id).firstOrNull;
+  final vault = id == null ? null : AppScope.appOf(context).data.byId(id);
+  return vault == null || vault.record.isArchived ? null : vault;
 }
 
 /// The ID of the vault on screen, for an action on it. Call it inside the
@@ -42,9 +43,10 @@ String shownVaultId(BuildContext context) =>
     AppScope.shellOf(context).vaultId ?? (throw AppError.staleRevision);
 
 /// Account [id] while it is still in the vault on screen.
-Account? accountOnScreen(BuildContext context, String? id) => selectedVault(
-  context,
-)?.contents.accounts.where((account) => account.id == id).firstOrNull;
+Account? accountOnScreen(BuildContext context, String? id) {
+  final accounts = selectedVault(context)?.contents.accounts;
+  return accounts?.where((account) => account.id == id).firstOrNull;
+}
 
 /// The chosen account, while it is still in the vault on screen.
 Account? selectedAccount(BuildContext context) =>

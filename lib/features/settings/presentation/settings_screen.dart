@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../app/shell/shell_state.dart';
+import '../../../shared/actions.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/layout.dart';
 import '../../../shared/theme/app_theme.dart';
@@ -89,6 +90,38 @@ class SettingsCard extends StatelessWidget {
         ],
       ],
     ),
+  );
+}
+
+/// A row that runs [action], with its icon and label, an optional
+/// [subtitle] and the [value] it shows. [plain] suits an action that takes
+/// something away.
+class ActionRow extends StatelessWidget {
+  const ActionRow(
+    this.action, {
+    super.key,
+    required this.onTap,
+    this.subtitle,
+    this.value,
+    this.plain = false,
+  });
+
+  final AppAction action;
+  final VoidCallback onTap;
+  final String? subtitle;
+  final String? value;
+  final bool plain;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: SettingIcon(action.icon, plain: plain),
+    title: Text(action.label),
+    subtitle: switch (subtitle) {
+      final text? => Text(text),
+      null => null,
+    },
+    trailing: SettingTrailing(value: value),
+    onTap: onTap,
   );
 }
 

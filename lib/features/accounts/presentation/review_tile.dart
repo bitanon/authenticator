@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
-import '../domain/account.dart';
+import '../../../vault/model/account.dart';
 
 /// One found account in the review list: a tick box, its name and a note
 /// on why it can't be ticked or starts unticked.

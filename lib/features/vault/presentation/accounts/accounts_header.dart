@@ -9,7 +9,6 @@ import '../../../../shared/overlays.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/basics.dart';
-import '../../../settings/presentation/settings_screen.dart';
 import '../brand_bar.dart';
 
 /// The accounts header: the vault name, the lock button and Settings, with
@@ -29,7 +28,6 @@ class AccountsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shell = AppScope.shellOf(context);
     final theme = context.theme;
     final name = selectedVault(context)?.name ?? '';
     final title = Text(
@@ -69,11 +67,7 @@ class AccountsHeader extends StatelessWidget {
                       )
                     : Semantics(container: true, header: true, child: title),
               ),
-              const AppLockButton(),
-              IconSquareButton.action(
-                AppActions.settings,
-                onPressed: () => shell.open(settingsPage),
-              ),
+              const HeaderButtons(),
             ],
           ),
           _SearchField(search, onSearchSubmitted),

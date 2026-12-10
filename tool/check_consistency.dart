@@ -75,13 +75,13 @@ void _checkVersion() {
     r'^version:\s*([^+\s]+)',
     multiLine: true,
   ).firstMatch(File('pubspec.yaml').readAsStringSync())?.group(1);
-  const settings = 'lib/features/settings/domain/app_settings.dart';
+  const versionFile = 'lib/app/app_version.dart';
   final app = RegExp(
     r"appVersion = '([^']+)'",
-  ).firstMatch(File(settings).readAsStringSync())?.group(1);
+  ).firstMatch(File(versionFile).readAsStringSync())?.group(1);
   if (pubspec == null || pubspec != app) {
     problems.add(
-      '$settings: appVersion is $app but pubspec.yaml builds $pubspec. '
+      '$versionFile: appVersion is $app but pubspec.yaml builds $pubspec. '
       'Run dart run tool/bump_version.dart to change both.',
     );
   }

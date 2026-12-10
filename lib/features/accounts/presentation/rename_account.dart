@@ -4,7 +4,7 @@ import '../../../shared/app_icons.dart';
 import '../../../shared/forms.dart';
 import '../../../shared/overlays.dart';
 import '../../../shared/theme/tokens.dart';
-import '../domain/account.dart';
+import '../../../vault/model/account.dart';
 
 /// Asks for a new service and account name for [account]. Resolves to the
 /// renamed copy, or null when cancelled. Nothing is saved here.

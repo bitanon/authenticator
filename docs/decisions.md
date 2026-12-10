@@ -64,9 +64,11 @@ A time-based code depends on the clock, and a device clock a minute off gives co
 
 ## Vault names are encrypted too
 
-Vault names, colors and dates are sealed with the accounts, so a locked app shows nothing about the vaults, not even how many there are. One passphrase opens every vault at once, so the locked app has no vault list to show. Only the settings, whether biometric unlock is on and the wrong-passphrase count are stored unencrypted, beside the sealed vaults, so the theme, auto-lock and the wait work while the app is locked.
+Vault names, colors and dates are sealed with the accounts, so a locked app shows nothing about the vaults, not even how many there are. One passphrase opens every vault at once, so the locked app has no vault list to show. Only the settings, whether biometric unlock is on, the wrong-passphrase count and two backup times are stored unencrypted, beside the sealed vaults, so the theme, auto-lock and the wait work while the app is locked.
 
-**Revisit if** the locked app needs to show something about the vaults.
+The backup times (when the last backup was saved, and when its reminder was dismissed) moved out of the sealed vaults. Recording a backup then saves a small change instead of sealing every vault again, and a backup still counts when the app locked while its file was being saved. They show when the user last backed up, but nothing about the vaults.
+
+**Revisit if** the locked app needs to show something about the vaults, or the backup times need to be hidden too.
 
 ## Settings are stored beside the vaults
 

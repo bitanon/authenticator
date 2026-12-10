@@ -7,7 +7,7 @@ import '../../../shared/app_icons.dart';
 import '../../../shared/overlays.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
-import '../../vault/domain/vault.dart';
+import '../../../vault/model/vault.dart';
 
 /// Asks for a color for [vault] from the vault palette, and applies it.
 Future<void> chooseVaultColor(BuildContext context, VaultRecord vault) async {

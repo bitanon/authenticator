@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_actions.dart';
 import '../../../../app/app_scope.dart';
+import '../../../../shared/app_icons.dart';
 import '../../../../shared/layout.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
+import '../../../../shared/widgets/empty_state.dart';
 import '../brand_bar.dart';
 import '../vault_name_prompt.dart';
 import 'vault_card.dart';
@@ -37,10 +39,13 @@ class VaultsScreen extends StatelessWidget {
               ),
               const SizedBox(height: Space.xs),
               if (app.vaults.isEmpty)
-                Text(
-                  'No vaults in use. Create one, or restore one from '
-                  'Archived vaults in Settings.',
-                  style: theme.secondary,
+                const EmptyState(
+                  icon: AppIcon.vault,
+                  title: 'No vaults in use',
+                  message:
+                      'Create one, or restore one from Archived vaults in '
+                      'Settings.',
+                  inline: true,
                 ),
               for (final vault in app.vaults)
                 VaultCard(

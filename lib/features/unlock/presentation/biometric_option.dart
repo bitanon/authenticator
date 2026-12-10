@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/app_scope.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/forms.dart';
-import '../data/secure_key_store.dart';
+import '../../../vault/storage/secure_key_store.dart';
 
 /// Whether a biometric check can stand in for the passphrase: biometric
 /// unlock is on.

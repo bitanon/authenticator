@@ -12,8 +12,8 @@ import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/pages.dart';
-import '../domain/account.dart';
-import '../domain/account_merge.dart';
+import '../../../vault/model/account.dart';
+import '../../../vault/model/account_merge.dart';
 import 'rename_account.dart';
 import 'review_tile.dart';
 

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/app_icons.dart';
 import '../../../shared/overlays.dart';
-import '../data/secure_key_store.dart';
+import '../../../vault/storage/secure_key_store.dart';
 
 /// The biometric unlock switch of a form that sets the passphrase: first
 /// run and Change passphrase. Show it only where

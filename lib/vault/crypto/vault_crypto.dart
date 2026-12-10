@@ -1,0 +1,169 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:cipherlib/cipherlib.dart' show AES;
+import 'package:hashlib/random.dart' show randomBytes;
+
+import '../../shared/background_kdf_native.dart'
+    if (dart.library.js_interop) '../../shared/background_kdf_web.dart';
+import '../../shared/errors.dart';
+import 'derive_vault_key.dart';
+
+/// A decrypted envelope together with the key material that opened it.
+typedef OpenedEnvelope = ({String json, Uint8List key, Uint8List salt});
+
+typedef _Header = ({String id, String text, Uint8List salt, int end});
+
+/// Encryption at rest for the app's vaults and for backups: an Argon2id
+/// key and AES-256-GCM.
+///
+/// Envelope: `bitanon.1.<id>.<salt>.<nonce | ciphertext | tag>`, with
+/// base64url fields. Everything up to the last dot is authenticated as
+/// associated data, so a payload can't be moved to another kind or salt.
+/// The app's vaults use the ID [dataId] and a backup file [backupId].
+abstract final class VaultCrypto {
+  static const saltLength = 16;
+  static const keyLength = 32;
+  static const _nonceLength = 12;
+  static const _tagLength = 16;
+  static const _prefix = 'bitanon.1.';
+
+  /// The envelope ID of the vaults stored on this device.
+  static const dataId = 'vaults';
+
+  /// The envelope ID of a backup file.
+  static const backupId = 'backup';
+
+  /// Salts are 16 bytes, so their padded base64url form is always this long.
+  static const _saltTextLength = 24;
+
+  /// The longest envelope of either kind.
+  static const maxLength = 64 * 1024 * 1024;
+
+  static Uint8List newSalt() => randomBytes(saltLength);
+
+  /// Derives a key off the UI thread.
+  static Future<Uint8List> deriveKey(String credential, Uint8List salt) =>
+      deriveKeyInBackground(vaultKeyRequest(credential, salt));
+
+  /// Seals [plaintext] as an envelope of kind [id]. Throws
+  /// [AppError.tooLarge] past [maxLength].
+  static String seal(
+    String plaintext,
+    Uint8List key,
+    Uint8List salt,
+    String id,
+  ) {
+    if (!_isKnownId(id) ||
+        key.length != keyLength ||
+        salt.length != saltLength) {
+      throw ArgumentError('Invalid envelope parameters');
+    }
+    final header = '$_prefix$id.${base64Url.encode(salt)}.';
+    final nonce = randomBytes(_nonceLength);
+    final ciphertext = AES(
+      key,
+    ).gcm(nonce, aad: utf8.encode(header)).encrypt(utf8.encode(plaintext));
+    final body = BytesBuilder(copy: false)
+      ..add(nonce)
+      ..add(ciphertext);
+    final result = '$header${base64Url.encode(body.takeBytes())}';
+    if (result.length > maxLength) throw AppError.tooLarge;
+    return result;
+  }
+
+  /// The ID named by [blob]'s header. It is only trustworthy once the
+  /// envelope has been opened.
+  static String envelopeId(String blob) => _header(blob, null).id;
+
+  /// The salt named by [blob]'s header, read without opening it.
+  static Uint8List saltOf(String blob) => _header(blob, null).salt;
+
+  /// Opens [blob] with an already derived [key]. Throws
+  /// [AppError.wrongCredential] when the key doesn't open it.
+  static OpenedEnvelope open(String blob, Uint8List key, {String? expectedId}) {
+    if (key.length != keyLength) throw ArgumentError('Invalid key length');
+    final header = _header(blob, expectedId);
+    final Uint8List body;
+    try {
+      body = base64Url.decode(blob.substring(header.end));
+    } on FormatException {
+      throw AppError.unsupportedFile;
+    }
+    if (body.length < _nonceLength + _tagLength) {
+      throw AppError.unsupportedFile;
+    }
+    final nonce = Uint8List.sublistView(body, 0, _nonceLength);
+    final ciphertext = Uint8List.sublistView(body, _nonceLength);
+    final Uint8List plaintext;
+    try {
+      plaintext = AES(
+        key,
+      ).gcm(nonce, aad: utf8.encode(header.text)).decrypt(ciphertext);
+    } on StateError {
+      throw AppError.wrongCredential;
+    }
+    final String json;
+    try {
+      json = utf8.decode(plaintext);
+    } on FormatException {
+      throw AppError.unsupportedFile;
+    }
+    return (json: json, key: key, salt: header.salt);
+  }
+
+  /// Opens [blob] with the passphrase or password it was sealed under.
+  static Future<OpenedEnvelope> openWithCredential(
+    String blob,
+    String credential, {
+    String? expectedId,
+  }) async {
+    final header = _header(blob, expectedId);
+    final key = await deriveKey(credential, header.salt);
+    try {
+      return open(blob, key);
+    } catch (_) {
+      key.fillRange(0, key.length, 0);
+      rethrow;
+    }
+  }
+
+  static bool _isKnownId(String id) => id == dataId || id == backupId;
+
+  /// Reads the header alone, which is cheap even for a large backup: its
+  /// ID, its text (the associated data), its salt and where the body starts.
+  static _Header _header(String blob, String? expectedId) {
+    if (blob.length > maxLength) throw AppError.tooLarge;
+    if (!blob.startsWith(_prefix)) throw AppError.unsupportedFile;
+    final start = _prefix.length;
+    final idEnd = blob.indexOf('.', start);
+    final saltEnd = idEnd + 1 + _saltTextLength;
+    if (idEnd <= start ||
+        idEnd - start > 16 ||
+        saltEnd >= blob.length ||
+        blob[saltEnd] != '.') {
+      throw AppError.unsupportedFile;
+    }
+    final id = blob.substring(start, idEnd);
+    if (!_isKnownId(id) || (expectedId != null && id != expectedId)) {
+      throw AppError.unsupportedFile;
+    }
+    final Uint8List salt;
+    try {
+      salt = base64Url.decode(blob.substring(idEnd + 1, saltEnd));
+    } on FormatException {
+      throw AppError.unsupportedFile;
+    }
+    // A body shorter than a nonce and a tag in base64 can't be an envelope.
+    const minBody = (_nonceLength + _tagLength + 2) ~/ 3 * 4;
+    if (salt.length != saltLength || blob.length - saltEnd - 1 < minBody) {
+      throw AppError.unsupportedFile;
+    }
+    return (
+      id: id,
+      text: blob.substring(0, saltEnd + 1),
+      salt: salt,
+      end: saltEnd + 1,
+    );
+  }
+}

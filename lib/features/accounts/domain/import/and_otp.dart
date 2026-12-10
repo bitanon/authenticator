@@ -1,4 +1,4 @@
-import '../account.dart';
+import '../../../../vault/model/account.dart';
 import '../otpauth.dart';
 
 /// Reads a plain andOTP backup, a JSON list of entries. Entries that can't

@@ -8,7 +8,7 @@ import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/util.dart';
 import '../../../../shared/widgets/empty_state.dart';
-import '../../../accounts/domain/account.dart';
+import '../../../../vault/model/account.dart';
 import '../../../accounts/presentation/add_account_sheet.dart';
 import 'account_row.dart';
 import 'accounts_header.dart';
@@ -70,7 +70,7 @@ class _VaultScreenState extends State<VaultScreen> {
           search: _search,
           onSearchSubmitted: () => _copyMatch(matches),
         ),
-        if (app.data.needsBackup && app.settings.backupReminder)
+        if (app.needsBackup && app.settings.backupReminder)
           const Padding(
             padding: EdgeInsets.fromLTRB(Space.lg, Space.md, Space.lg, 0),
             child: BackupBanner(),

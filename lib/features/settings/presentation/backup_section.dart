@@ -23,15 +23,12 @@ class BackupSection extends StatelessWidget {
     final archived = app.archivedVaults.length;
     return SettingsCard(
       children: [
-        ListTile(
-          leading: SettingIcon(AppActions.backUpAll.icon),
-          title: Text(AppActions.backUpAll.label),
-          subtitle: Text(
-            '${countLabel(app.data.vaults.length, 'vault')} in one file that '
-            'opens with your passphrase',
-          ),
-          trailing: const SettingTrailing(),
+        ActionRow(
+          AppActions.backUpAll,
           onTap: () => backUpAllVaults(context),
+          subtitle:
+              '${countLabel(app.data.vaults.length, 'vault')} in one file '
+              'that opens with your passphrase',
         ),
         SwitchListTile(
           secondary: const SettingIcon(AppIcon.reminder),
@@ -43,20 +40,15 @@ class BackupSection extends StatelessWidget {
             () => app.updateSettings(settings.copyWith(backupReminder: on)),
           ),
         ),
-        ListTile(
-          leading: SettingIcon(AppActions.restoreBackup.icon),
-          title: Text(AppActions.restoreBackup.label),
-          subtitle: const Text('Choose which vaults and accounts to restore'),
-          trailing: const SettingTrailing(),
+        ActionRow(
+          AppActions.restoreBackup,
           onTap: () => shell.open(restorePage),
+          subtitle: 'Choose which vaults and accounts to restore',
         ),
-        ListTile(
-          leading: SettingIcon(AppActions.archivedVaults.icon),
-          title: Text(AppActions.archivedVaults.label),
-          trailing: SettingTrailing(
-            value: archived == 0 ? 'None' : countLabel(archived, 'vault'),
-          ),
+        ActionRow(
+          AppActions.archivedVaults,
           onTap: () => shell.open(archivedVaultsPage),
+          value: archived == 0 ? 'None' : countLabel(archived, 'vault'),
         ),
       ],
     );

@@ -5,7 +5,7 @@ import '../../../../app/app_actions.dart';
 import '../../../../app/app_scope.dart';
 import '../../../../shared/actions.dart';
 import '../../../../shared/overlays.dart';
-import '../../domain/vault.dart';
+import '../../../../vault/model/vault.dart';
 import '../vault_name_prompt.dart';
 
 /// Gives a vault card its Rename and Archive vault menu, also offered to screen

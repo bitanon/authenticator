@@ -4,8 +4,8 @@ import 'dart:typed_data';
 
 import 'package:hashlib/codecs.dart' show toBase32;
 
-import 'account.dart';
-import 'otp.dart';
+import '../../../vault/model/account.dart';
+import '../../../vault/model/otp_rules.dart';
 import 'otpauth.dart';
 import 'proto.dart';
 
@@ -66,7 +66,8 @@ abstract final class GoogleAuthMigration {
 
   static bool _fits(Account account) => switch (account.kind) {
     OtpKind.steam => false,
-    OtpKind.totp => account.period == Otp.defaultPeriod && account.digits != 7,
+    OtpKind.totp =>
+      account.period == OtpRules.defaultPeriod && account.digits != 7,
     OtpKind.hotp => account.digits != 7,
   };
 
@@ -81,10 +82,10 @@ abstract final class GoogleAuthMigration {
       // Names take the "Issuer:account" form, as Google Authenticator keeps
       // them, so an account name with a colon reads back whole.
       final otp = ProtoWriter()
-        ..bytes(1, Otp.decodeSecret(account.secret)!)
+        ..bytes(1, OtpRules.decodeSecret(account.secret)!)
         ..string(2, '${account.issuer}:${account.label}')
         ..string(3, account.issuer)
-        ..varint(4, Otp.algorithms.indexOf(account.algorithm) + 1)
+        ..varint(4, OtpRules.algorithms.indexOf(account.algorithm) + 1)
         ..varint(5, account.digits == 8 ? 2 : 1)
         ..varint(6, account.kind == OtpKind.hotp ? 1 : 2);
       if (account.kind == OtpKind.hotp) otp.varint(7, account.counter);
@@ -183,7 +184,7 @@ abstract final class GoogleAuthMigration {
       issuer: owner,
       label: label,
       secret: toBase32(secret, padding: false),
-      algorithm: Otp.algorithms[algorithm - 1],
+      algorithm: OtpRules.algorithms[algorithm - 1],
       digits: digits == 2 ? 8 : 6,
       counter: counter,
     );

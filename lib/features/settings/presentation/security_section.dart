@@ -5,9 +5,9 @@ import '../../../app/app_scope.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/format.dart';
 import '../../../shared/overlays.dart';
-import '../../unlock/data/secure_key_store.dart';
+import '../../../vault/model/app_settings.dart';
+import '../../../vault/storage/secure_key_store.dart';
 import '../../unlock/presentation/credential_prompt.dart';
-import '../domain/app_settings.dart';
 import 'change_passphrase_form.dart';
 import 'clock_row.dart';
 import 'settings_screen.dart';
@@ -25,12 +25,10 @@ class SecuritySection extends StatelessWidget {
         runAction(context, () => app.updateSettings(next));
     return SettingsCard(
       children: [
-        ListTile(
-          leading: SettingIcon(AppActions.lock.icon),
-          title: Text(AppActions.lock.label),
-          subtitle: const Text('Locks every vault'),
-          trailing: const SettingTrailing(),
+        ActionRow(
+          AppActions.lock,
           onTap: app.session.lock,
+          subtitle: 'Locks every vault',
         ),
         ListTile(
           leading: const SettingIcon(AppIcon.passphrase),

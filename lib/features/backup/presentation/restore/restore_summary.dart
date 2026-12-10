@@ -8,20 +8,21 @@ import '../../../../shared/overlays.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/basics.dart';
-import '../../application/restore_entry.dart';
+import '../../../../vault/actions/restore_entry.dart';
 
 /// What the restore will do, and the button that does it.
 class RestoreSummary extends StatelessWidget {
   const RestoreSummary({
     super.key,
     required this.backup,
-    required this.modes,
-    required this.picks,
+    required this.choices,
   });
 
   final OpenedBackup backup;
-  final Map<String, RestoreMode> modes;
-  final Map<String, Set<String>?> picks;
+
+  /// What to do with each vault, by entry ID. A vault without one is
+  /// skipped.
+  final Map<String, RestoreChoice> choices;
 
   @override
   Widget build(BuildContext context) {
@@ -50,13 +51,13 @@ class RestoreSummary extends StatelessWidget {
   }
 
   String? _line(RestoreEntry entry) {
-    final mode = modes[entry.id] ?? RestoreMode.skip;
-    if (mode == RestoreMode.skip) return null;
-    final chosen = picks[entry.id];
+    final choice = choices[entry.id];
+    if (choice == null) return null;
+    final chosen = choice.accountIds;
     final count = chosen == null
         ? 'every account'
         : countLabel(chosen.length, 'account');
-    return switch (mode) {
+    return switch (choice.mode) {
       RestoreMode.add => 'Add ${entry.name} with $count',
       RestoreMode.merge => 'Merge $count into ${entry.local?.name}',
       RestoreMode.copy => 'Add a copy of ${entry.name} with $count',
@@ -68,10 +69,7 @@ class RestoreSummary extends StatelessWidget {
     final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
     final root = Navigator.of(context, rootNavigator: true).context;
-    final result = await app.restores.applyRestore(backup, {
-      for (final entry in backup.entries)
-        entry.id: (mode: modes[entry.id]!, accountIds: picks[entry.id]),
-    });
+    final result = await app.restores.applyRestore(backup, choices);
     shell.close('restore');
     if (!root.mounted) return;
     final duplicates = result.duplicates == 0

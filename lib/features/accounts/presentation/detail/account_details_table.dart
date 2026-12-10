@@ -4,8 +4,8 @@ import '../../../../shared/copy_text.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/basics.dart';
+import '../../../../vault/model/account.dart';
 import '../../../unlock/presentation/credential_prompt.dart';
-import '../../domain/account.dart';
 
 /// The account's settings, with the setup key hidden until access is
 /// confirmed.

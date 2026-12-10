@@ -13,7 +13,7 @@ import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/util.dart';
 import '../../../../shared/widgets/basics.dart';
 import '../../../../shared/widgets/countdown_ring.dart';
-import '../../../accounts/domain/account.dart';
+import '../../../../vault/model/account.dart';
 import '../../../accounts/domain/otp.dart';
 
 /// Copies [account]'s current code and names it in the message.

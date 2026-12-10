@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:authenticator/features/accounts/domain/account.dart';
-import 'package:authenticator/features/accounts/domain/account_merge.dart';
 import 'package:authenticator/features/accounts/domain/import/account_file.dart';
 import 'package:authenticator/shared/errors.dart';
+import 'package:authenticator/vault/model/account.dart';
+import 'package:authenticator/vault/model/account_merge.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The fixtures were written with Node's crypto module, so the encrypted ones

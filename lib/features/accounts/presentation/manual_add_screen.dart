@@ -11,8 +11,8 @@ import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
 import '../../../shared/widgets/pages.dart';
-import '../domain/account.dart';
-import '../domain/otp.dart';
+import '../../../vault/model/account.dart';
+import '../../../vault/model/otp_rules.dart';
 import '../domain/otpauth.dart';
 
 const manualAddPage = ShellPage('manual-add', _build, ofVault: true);
@@ -32,11 +32,11 @@ class _ManualAddScreenState extends State<ManualAddScreen> {
   final _issuer = TextEditingController();
   final _label = TextEditingController();
   final _secret = TextEditingController();
-  final _period = TextEditingController(text: '${Otp.defaultPeriod}');
+  final _period = TextEditingController(text: '${OtpRules.defaultPeriod}');
   final _counter = TextEditingController(text: '0');
   var _kind = OtpKind.totp;
-  var _algorithm = Otp.algorithms.first;
-  var _digits = Otp.digitOptions.first;
+  var _algorithm = OtpRules.algorithms.first;
+  var _digits = OtpRules.digitOptions.first;
   var _more = false;
 
   @override
@@ -59,13 +59,13 @@ class _ManualAddScreenState extends State<ManualAddScreen> {
       _algorithm = account.algorithm;
       // Steam's five digits aren't a choice for the other types.
       _digits = account.kind == OtpKind.steam
-          ? Otp.digitOptions.first
+          ? OtpRules.digitOptions.first
           : account.digits;
       _period.text = '${account.period}';
       _counter.text = '${account.counter}';
       _more =
-          account.algorithm != Otp.algorithms.first ||
-          account.period != Otp.defaultPeriod ||
+          account.algorithm != OtpRules.algorithms.first ||
+          account.period != OtpRules.defaultPeriod ||
           (account.kind != OtpKind.steam && account.digits != 6);
     });
   }
@@ -85,11 +85,11 @@ class _ManualAddScreenState extends State<ManualAddScreen> {
       issuer: _issuer.text,
       label: _label.text,
       secret: _secret.text,
-      algorithm: steam ? Otp.algorithms.first : _algorithm,
-      digits: steam ? Otp.steamDigits : _digits,
+      algorithm: steam ? OtpRules.algorithms.first : _algorithm,
+      digits: steam ? OtpRules.steamDigits : _digits,
       period: _kind == OtpKind.totp
           ? int.parse(_period.text.trim())
-          : Otp.defaultPeriod,
+          : OtpRules.defaultPeriod,
       counter: _kind == OtpKind.hotp ? int.parse(_counter.text.trim()) : 0,
     );
     final app = AppScope.appOf(context);
@@ -196,13 +196,13 @@ class _ManualAddScreenState extends State<ManualAddScreen> {
       ChoiceField<String>(
         label: 'Algorithm',
         value: _algorithm,
-        options: {for (final name in Otp.algorithms) name: name},
+        options: {for (final name in OtpRules.algorithms) name: name},
         onChanged: (value) => setState(() => _algorithm = value),
       ),
       ChoiceField<int>(
         label: 'Digits',
         value: _digits,
-        options: {for (final count in Otp.digitOptions) count: '$count'},
+        options: {for (final count in OtpRules.digitOptions) count: '$count'},
         onChanged: (value) => setState(() => _digits = value),
       ),
       if (_kind == OtpKind.totp)

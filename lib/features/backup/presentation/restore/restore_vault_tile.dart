@@ -5,9 +5,8 @@ import '../../../../shared/format.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/basics.dart';
-import '../../../accounts/domain/account.dart';
-import '../../../accounts/domain/account_merge.dart';
-import '../../application/restore_entry.dart';
+import '../../../../vault/actions/restore_entry.dart';
+import '../../../../vault/model/account.dart';
 
 const _modeNames = {
   RestoreMode.add: 'Add',
@@ -22,21 +21,18 @@ class RestoreVaultTile extends StatelessWidget {
   const RestoreVaultTile({
     super.key,
     required this.entry,
-    required this.mode,
-    required this.picks,
-    required this.onMode,
-    required this.onPicks,
+    required this.choice,
+    required this.onChoice,
   });
 
   final RestoreEntry entry;
-  final RestoreMode mode;
-  final Set<String>? picks;
-  final ValueChanged<RestoreMode> onMode;
-  final ValueChanged<Set<String>?> onPicks;
+  final RestoreChoice choice;
+  final ValueChanged<RestoreChoice> onChoice;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
+    final mode = choice.mode;
     final local = entry.local;
     final record = entry.source.record;
     final status = [
@@ -74,14 +70,15 @@ class RestoreVaultTile extends StatelessWidget {
             label: 'What to do',
             value: mode,
             options: {for (final m in entry.modes) m: _modeNames[m]!},
-            onChanged: onMode,
+            onChanged: (mode) =>
+                onChoice((mode: mode, accountIds: choice.accountIds)),
           ),
           if (mode != RestoreMode.skip)
             _AccountList(
               entry: entry,
               mode: mode,
-              picks: picks,
-              onPicks: onPicks,
+              picks: choice.accountIds,
+              onPicks: (picks) => onChoice((mode: mode, accountIds: picks)),
             ),
         ],
       ),
@@ -104,13 +101,10 @@ class _AccountList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final local = mode == RestoreMode.merge
-        ? AppScope.appOf(context).contentsOf(entry.id)
+    final status = mode == RestoreMode.merge
+        ? entry.statusIn(AppScope.appOf(context).contentsOf(entry.id))
         : null;
-    final deleted = local?.deleted ?? const <String>{};
-    final held = local?.accounts ?? const <Account>[];
-    bool isDeleted(Account a) =>
-        deleted.contains(accountCredentialFingerprint(a));
+    bool isDeleted(Account a) => status?.deleted.contains(a.id) ?? false;
     final open = [
       for (final account in entry.accounts)
         if (!isDeleted(account)) account.id,
@@ -138,7 +132,7 @@ class _AccountList extends StatelessWidget {
             subtitle: Text(
               isDeleted(account)
                   ? 'Deleted here. Restore it from Trash to get it back.'
-                  : newAccounts(held, [account]).isEmpty
+                  : status?.held.contains(account.id) ?? false
                   ? 'Already here'
                   : account.label,
             ),

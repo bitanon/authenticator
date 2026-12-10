@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/accounts/domain/account.dart';
 import '../../features/accounts/presentation/add_account_sheet.dart';
 import '../../features/backup/presentation/backup_actions.dart';
 import '../../features/backup/presentation/restore/restore_wizard.dart';
@@ -14,6 +13,7 @@ import '../../shared/app_icons.dart';
 import '../../shared/command_palette.dart';
 import '../../shared/layout.dart';
 import '../../shared/widgets/pages.dart';
+import '../../vault/model/account.dart';
 import '../app_actions.dart';
 import '../app_scope.dart';
 import 'compact_layout.dart';

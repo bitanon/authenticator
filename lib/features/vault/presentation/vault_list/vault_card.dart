@@ -5,7 +5,7 @@ import '../../../../shared/format.dart';
 import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/basics.dart';
-import '../../domain/vault_data.dart';
+import '../../../../vault/model/vault_data.dart';
 import 'vault_menu.dart';
 
 /// An engraved card for one vault: its emblem, name and how many accounts

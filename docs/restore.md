@@ -73,4 +73,4 @@ Each vault records the credential of every account it deleted, whether the accou
 - **Restore** needs nothing. A name that is now taken gets " 2", " 3" and so on.
 - **Delete forever** asks a final confirmation, then removes that vault for good. There is no way to empty Archived vaults in one step.
 
-The code is in [restore.dart](../lib/features/backup/application/restore.dart), [restore_entry.dart](../lib/features/backup/application/restore_entry.dart) and [account_merge.dart](../lib/features/accounts/domain/account_merge.dart).
+The code is in [restore.dart](../lib/vault/actions/restore.dart), [restore_entry.dart](../lib/vault/actions/restore_entry.dart) and [account_merge.dart](../lib/vault/model/account_merge.dart).

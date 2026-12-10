@@ -4,7 +4,7 @@ import '../../../shared/format.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
-import '../../vault/domain/vault_data.dart';
+import '../../../vault/model/vault_data.dart';
 
 /// The vault on screen at the top of Settings, in its color: its name and
 /// how many accounts it holds.

@@ -9,7 +9,7 @@ import '../../../../shared/theme/app_theme.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/basics.dart';
 import '../../../../shared/widgets/pages.dart';
-import '../../domain/account.dart';
+import '../../../../vault/model/account.dart';
 import '../rename_account.dart';
 import 'account_actions_bar.dart';
 import 'account_details_table.dart';

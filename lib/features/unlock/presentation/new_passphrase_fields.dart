@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/theme/tokens.dart';
-import '../../vault/domain/passphrase.dart';
+import '../../../vault/model/passphrase.dart';
 import 'credential_prompt.dart';
 import 'passphrase_feedback.dart';
 

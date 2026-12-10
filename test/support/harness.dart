@@ -2,11 +2,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:authenticator/app/app_controller.dart';
-import 'package:authenticator/features/accounts/domain/account.dart';
 import 'package:authenticator/features/accounts/domain/otpauth.dart';
-import 'package:authenticator/features/unlock/data/secure_key_store.dart';
-import 'package:authenticator/features/vault/data/vault_storage.dart';
 import 'package:authenticator/shared/errors.dart';
+import 'package:authenticator/vault/model/account.dart';
+import 'package:authenticator/vault/model/vault.dart';
+import 'package:authenticator/vault/model/vault_data.dart';
+import 'package:authenticator/vault/storage/secure_key_store.dart';
+import 'package:authenticator/vault/storage/vault_storage.dart';
 
 const passphrase = 'Correct horse 1!';
 const otherPassphrase = 'Battery staple 2?';
@@ -121,6 +123,28 @@ class Harness {
 }
 
 const _base32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+/// A vault with ID [id], called [name] or its ID, holding what it is
+/// given.
+Vault testVault(
+  String id, {
+  String? name,
+  DateTime? createdAt,
+  DateTime? archivedAt,
+  int? color,
+  List<Account> accounts = const [],
+  Set<String> deleted = const {},
+  List<TrashedAccount> trash = const [],
+}) => Vault(
+  VaultRecord(
+    id: id,
+    name: name ?? id,
+    createdAt: createdAt ?? DateTime.utc(2026),
+    archivedAt: archivedAt,
+    color: color,
+  ),
+  (accounts: accounts, deleted: deleted, trash: trash),
+);
 
 /// Account [n], with a secret of its own. [n] is below 1024.
 Account testAccount(int n, {OtpKind kind = OtpKind.totp}) =>

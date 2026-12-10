@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../../../../shared/errors.dart';
-import '../account.dart';
+import '../../../../vault/model/account.dart';
 import '../ga_migration.dart';
 import '../otpauth.dart';
 import 'aegis.dart';

@@ -10,7 +10,7 @@ import '../../../shared/layout.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/pages.dart';
-import '../domain/account.dart';
+import '../../../vault/model/account.dart';
 import '../domain/ga_migration.dart';
 import '../domain/otpauth.dart';
 import 'file_import.dart';

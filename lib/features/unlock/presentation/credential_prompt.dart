@@ -6,7 +6,7 @@ import '../../../shared/errors.dart';
 import '../../../shared/forms.dart';
 import '../../../shared/overlays.dart';
 import '../../../shared/theme/tokens.dart';
-import '../data/secure_key_store.dart';
+import '../../../vault/storage/secure_key_store.dart';
 import 'biometric_option.dart';
 
 /// A passphrase or password field that keeps other apps out: no password

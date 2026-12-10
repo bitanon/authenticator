@@ -4,9 +4,9 @@ import 'package:authenticator/app/app_controller.dart';
 import 'package:authenticator/app/app_scope.dart';
 import 'package:authenticator/app/bootstrap.dart';
 import 'package:authenticator/app/shell/shell_state.dart';
-import 'package:authenticator/features/vault/data/vault_storage.dart';
 import 'package:authenticator/shared/theme/app_theme.dart';
 import 'package:authenticator/shared/theme/material_theme.dart';
+import 'package:authenticator/vault/storage/vault_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

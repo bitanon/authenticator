@@ -3,28 +3,14 @@ import 'dart:typed_data';
 import 'package:hashlib/hashlib.dart'
     show BlockHashBase, HMAC, sha1, sha256, sha512;
 
-import 'account.dart';
+import '../../../vault/model/account.dart';
+import '../../../vault/model/otp_rules.dart';
 import 'code_time.dart';
 
 /// Makes the codes for all three kinds of account. Each code is an HMAC of
 /// an 8-byte counter, cut down by dynamic truncation (RFC 4226). Time-based
 /// kinds count periods since the epoch (RFC 6238).
 abstract final class Otp {
-  /// Supported HMAC algorithms, in their stored spelling.
-  static const algorithms = ['SHA-1', 'SHA-256', 'SHA-512'];
-
-  /// Supported code lengths for TOTP and HOTP.
-  static const digitOptions = [6, 7, 8];
-
-  /// Steam Guard codes are always this long, from [_steamAlphabet].
-  static const steamDigits = 5;
-
-  static const defaultPeriod = 30;
-  static const maxPeriod = 86400;
-
-  /// The largest whole number every platform holds exactly.
-  static const maxCounter = 9007199254740991;
-
   static const _steamAlphabet = '23456789BCDFGHJKMNPQRTVWXY';
   static const _powers = [
     1,
@@ -40,42 +26,6 @@ abstract final class Otp {
 
   // Weak keys let the cache go with its account when the vault closes.
   static final _caches = Expando<_CodeCache>();
-
-  /// [secret] without spaces or padding, in upper case.
-  static String normalizeSecret(String secret) =>
-      secret.replaceAll(RegExp(r'[\s=]'), '').toUpperCase();
-
-  static const _base32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-
-  /// The bytes of a base32 secret, or null when it isn't valid base32.
-  ///
-  /// Bits left over after the last whole byte are ignored, as other
-  /// authenticator apps do, so a key typed without its canonical last
-  /// character still works. A length that leaves 1, 3 or 6 characters in
-  /// the last group of 8 can't come from any byte string and is refused.
-  static Uint8List? decodeSecret(String secret) {
-    final text = normalizeSecret(secret);
-    if (text.isEmpty || const {1, 3, 6}.contains(text.length % 8)) return null;
-    final bytes = Uint8List(text.length * 5 ~/ 8);
-    var buffer = 0;
-    var bits = 0;
-    var index = 0;
-    for (final unit in text.codeUnits) {
-      final value = _base32.indexOf(String.fromCharCode(unit));
-      if (value < 0) return null;
-      // At most 12 bits are held, so the shifts stay exact on the web.
-      buffer = buffer << 5 | value;
-      bits += 5;
-      if (bits >= 8) {
-        bits -= 8;
-        bytes[index++] = buffer >> bits;
-        buffer &= (1 << bits) - 1;
-      }
-    }
-    return bytes;
-  }
-
-  static bool isValidSecret(String secret) => decodeSecret(secret) != null;
 
   /// The code for [counter], which is the time step for time-based kinds.
   static String code({
@@ -96,7 +46,7 @@ abstract final class Otp {
       return (value % _powers[digits]).toString().padLeft(digits, '0');
     }
     final out = StringBuffer();
-    for (var i = 0; i < steamDigits; i++) {
+    for (var i = 0; i < OtpRules.steamDigits; i++) {
       out.write(_steamAlphabet[value % _steamAlphabet.length]);
       value ~/= _steamAlphabet.length;
     }
@@ -131,7 +81,7 @@ abstract final class Otp {
         ahead;
     final cache = _caches[account] ??= _CodeCache();
     return cache.read(counter, () {
-      final key = decodeSecret(account.secret);
+      final key = OtpRules.decodeSecret(account.secret);
       if (key == null) return '-' * account.digits;
       return code(
         kind: account.kind,

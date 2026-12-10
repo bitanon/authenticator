@@ -8,7 +8,7 @@ import '../../../../shared/background_kdf_native.dart'
     if (dart.library.js_interop) '../../../../shared/background_kdf_web.dart';
 import '../../../../shared/errors.dart';
 import '../../../../shared/key_derivation.dart';
-import '../account.dart';
+import '../../../../vault/model/account.dart';
 import '../otpauth.dart';
 
 /// Reads an Aegis export, plain or encrypted. Entries Aegis can hold but

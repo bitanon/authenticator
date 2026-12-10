@@ -5,7 +5,7 @@ import '../../../shared/app_icons.dart';
 import '../../../shared/command_palette.dart';
 import '../../../shared/format.dart';
 import '../../../shared/overlays.dart';
-import '../domain/app_settings.dart';
+import '../../../vault/model/app_settings.dart';
 
 /// Settings the command palette can change, such as "Theme: Dark", with
 /// the current choice marked. Like Settings, it shows only the theme while

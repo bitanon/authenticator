@@ -1,11 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:authenticator/features/accounts/domain/account.dart';
 import 'package:authenticator/features/accounts/domain/ga_migration.dart';
 import 'package:authenticator/features/accounts/domain/otp.dart';
 import 'package:authenticator/features/accounts/domain/otpauth.dart';
 import 'package:authenticator/features/accounts/domain/proto.dart';
+import 'package:authenticator/vault/model/account.dart';
+import 'package:authenticator/vault/model/otp_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hashlib/codecs.dart' show toBase32;
 
@@ -56,7 +57,7 @@ void main() {
           issuer: 'Service $i',
           label: 'user:$i',
           secret: toBase32(utf8.encode('secret number $i'), padding: false),
-          algorithm: Otp.algorithms[i % 3],
+          algorithm: OtpRules.algorithms[i % 3],
           digits: i % 4 == 0 ? 8 : 6,
           counter: i.isEven ? 0 : (1 << 40) + i,
         ),

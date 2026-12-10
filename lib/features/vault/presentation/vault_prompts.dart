@@ -7,8 +7,8 @@ import '../../../shared/forms.dart';
 import '../../../shared/overlays.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
-import '../../accounts/domain/account.dart';
-import '../domain/vault_data.dart';
+import '../../../vault/model/account.dart';
+import '../../../vault/model/vault_data.dart';
 
 /// Copies or moves [account] to another vault in use.
 Future<void> moveOrCopyAccount(BuildContext context, Account account) async {

@@ -6,8 +6,8 @@ import '../../../shared/app_icons.dart';
 import '../../../shared/forms.dart';
 import '../../../shared/overlays.dart';
 import '../../../shared/theme/tokens.dart';
-import '../domain/vault.dart';
-import '../domain/vault_name.dart';
+import '../../../vault/model/vault.dart';
+import '../../../vault/model/vault_name.dart';
 
 /// Asks for the name of a new vault, creates it and shows it.
 Future<void> newVault(BuildContext context) async {

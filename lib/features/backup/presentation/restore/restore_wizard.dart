@@ -8,9 +8,9 @@ import '../../../../shared/layout.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/pages.dart';
+import '../../../../vault/actions/restore_entry.dart';
+import '../../../../vault/storage/backup_file.dart';
 import '../../../unlock/presentation/credential_prompt.dart';
-import '../../application/restore_entry.dart';
-import '../../data/backup_file.dart';
 import 'restore_summary.dart';
 import 'restore_vault_tile.dart';
 
@@ -33,10 +33,9 @@ class _RestoreWizardState extends State<RestoreWizard> {
 
   /// Lets go of the auto-lock hold that the opened backup's keys keep.
   void Function()? _release;
-  final _modes = <String, RestoreMode>{};
 
-  /// The accounts chosen per vault, or null for all of them.
-  final _picks = <String, Set<String>?>{};
+  /// What to do with each vault, by entry ID.
+  final _choices = <String, RestoreChoice>{};
 
   @override
   void dispose() {
@@ -88,8 +87,7 @@ class _RestoreWizardState extends State<RestoreWizard> {
       _backup?.dispose();
       _backup = backup;
       for (final entry in backup.entries) {
-        _modes[entry.id] = entry.modes.first;
-        _picks[entry.id] = null;
+        _choices[entry.id] = (mode: entry.modes.first, accountIds: null);
       }
     });
   }
@@ -123,18 +121,11 @@ class _RestoreWizardState extends State<RestoreWizard> {
                       for (final entry in backup.entries)
                         RestoreVaultTile(
                           entry: entry,
-                          mode: _modes[entry.id]!,
-                          picks: _picks[entry.id],
-                          onMode: (mode) =>
-                              setState(() => _modes[entry.id] = mode),
-                          onPicks: (picks) =>
-                              setState(() => _picks[entry.id] = picks),
+                          choice: _choices[entry.id]!,
+                          onChoice: (choice) =>
+                              setState(() => _choices[entry.id] = choice),
                         ),
-                      RestoreSummary(
-                        backup: backup,
-                        modes: _modes,
-                        picks: _picks,
-                      ),
+                      RestoreSummary(backup: backup, choices: _choices),
                       const SizedBox(height: Space.xl),
                     ],
                   ),

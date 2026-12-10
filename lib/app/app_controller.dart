@@ -1,17 +1,17 @@
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 
-import '../features/accounts/application/account_actions.dart';
-import '../features/backup/application/backup.dart';
-import '../features/backup/application/restore.dart';
-import '../features/settings/domain/app_settings.dart';
-import '../features/unlock/application/passphrase_actions.dart';
-import '../features/unlock/data/secure_key_store.dart';
-import '../features/vault/application/session_controller.dart';
-import '../features/vault/application/vault_actions.dart';
-import '../features/vault/data/vault_storage.dart';
-import '../features/vault/data/vault_store.dart';
-import '../features/vault/domain/vault.dart';
-import '../features/vault/domain/vault_data.dart';
+import '../vault/actions/account_actions.dart';
+import '../vault/actions/backup.dart';
+import '../vault/actions/passphrase_actions.dart';
+import '../vault/actions/restore.dart';
+import '../vault/actions/vault_actions.dart';
+import '../vault/model/app_settings.dart';
+import '../vault/model/vault.dart';
+import '../vault/model/vault_data.dart';
+import '../vault/session/session_controller.dart';
+import '../vault/storage/secure_key_store.dart';
+import '../vault/storage/vault_storage.dart';
+import '../vault/storage/vault_store.dart';
 
 /// The app's state for the UI: whether it is unlocked, its vaults and the
 /// settings. [session], [passphrase], [vaultActions], [accountActions],
@@ -20,20 +20,19 @@ import '../features/vault/domain/vault_data.dart';
 class AppController extends ChangeNotifier {
   AppController({
     VaultRepository repository = const VaultRepository(),
-    this.keys = const SecureKeyStore(),
+    SecureKeyStore keys = const SecureKeyStore(),
     this.newId = newVaultId,
     this.now = DateTime.now,
   }) : store = VaultStore(repository: repository) {
     session = SessionController(store, keys, _changed, now);
-    passphrase = PassphraseActions(store, session, keys, _changed, now, newId);
+    passphrase = PassphraseActions(session, now, newId);
     vaultActions = VaultActions(session, now, newId);
     accountActions = AccountActions(session, now);
     backups = BackupActions(session, now);
-    restores = RestoreActions(store, session, now, newId);
+    restores = RestoreActions(session, now, newId);
   }
 
   final VaultStore store;
-  final SecureKeyStore keys;
   final String Function() newId;
   final DateTime Function() now;
   late final SessionController session;
@@ -60,7 +59,11 @@ class AppController extends ChangeNotifier {
   VaultContents contentsOf(String? id) =>
       (id == null ? null : data.byId(id)?.contents) ?? emptyContents;
 
-  bool get biometricEnabled => store.lock.biometric;
+  /// Whether accounts or the passphrase changed since the last backup, and
+  /// since the reminder was last dismissed.
+  bool get needsBackup => store.backup.needsBackup(data.changedAt);
+
+  bool get biometricEnabled => session.biometric.enabled;
   AppSettings get settings => store.settings;
 
   Future<void> init() async {

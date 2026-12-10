@@ -1,6 +1,7 @@
-import 'package:authenticator/features/accounts/domain/account.dart';
 import 'package:authenticator/features/accounts/domain/otp.dart';
 import 'package:authenticator/features/accounts/domain/otpauth.dart';
+import 'package:authenticator/vault/model/account.dart';
+import 'package:authenticator/vault/model/otp_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _secret = 'JBSWY3DPEHPK3PXP';
@@ -35,7 +36,7 @@ void main() {
       expect(account.label, 'Example');
       expect(account.algorithm, 'SHA-1');
       expect(account.digits, 6);
-      expect(account.period, Otp.defaultPeriod);
+      expect(account.period, OtpRules.defaultPeriod);
     });
 
     test('reads a HOTP counter', () {
@@ -58,7 +59,7 @@ void main() {
       )!;
       for (final account in [steam, encoder]) {
         expect(account.kind, OtpKind.steam);
-        expect(account.digits, Otp.steamDigits);
+        expect(account.digits, OtpRules.steamDigits);
         expect(account.algorithm, 'SHA-1');
         expect(account.label, 'gamer');
       }
@@ -174,11 +175,11 @@ void main() {
       final totp = create();
       expect((totp.period, totp.counter), (60, 0));
       final hotp = create(kind: OtpKind.hotp);
-      expect((hotp.period, hotp.counter), (Otp.defaultPeriod, 5));
+      expect((hotp.period, hotp.counter), (OtpRules.defaultPeriod, 5));
       final steam = create(kind: OtpKind.steam);
       expect(
         (steam.algorithm, steam.digits, steam.period, steam.counter),
-        ('SHA-1', Otp.steamDigits, Otp.defaultPeriod, 0),
+        ('SHA-1', OtpRules.steamDigits, OtpRules.defaultPeriod, 0),
       );
       for (final account in [totp, hotp, steam]) {
         expect(account.isUsable, isTrue, reason: account.kind.name);

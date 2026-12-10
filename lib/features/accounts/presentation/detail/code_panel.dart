@@ -8,8 +8,8 @@ import '../../../../shared/theme/tokens.dart';
 import '../../../../shared/util.dart';
 import '../../../../shared/widgets/basics.dart';
 import '../../../../shared/widgets/countdown_ring.dart';
+import '../../../../vault/model/account.dart';
 import '../../../vault/presentation/accounts/account_row.dart';
-import '../../domain/account.dart';
 import '../../domain/otp.dart';
 
 /// The current code, large, with the next one for time-based codes or the

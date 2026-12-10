@@ -1,5 +1,5 @@
-import 'package:authenticator/features/accounts/domain/account.dart';
-import 'package:authenticator/features/vault/domain/vault_data.dart';
+import 'package:authenticator/vault/model/account.dart';
+import 'package:authenticator/vault/model/vault_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The fixtures in test/fixtures/formats were sealed with Python's

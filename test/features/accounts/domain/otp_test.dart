@@ -1,8 +1,9 @@
 import 'dart:convert';
 
-import 'package:authenticator/features/accounts/domain/account.dart';
 import 'package:authenticator/features/accounts/domain/otp.dart';
 import 'package:authenticator/features/accounts/domain/otpauth.dart';
+import 'package:authenticator/vault/model/account.dart';
+import 'package:authenticator/vault/model/otp_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The RFC 4226 secret, "12345678901234567890", in base32.
@@ -41,7 +42,7 @@ void main() {
     test('keeps counters past 32 bits exact', () {
       // Computed with Node's crypto module.
       expect(hotp(8589934597), '065679');
-      expect(hotp(Otp.maxCounter, digits: 8), '41891307');
+      expect(hotp(OtpRules.maxCounter, digits: 8), '41891307');
     });
   });
 
@@ -62,7 +63,7 @@ void main() {
     ];
     for (final (seconds, codes) in table) {
       final at = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
-      for (final (index, algorithm) in Otp.algorithms.indexed) {
+      for (final (index, algorithm) in OtpRules.algorithms.indexed) {
         final code = Otp.code(
           kind: OtpKind.totp,
           key: utf8.encode(keys[algorithm]!),
@@ -77,12 +78,12 @@ void main() {
 
   test('Steam codes use the Steam alphabet', () {
     // Computed with Node's crypto module.
-    final key = Otp.decodeSecret('STEAMGUARDTESTSECRETKEY2')!;
+    final key = OtpRules.decodeSecret('STEAMGUARDTESTSECRETKEY2')!;
     String steam(int counter) => Otp.code(
       kind: OtpKind.steam,
       key: key,
       algorithm: 'SHA-1',
-      digits: Otp.steamDigits,
+      digits: OtpRules.steamDigits,
       counter: counter,
     );
     expect(steam(56666666), '5NR8F');
@@ -116,47 +117,6 @@ void main() {
       final step = Otp.step(30);
       expect(Otp.current(account), anyOf(hotp(step), hotp(step + 1)));
       expect(Otp.next(account), anyOf(hotp(step + 1), hotp(step + 2)));
-    });
-  });
-
-  group('secrets', () {
-    test('ignore case, spaces and padding', () {
-      final bytes = Otp.decodeSecret('JBSWY3DPEHPK3PXP');
-      expect(bytes, [72, 101, 108, 108, 111, 33, 0xDE, 0xAD, 0xBE, 0xEF]);
-      expect(Otp.decodeSecret('jbsw y3dp ehpk 3pxp'), bytes);
-      expect(Otp.decodeSecret('JBSWY3DPEHPK3PXP===='), bytes);
-      expect(Otp.normalizeSecret(' jbsw\ty3dp= '), 'JBSWY3DP');
-    });
-
-    test('may leave out the padding of a short last block', () {
-      expect(Otp.decodeSecret('mfrgg'), utf8.encode('abc'));
-    });
-
-    test('reject text that is not base32', () {
-      for (final secret in ['', '   ', '====', '1234', 'ABC!', 'JBSW Y3D8']) {
-        expect(Otp.decodeSecret(secret), isNull, reason: secret);
-        expect(Otp.isValidSecret(secret), isFalse, reason: secret);
-      }
-    });
-
-    test('ignore bits left over after the last byte, as other apps do', () {
-      // "foob" is MZXW6YQ; the last character of MZXW6YR adds a stray bit.
-      expect(Otp.decodeSecret('MZXW6YQ'), utf8.encode('foob'));
-      expect(Otp.decodeSecret('MZXW6YR'), utf8.encode('foob'));
-    });
-
-    test('reject lengths no byte string has', () {
-      for (final secret in ['A', 'AAA', 'AAAAAA', 'JBSWY3DPE']) {
-        expect(Otp.decodeSecret(secret), isNull, reason: secret);
-      }
-      expect(
-        validateSecret('JBSWY3DPE'),
-        'This setup key looks incomplete. Check it and try again.',
-      );
-      expect(
-        validateSecret('JBSW!'),
-        'Use the letters A to Z and the digits 2 to 7 from the setup key',
-      );
     });
   });
 

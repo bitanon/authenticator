@@ -13,8 +13,8 @@ import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/pages.dart';
+import '../../../vault/model/vault_data.dart';
 import '../../accounts/presentation/detail/account_details_table.dart';
-import '../domain/vault_data.dart';
 import 'restorable_sheet.dart';
 
 const trashPage = ShellPage('trash', _build, ofVault: true);

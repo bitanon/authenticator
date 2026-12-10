@@ -2,14 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_actions.dart';
 import '../../../app/app_scope.dart';
-import '../../../shared/actions.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/format.dart';
 import '../../../shared/overlays.dart';
 import '../../../shared/theme/tokens.dart';
+import '../../../vault/model/vault_data.dart';
 import '../../accounts/presentation/export_screen.dart';
 import '../../unlock/presentation/credential_prompt.dart';
-import '../../vault/domain/vault_data.dart';
 import '../../vault/presentation/trash_screen.dart';
 import '../../vault/presentation/vault_list/vault_menu.dart';
 import '../../vault/presentation/vault_name_prompt.dart';
@@ -25,18 +24,11 @@ class VaultSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shell = AppScope.shellOf(context);
-    ListTile row(AppAction action, VoidCallback onTap, {String? value}) =>
-        ListTile(
-          leading: SettingIcon(action.icon),
-          title: Text(action.label),
-          trailing: SettingTrailing(value: value),
-          onTap: onTap,
-        );
     return SettingsCard(
       children: [
-        row(
+        ActionRow(
           AppActions.rename,
-          () => renameVault(context, vault.record),
+          onTap: () => renameVault(context, vault.record),
           value: vault.name,
         ),
         ListTile(
@@ -63,19 +55,18 @@ class VaultSection extends StatelessWidget {
             }
           },
         ),
-        row(
+        ActionRow(
           AppActions.trash,
-          () => shell.open(trashPage),
+          onTap: () => shell.open(trashPage),
           value: switch (vault.contents.trash.length) {
             0 => 'Empty',
             final count => countLabel(count, 'account'),
           },
         ),
-        ListTile(
-          leading: SettingIcon(AppActions.archiveVault.icon, plain: true),
-          title: Text(AppActions.archiveVault.label),
-          trailing: const SettingTrailing(),
+        ActionRow(
+          AppActions.archiveVault,
           onTap: () => archiveVault(context, vault.record),
+          plain: true,
         ),
       ],
     );

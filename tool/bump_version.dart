@@ -9,7 +9,7 @@
 //   dart run tool/bump_version.dart 1.4.0
 import 'dart:io';
 
-const _settings = 'lib/features/settings/domain/app_settings.dart';
+const _versionFile = 'lib/app/app_version.dart';
 final _pubspecVersion = RegExp(
   r'^version:\s*(\d+)\.(\d+)\.(\d+)\+(\d+)\s*$',
   multiLine: true,
@@ -20,7 +20,7 @@ final _plain = RegExp(r'^\d+\.\d+\.\d+$');
 void main(List<String> args) {
   if (args.length != 1) return _usage();
   final pubspec = File('pubspec.yaml');
-  final settings = File(_settings);
+  final versionFile = File(_versionFile);
   final pubspecText = pubspec.readAsStringSync();
   final match = _pubspecVersion.firstMatch(pubspecText);
   if (match == null) {
@@ -44,8 +44,8 @@ void main(List<String> args) {
   pubspec.writeAsStringSync(
     pubspecText.replaceFirst(_pubspecVersion, 'version: $full'),
   );
-  settings.writeAsStringSync(
-    settings.readAsStringSync().replaceFirst(
+  versionFile.writeAsStringSync(
+    versionFile.readAsStringSync().replaceFirst(
       _appVersion,
       "appVersion = '$next'",
     ),

@@ -1,5 +1,5 @@
 import '../../../../shared/errors.dart';
-import '../account.dart';
+import '../../../../vault/model/account.dart';
 import '../otpauth.dart';
 
 /// Reads the codes in a plain Bitwarden export: each item's `login.totp`,

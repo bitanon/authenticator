@@ -5,9 +5,9 @@ import '../../../../app/app_scope.dart';
 import '../../../../shared/actions.dart';
 import '../../../../shared/overlays.dart';
 import '../../../../shared/theme/tokens.dart';
+import '../../../../vault/model/account.dart';
 import '../../../unlock/presentation/credential_prompt.dart';
 import '../../../vault/presentation/vault_prompts.dart';
-import '../../domain/account.dart';
 import '../export_screen.dart';
 
 /// Pin, Export, and Move or copy for one account.

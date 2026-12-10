@@ -9,7 +9,7 @@ import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/pages.dart';
-import '../domain/vault_data.dart';
+import '../../../vault/model/vault_data.dart';
 import 'restorable_sheet.dart';
 
 const archivedVaultsPage = ShellPage('archived-vaults', _build);
