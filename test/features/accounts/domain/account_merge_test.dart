@@ -128,6 +128,38 @@ void main() {
       );
     });
 
+    test('a HOTP duplicate passes its higher counter on', () {
+      final local = _account('a', kind: OtpKind.hotp, counter: 5);
+      final twin = _account('b', kind: OtpKind.hotp, counter: 9);
+      final duplicates = <Account>[];
+      final merged = mergeVaultAccounts(
+        [local],
+        [twin],
+        onDuplicate: duplicates.add,
+      );
+      expect(merged.single.id, local.id);
+      expect(merged.single.counter, 9);
+      expect(duplicates, [twin]);
+    });
+
+    test('adds incoming accounts that share a credential once', () {
+      final first = _account('b');
+      final second = _account('c');
+      final duplicates = <Account>[];
+      final merged = mergeVaultAccounts(
+        const [],
+        [first, second],
+        onDuplicate: duplicates.add,
+      );
+      expect(merged, [first]);
+      expect(duplicates, [second]);
+      // And none of them when the vault holds it already.
+      expect(
+        mergeVaultAccounts([_account('a')], [first, second]),
+        hasLength(1),
+      );
+    });
+
     test('reports a credential it already has under another ID', () {
       final local = _account('a');
       final twin = _account('b');

@@ -4,16 +4,30 @@ on:
   push:
     branches:
       - '**'
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
   workflow_dispatch:
   workflow_call:
 
 permissions:
   contents: read
 
+# A newer push to the same branch replaces a run still going. Called from
+# Build packages, the group carries that workflow's name instead.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
 jobs:
-  test:
-    name: Analyze and test
+  checks:
+    name: Analyze and check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -28,6 +42,23 @@ jobs:
       - run: flutter analyze --no-pub
       - name: Check project consistency
         run: dart run tool/check_consistency.dart
+
+  test:
+    name: Test on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      # Windows runners turn line endings into CRLF by default, which the
+      # fixtures and known answers don't expect.
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: ./.github/actions/setup-flutter
       - run: flutter test --no-pub
 
   web:
@@ -40,5 +71,5 @@ jobs:
       - name: Build web app and its key worker
         run: |
           node tool/prepare_web.mjs
-          dart compile js -O2 tool/vault_kdf_worker.dart -o web/vault-kdf.js
+          dart compile js -O2 tool/kdf_worker.dart -o web/kdf-worker.js
           flutter build web --release --no-pub --no-web-resources-cdn

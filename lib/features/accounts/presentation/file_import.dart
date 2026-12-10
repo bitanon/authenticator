@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +5,7 @@ import '../../../app/app_scope.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/errors.dart';
 import '../../../shared/overlays.dart';
+import '../../../shared/read_picked.dart';
 import '../../unlock/presentation/credential_prompt.dart';
 import '../domain/import/account_file.dart';
 import 'review_list.dart';
@@ -15,8 +14,12 @@ import 'review_list.dart';
 /// when it is encrypted, and opens the review list.
 Future<void> importAccountFile(BuildContext context) async {
   final shell = AppScope.shellOf(context);
+  final autoLock = AppScope.appOf(context).session.autoLock;
   String? text;
-  await runAction(context, () async => text = await _pick());
+  await runAction(
+    context,
+    () async => text = await autoLock.whileAway(_pick),
+  );
   final chosen = text;
   if (chosen == null || !context.mounted) return;
   AccountFile? file;
@@ -59,13 +62,7 @@ Future<String?> _pick() async {
   );
   if (file == null) return null;
   try {
-    final size = await file.length();
-    if (size != null && size > maxAccountFileLength) throw AppError.tooLarge;
-    final bytes = await file.readAsBytes();
-    if (bytes.length > maxAccountFileLength) throw AppError.tooLarge;
-    return utf8.decode(bytes);
-  } on FormatException {
-    throw AppError.unsupportedFile;
+    return await readPickedText(file, maxAccountFileLength);
   } finally {
     await clearPickedCopies();
   }

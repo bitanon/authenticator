@@ -1,0 +1,43 @@
+name: Report a problem
+description: Something in the app doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Never paste setup keys, codes, passphrases, backup files or
+        screenshots that show them. For a security problem, use the private
+        security report instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+      placeholder: |
+        1. Open a vault
+        2. ...
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings, About.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Android, iOS, macOS, Windows, Linux, Web]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and system version
+      placeholder: Pixel 8, Android 16

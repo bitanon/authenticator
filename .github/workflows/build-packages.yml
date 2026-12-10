@@ -117,6 +117,9 @@ jobs:
   ios:
     name: iOS
     runs-on: macos-latest
+    env:
+      SIGNING: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 != '' && secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' && secrets.APPLE_TEAM_ID != '' }}
+      UPLOAD: ${{ secrets.APP_STORE_CONNECT_KEY_BASE64 != '' && secrets.APP_STORE_CONNECT_KEY_ID != '' && secrets.APP_STORE_CONNECT_ISSUER_ID != '' }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -125,23 +128,97 @@ jobs:
         uses: ./.github/actions/setup-flutter
 
       - name: Build unsigned iOS app
+        if: env.SIGNING != 'true'
         run: flutter build ios --release --no-codesign --no-pub
 
       - name: Package unsigned iOS app
+        if: env.SIGNING != 'true'
         run: ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app Authenticator-iOS.zip
 
+      - name: Import iOS distribution certificate
+        if: env.SIGNING == 'true'
+        uses: ./.github/actions/apple-keychain
+        with:
+          certificate: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          password: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+
+      # Signs only the app target, by hand, with the App Store profile.
+      - name: Install provisioning profile and set app signing
+        if: env.SIGNING == 'true'
+        env:
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          profile="$RUNNER_TEMP/app.mobileprovision"
+          printf '%s' "$PROFILE_BASE64" | base64 --decode > "$profile"
+          security cms -D -i "$profile" > "$RUNNER_TEMP/profile.plist"
+          uuid=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")
+          export PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/profile.plist")
+          for dir in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$dir"
+            cp "$profile" "$dir/$uuid.mobileprovision"
+          done
+          perl -0pi -e 's|(\t+)(CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\n)|$1$2$1CODE_SIGN_STYLE = Manual;\n$1DEVELOPMENT_TEAM = $ENV{APPLE_TEAM_ID};\n$1CODE_SIGN_IDENTITY = "Apple Distribution";\n$1"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n$1PROVISIONING_PROFILE_SPECIFIER = "$ENV{PROFILE_NAME}";\n|g' ios/Runner.xcodeproj/project.pbxproj
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>teamID</key>
+            <string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>dev.bitanon.authenticator</key>
+              <string>$PROFILE_NAME</string>
+            </dict>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Build signed iOS app
+        if: env.SIGNING == 'true'
+        run: |
+          flutter build ipa --release --no-pub --export-options-plist "$RUNNER_TEMP/ExportOptions.plist"
+          cp build/ios/ipa/*.ipa Authenticator-iOS.ipa
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        name: Upload iOS archive
+        name: Upload iOS app
         with:
           name: ios
-          path: Authenticator-iOS.zip
+          path: Authenticator-iOS.*
           if-no-files-found: error
           archive: false
           retention-days: 7
 
+      - name: Upload to TestFlight
+        if: env.SIGNING == 'true' && env.UPLOAD == 'true' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_BASE64 }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$KEY_BASE64" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
+          xcrun altool --upload-app --type ios --file Authenticator-iOS.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          if [ -n "${KEYCHAIN_PATH:-}" ]; then security delete-keychain "$KEYCHAIN_PATH" || true; fi
+          rm -rf "$HOME/.appstoreconnect/private_keys" "$RUNNER_TEMP"/*.mobileprovision
+
   macos:
     name: macOS (universal)
     runs-on: macos-15
+    env:
+      SIGNING: ${{ secrets.MACOS_DEVELOPER_ID_CERTIFICATE_BASE64 != '' && secrets.APPLE_TEAM_ID != '' }}
+      NOTARIZING: ${{ secrets.APP_STORE_CONNECT_KEY_BASE64 != '' && secrets.APP_STORE_CONNECT_KEY_ID != '' && secrets.APP_STORE_CONNECT_ISSUER_ID != '' }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -162,6 +239,52 @@ jobs:
           APP_EXECUTABLE="$APP_PATH/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Contents/Info.plist")"
           lipo "$APP_EXECUTABLE" -verify_arch x86_64 arm64
           printf 'APP_PATH=%s\n' "$APP_PATH" >> "$GITHUB_ENV"
+
+      - name: Import Developer ID certificate
+        if: env.SIGNING == 'true'
+        uses: ./.github/actions/apple-keychain
+        with:
+          certificate: ${{ secrets.MACOS_DEVELOPER_ID_CERTIFICATE_BASE64 }}
+          password: ${{ secrets.MACOS_DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+
+      # Frameworks first, then the app with its entitlements, all with the
+      # hardened runtime that notarization asks for.
+      - name: Sign macOS app
+        if: env.SIGNING == 'true'
+        env:
+          PROFILE_BASE64: ${{ secrets.MACOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PROFILE_BASE64" ]; then
+            printf '%s' "$PROFILE_BASE64" | base64 --decode > "$APP_PATH/Contents/embedded.provisionprofile"
+          fi
+          sign() {
+            codesign --force --timestamp --options runtime --keychain "$KEYCHAIN_PATH" --sign "$SIGNING_IDENTITY" "$@"
+          }
+          find "$APP_PATH/Contents/Frameworks" -mindepth 1 -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -print0 |
+            while IFS= read -r -d '' item; do sign "$item"; done
+          sign --entitlements macos/Runner/Release.entitlements "$APP_PATH"
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+
+      - name: Prepare notarization key
+        if: env.SIGNING == 'true' && env.NOTARIZING == 'true'
+        env:
+          KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_BASE64 }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey_notary.p8"
+          printf '%s' "$KEY_BASE64" | base64 --decode > "$key"
+          printf 'NOTARY_KEY=%s\n' "$key" >> "$GITHUB_ENV"
+
+      - name: Notarize and staple macOS app
+        if: env.SIGNING == 'true' && env.NOTARIZING == 'true'
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$RUNNER_TEMP/notarize-app.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize-app.zip" --key "$NOTARY_KEY" --key-id "$KEY_ID" --issuer "$ISSUER_ID" --wait
+          xcrun stapler staple "$APP_PATH"
 
       - name: Package macOS ZIP
         run: ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" Authenticator-macOS.zip
@@ -186,6 +309,17 @@ jobs:
       - name: Create macOS disk image
         run: hdiutil create -volname "Authenticator" -srcfolder "$DMG_ROOT" -ov -format UDZO Authenticator-macOS.dmg
 
+      - name: Sign, notarize and staple macOS disk image
+        if: env.SIGNING == 'true' && env.NOTARIZING == 'true'
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          codesign --force --timestamp --keychain "$KEYCHAIN_PATH" --sign "$SIGNING_IDENTITY" Authenticator-macOS.dmg
+          xcrun notarytool submit Authenticator-macOS.dmg --key "$NOTARY_KEY" --key-id "$KEY_ID" --issuer "$ISSUER_ID" --wait
+          xcrun stapler staple Authenticator-macOS.dmg
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         name: Upload macOS DMG
         with:
@@ -195,9 +329,17 @@ jobs:
           archive: false
           retention-days: 7
 
+      - name: Remove signing material
+        if: always()
+        run: |
+          if [ -n "${KEYCHAIN_PATH:-}" ]; then security delete-keychain "$KEYCHAIN_PATH" || true; fi
+          if [ -n "${NOTARY_KEY:-}" ]; then rm -f "$NOTARY_KEY"; fi
+
   windows:
     name: Windows x64
     runs-on: windows-latest
+    env:
+      SIGNING: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 != '' }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -207,6 +349,30 @@ jobs:
 
       - name: Build Windows app
         run: flutter build windows --release --no-pub
+
+      - name: Prepare Windows code signing
+        if: env.SIGNING == 'true'
+        shell: pwsh
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+        run: |
+          $certificate = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($certificate, [Convert]::FromBase64String($env:CERTIFICATE_BASE64))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { throw 'signtool.exe not found' }
+          Add-Content $env:GITHUB_ENV "SIGNTOOL=$($signtool.FullName)"
+          Add-Content $env:GITHUB_ENV "SIGNING_CERTIFICATE=$certificate"
+
+      - name: Sign Windows app
+        if: env.SIGNING == 'true'
+        shell: pwsh
+        env:
+          CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $files = Get-ChildItem build\windows\x64\runner\Release -Recurse -Include *.exe, *.dll
+          & $env:SIGNTOOL sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $env:SIGNING_CERTIFICATE /p $env:CERTIFICATE_PASSWORD $files.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Package Windows portable ZIP
         shell: pwsh
@@ -239,6 +405,16 @@ jobs:
           & $compiler "/DAppVersion=$env:APP_VERSION" "/DAppArchitecture=x64" windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Sign Windows installer
+        if: env.SIGNING == 'true'
+        shell: pwsh
+        env:
+          CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $installer = Get-ChildItem build\windows\installer\Authenticator-Windows-Setup-x64-*.exe
+          & $env:SIGNTOOL sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $env:SIGNING_CERTIFICATE /p $env:CERTIFICATE_PASSWORD $installer.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         name: Upload Windows installer
         with:
@@ -247,6 +423,12 @@ jobs:
           if-no-files-found: error
           archive: false
           retention-days: 7
+
+      - name: Remove signing certificate
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:SIGNING_CERTIFICATE) { Remove-Item -Force -ErrorAction SilentlyContinue $env:SIGNING_CERTIFICATE }
 
   linux:
     name: Linux amd64
@@ -322,7 +504,7 @@ jobs:
       - name: Build web app
         run: |
           node tool/prepare_web.mjs
-          dart compile js -O2 tool/vault_kdf_worker.dart -o web/vault-kdf.js
+          dart compile js -O2 tool/kdf_worker.dart -o web/kdf-worker.js
           flutter build web --release --no-pub --no-web-resources-cdn
 
       - name: Package web distribution
@@ -351,11 +533,39 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Check the tag matches the app version
+        run: |
+          version=$(awk '/^version:/ { sub(/\r$/, ""); sub(/\+.*/, "", $2); print $2; exit }' pubspec.yaml)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version $version in pubspec.yaml" >&2
+            exit 1
+          fi
+
       - name: Download build artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           path: release
+
+      - name: Gather packages and their checksums
+        run: |
+          set -euo pipefail
+          mkdir packages
+          cp release/android-*/* release/ios/* release/macos-*/* \
+            release/windows-x64-*/* release/linux-amd64-*/* \
+            release/Authenticator-Web/*.zip packages/
+          (cd packages && sha256sum -- * > SHA256SUMS)
+          cat packages/SHA256SUMS
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-checksums: packages/SHA256SUMS
 
       - name: Stage candidate packages for signing and device checks
         env:
@@ -365,9 +575,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "Authenticator $GITHUB_REF_NAME" \
             --draft --generate-notes \
-            release/android-*/* \
-            release/ios/* \
-            release/macos-*/* \
-            release/windows-x64-*/* \
-            release/linux-amd64-*/* \
-            release/Authenticator-Web/*.zip
+            packages/*

@@ -18,7 +18,6 @@ Future<void> copyCode(BuildContext context, Account account) => copyText(
   context,
   Otp.current(account),
   '${account.name} copied',
-  sensitive: false,
 );
 
 /// A code read aloud one digit at a time.

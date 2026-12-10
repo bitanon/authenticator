@@ -1,0 +1,21 @@
+# Weekly pull requests for the pinned actions and the pub packages. Read
+# each package's changelog and `flutter pub outdated` advisories before
+# merging.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - '*'
+
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

@@ -31,6 +31,9 @@ class RestoreWizard extends StatefulWidget {
 
 class _RestoreWizardState extends State<RestoreWizard> {
   OpenedBackup? _backup;
+
+  /// Lets go of the auto-lock hold that the opened backup's keys keep.
+  void Function()? _release;
   final _modes = <String, RestoreMode>{};
 
   /// The accounts chosen per vault, or null for all of them.
@@ -39,14 +42,24 @@ class _RestoreWizardState extends State<RestoreWizard> {
   @override
   void dispose() {
     _backup?.dispose();
+    _release?.call();
     super.dispose();
   }
 
   Future<void> _choose() async {
     final app = AppScope.appOf(context);
-    final file = await BackupFile.pick();
+    final file = await app.session.autoLock.whileAway(BackupFile.pick);
     if (file == null || !mounted) return;
     OpenedBackup? opened;
+    // A backup that opens after the prompt closed, such as on a lock, has
+    // no one to wipe its keys, so it is wiped here.
+    var waiting = true;
+    void keep(OpenedBackup result) {
+      if (!waiting) return result.dispose();
+      opened?.dispose();
+      opened = result;
+    }
+
     try {
       opened = await app.restores.openBackup(file.text);
     } on AppError catch (error) {
@@ -59,17 +72,16 @@ class _RestoreWizardState extends State<RestoreWizard> {
             : 'Enter the passphrase this vault had when it was backed up.',
         label: file.isBundle ? 'Backup password' : 'Passphrase',
         action: 'Unlock',
-        onSubmit: (password) async => opened = await app.restores.openBackup(
-          file.text,
-          password: password,
+        onSubmit: (password) async => keep(
+          await app.restores.openBackup(file.text, password: password),
         ),
         // A single vault in use here opens with this device's key for it.
         biometricVault: file.isBundle ? null : file.id,
-        onBiometric: () async => opened = await app.restores.openBackup(
-          file.text,
-          biometric: true,
-        ),
+        onBiometric: () async =>
+            keep(await app.restores.openBackup(file.text, biometric: true)),
       );
+    } finally {
+      waiting = false;
     }
     final backup = opened;
     if (backup == null) return;
@@ -83,6 +95,8 @@ class _RestoreWizardState extends State<RestoreWizard> {
       rethrow;
     }
     if (!mounted) return backup.dispose();
+    // The keys it holds lock with the app, open vault or not.
+    _release ??= app.session.autoLock.hold();
     setState(() {
       _backup?.dispose();
       _backup = backup;

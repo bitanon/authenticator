@@ -5,6 +5,7 @@ import '../../unlock/data/secure_key_store.dart';
 import '../data/vault_store.dart';
 import '../domain/passphrase.dart';
 import '../domain/vault.dart';
+import '../domain/vault_name.dart';
 import 'session_controller.dart';
 import 'vault_session.dart';
 
@@ -156,7 +157,13 @@ class VaultActions {
   /// Turns on biometric unlock for the open vault, after one biometric
   /// check. Throws [AppError.biometricCheckFailed] when it doesn't pass.
   Future<void> enableBiometric() => session.withSession((open) async {
-    await keys.enroll(open.id, open.key);
+    // A lock during the prompt wipes the session key, so cache a copy.
+    final key = Uint8List.fromList(open.key);
+    try {
+      await keys.enroll(open.id, key);
+    } finally {
+      wipeKey(key);
+    }
     await _setBiometricFlag(open.id, true);
   });
 
@@ -166,6 +173,7 @@ class VaultActions {
   Future<void> disableBiometric(String passphrase) =>
       session.withSession((open) async {
         wipeKey((await session.checkPassphrase(open.id, passphrase)).key);
+        session.ensure(open);
         await _clearKey(open.id);
         await _setBiometricFlag(open.id, false);
       });
@@ -194,9 +202,14 @@ class VaultActions {
     }
     if (next == current) throw const AppError.invalidInput(samePassphrase);
     wipeKey((await session.checkPassphrase(old.id, current)).key);
+    session.ensure(old);
     final had = store.activeRecord(old.id).biometric;
     final want = biometric ?? had;
     final fresh = await VaultSession.create(old.id, next, payload: old.payload);
+    if (!identical(old, session.current)) {
+      fresh.wipe();
+      throw AppError.sessionChanged;
+    }
     final record = store
         .activeRecord(old.id)
         .copyWith(changedAt: now(), biometric: want && had);

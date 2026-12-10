@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:authenticator/features/vault/application/passphrase_wait.dart';
 import 'package:authenticator/features/vault/application/session_controller.dart';
 import 'package:authenticator/shared/errors.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +55,38 @@ void main() {
       expect(session().waitFor(id), Duration.zero);
     },
   );
+
+  test('the wait outlasts a restart of the app', () async {
+    session().lock();
+    await expectLater(
+      session().unlock(id, 'Wrong horse 1!'),
+      throwsA(AppError.wrongCredential),
+    );
+    final restarted = await h.secondWindow();
+    addTearDown(restarted.dispose);
+    expect(restarted.session.waitFor(id), const Duration(seconds: 1));
+    await expectLater(
+      restarted.session.unlock(id, passphrase),
+      throwsA(AppError.tooManyTries),
+    );
+  });
+
+  test('a clock set back waits no longer than the longest wait', () async {
+    session().lock();
+    await expectLater(
+      session().unlock(id, 'Wrong horse 1!'),
+      throwsA(AppError.wrongCredential),
+    );
+    h.clock.advance(const Duration(hours: -5));
+    expect(session().waitFor(id), PassphraseWait.max);
+    await expectLater(
+      session().unlock(id, passphrase),
+      throwsA(AppError.tooManyTries),
+    );
+    h.clock.advance(PassphraseWait.max);
+    expect(await session().unlock(id, passphrase), isTrue);
+    expect(h.app.vaultById(id)!.wrongTries, isNull);
+  });
 
   test('a lock cancels an unlock that is still waiting', () async {
     session().lock();

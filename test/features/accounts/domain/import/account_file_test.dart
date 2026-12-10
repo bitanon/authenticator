@@ -70,10 +70,32 @@ void main() {
     });
 
     test('refuses scrypt settings that would exhaust memory', () {
+      for (final (n, r, p) in [
+        (1 << 20, 8, 1),
+        // 128 * r * n overflows to a small number on 64 bits.
+        (2, 4683743612465315840, 2),
+        (1 << 15, 8, 5),
+        (3, 8, 1),
+      ]) {
+        final json = jsonDecode(_fixture('aegis_encrypted.json')) as Map;
+        final slots = (json['header'] as Map)['slots'] as List;
+        (slots[1] as Map)
+          ..['n'] = n
+          ..['r'] = r
+          ..['p'] = p;
+        expect(
+          parseAccountFile(jsonEncode(json), password: 'test'),
+          _throws(AppError.unsupportedFile),
+          reason: '$n $r $p',
+        );
+      }
+    });
+
+    test('refuses a file with many password slots', () {
       final json = jsonDecode(_fixture('aegis_encrypted.json')) as Map;
-      final slots = (json['header'] as Map)['slots'] as List;
-      final slot = slots[1] as Map;
-      slot['n'] = 1 << 20;
+      final header = json['header'] as Map;
+      final slot = (header['slots'] as List)[1];
+      header['slots'] = List.filled(5, slot);
       expect(
         parseAccountFile(jsonEncode(json), password: 'test'),
         _throws(AppError.unsupportedFile),
@@ -178,6 +200,16 @@ void main() {
         reason: text,
       );
     }
+  });
+
+  test('refuses more accounts than one import may add', () {
+    final line = 'otpauth://totp/a?secret=JBSWY3DPEHPK3PXP';
+    final lines = List.filled(maxImportAccounts + 1, line).join('\n');
+    expect(parseAccountFile(lines), _throws(AppError.tooManyAccounts));
+    final andOtp = jsonEncode(
+      List.filled(maxImportAccounts + 1, <String, Object>{}),
+    );
+    expect(parseAccountFile(andOtp), _throws(AppError.tooManyAccounts));
   });
 
   test('refuses files past the size limit', () {

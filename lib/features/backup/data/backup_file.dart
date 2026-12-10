@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
@@ -7,6 +6,7 @@ import 'package:flutter/foundation.dart'
 import 'package:hashlib/codecs.dart' show toBase58;
 
 import '../../../shared/errors.dart';
+import '../../../shared/read_picked.dart';
 import '../../vault/data/vault_crypto.dart';
 import '../../vault/domain/vault.dart';
 import 'save_options.dart' if (dart.library.js_interop) 'save_options_web.dart';
@@ -67,20 +67,10 @@ abstract final class BackupFile {
     if (file.extension?.toLowerCase() != extension) {
       throw AppError.unsupportedFile;
     }
-    const max = VaultCrypto.maxBundleLength;
-    final size = await file.length();
-    if (size != null && size > max) throw AppError.tooLarge;
-    final builder = BytesBuilder(copy: false);
-    await for (final chunk in file.readAsByteStream()) {
-      if (chunk.length > max - builder.length) throw AppError.tooLarge;
-      builder.add(chunk);
-    }
-    final String text;
-    try {
-      text = utf8.decode(builder.takeBytes()).trim();
-    } on FormatException {
-      throw AppError.unsupportedFile;
-    }
+    final text = (await readPickedText(
+      file,
+      VaultCrypto.maxBundleLength,
+    )).trim();
     final id = VaultCrypto.envelopeId(text);
     return (text: text, id: id, isBundle: id == allVaultsId);
   }

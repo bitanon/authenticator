@@ -54,21 +54,25 @@ List<Account> newAccounts(List<Account> accounts, List<Account> items) {
 ///
 /// Accounts match by ID. The newer edit wins and a tie keeps the local copy.
 /// A HOTP account keeps the higher of the two counters, so no code is
-/// offered twice. The same ID with a different credential is rejected. An
-/// incoming account whose credential belongs to exactly one local account
-/// under another ID is reported through [onDuplicate] and left out.
-/// Everything else is added.
+/// offered twice. The same ID with a different credential is rejected.
+///
+/// An incoming account whose credential the vault already holds under
+/// another ID is a duplicate: it is reported through [onDuplicate] and left
+/// out, and a HOTP account that holds it takes the higher counter. Incoming
+/// accounts that share a credential are added once. Everything else is
+/// added.
 List<Account> mergeVaultAccounts(
   List<Account> local,
   List<Account> incoming, {
   void Function(Account duplicate)? onDuplicate,
 }) {
   final byId = _latestById(local);
-  final incomingById = _latestById(incoming);
-  final localCredentials = _uniqueCredentials(byId.values);
-  final incomingCredentials = _uniqueCredentials(incomingById.values);
-
-  for (final item in incomingById.values) {
+  // Each credential and the ID of the first account that holds it.
+  final holders = <_Credential, String>{
+    for (final account in byId.values.toList().reversed)
+      ?_credential(account): account.id,
+  };
+  for (final item in _latestById(incoming).values) {
     final key = _credential(item);
     final existing = byId[item.id];
     if (existing != null) {
@@ -79,14 +83,16 @@ List<Account> mergeVaultAccounts(
       );
       continue;
     }
-    final twin = localCredentials[key];
-    if (twin != null &&
-        incomingCredentials[key] != null &&
-        !incomingById.containsKey(twin.id)) {
+    final holder = key == null ? null : byId[holders[key]];
+    if (holder != null) {
+      if (item.counter > holder.counter) {
+        byId[holder.id] = holder.copyWith(counter: item.counter);
+      }
       onDuplicate?.call(item);
       continue;
     }
     byId[item.id] = item;
+    if (key != null) holders[key] = item.id;
   }
   return byId.values.toList();
 }
@@ -98,16 +104,6 @@ Map<String, Account> _latestById(List<Account> accounts) {
     if (previous == null || item.updatedAt > previous.updatedAt) {
       result[item.id] = item;
     }
-  }
-  return result;
-}
-
-/// Maps each credential to its account, or to null when several share it.
-Map<_Credential, Account?> _uniqueCredentials(Iterable<Account> accounts) {
-  final result = <_Credential, Account?>{};
-  for (final item in accounts) {
-    final key = _credential(item);
-    if (key != null) result[key] = result.containsKey(key) ? null : item;
   }
   return result;
 }

@@ -71,6 +71,13 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
+  /// Keeps stored vaults that can't be read under a new name and starts
+  /// over empty, so they can be restored from a backup.
+  Future<void> setAsideStorage() async {
+    await store.repository.setAside();
+    await init();
+  }
+
   Future<void> updateSettings(AppSettings next) => store.queue(() async {
     await store.commitCatalog(store.catalog.copyWith(settings: next));
     session.autoLock.touch();

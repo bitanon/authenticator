@@ -51,6 +51,10 @@ class RestoreEntry {
   VaultSession? _vault;
   VaultSession? _local;
 
+  /// Set by [wipe]. A vault that opens after it, such as when the wizard
+  /// closed during a slow unlock, is wiped at once instead of kept.
+  var _wiped = false;
+
   String get id => source.record.id;
   String get name => source.record.name;
   List<RestoreMode> get modes => restoreModes(local);
@@ -69,7 +73,7 @@ class RestoreEntry {
 
   /// Takes this device's vault, opened, for a merge. The entry wipes it.
   void useLocal(VaultSession local) {
-    if (_local == null) {
+    if (_local == null && !_wiped) {
       _local = local;
     } else {
       local.wipe();
@@ -82,16 +86,32 @@ class RestoreEntry {
   bool tryLocalKey() {
     final local = _local;
     if (_vault != null || local == null) return _vault != null;
-    final key = Uint8List.fromList(local.key);
+    final opened = _openWithKey(source.blob, local.key);
+    if (opened != null) _vault = opened;
+    return opened != null;
+  }
+
+  /// Opens this device's vault, stored as [localBlob], with the key that
+  /// opened the backup's vault. It fits when the passphrase hasn't changed
+  /// since the backup. No passphrase is checked, so nothing counts as a
+  /// wrong try. Returns whether this device's vault is open.
+  bool tryBackupKeyOnLocal(String localBlob) {
+    final vault = _vault;
+    if (_local != null || vault == null) return _local != null;
+    final opened = _openWithKey(localBlob, vault.key);
+    if (opened != null) useLocal(opened);
+    return opened != null;
+  }
+
+  /// [blob] opened with a copy of [key], or null when the key doesn't fit.
+  VaultSession? _openWithKey(String blob, List<int> key) {
+    final copy = Uint8List.fromList(key);
     try {
-      _vault = VaultSession.open(
-        VaultCrypto.open(source.blob, key, expectedId: id),
-      );
-      return true;
-    } on AppError catch (error) {
-      wipeKey(key);
-      if (!identical(error, AppError.wrongCredential)) rethrow;
-      return false;
+      return VaultSession.open(VaultCrypto.open(blob, copy, expectedId: id));
+    } catch (error) {
+      wipeKey(copy);
+      if (identical(error, AppError.wrongCredential)) return null;
+      rethrow;
     }
   }
 
@@ -106,7 +126,7 @@ class RestoreEntry {
         expectedId: id,
       ),
     );
-    if (_vault == null) {
+    if (_vault == null && !_wiped) {
       _vault = opened;
     } else {
       opened.wipe();
@@ -181,6 +201,7 @@ class RestoreEntry {
   }
 
   void wipe() {
+    _wiped = true;
     _vault?.wipe();
     _local?.wipe();
   }

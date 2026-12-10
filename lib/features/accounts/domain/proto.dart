@@ -27,14 +27,15 @@ class ProtoReader {
     throw const FormatException('Invalid varint');
   }
 
+  /// Compares the length with what is left rather than adding it to the
+  /// position, so a huge length can't overflow past the check.
   Uint8List readBytes() {
     final length = readVarint();
-    final end = _pos + length;
-    if (length < 0 || end > _bytes.length) {
+    if (length < 0 || length > _bytes.length - _pos) {
       throw const FormatException('Invalid length');
     }
-    final out = Uint8List.sublistView(_bytes, _pos, end);
-    _pos = end;
+    final out = Uint8List.sublistView(_bytes, _pos, _pos + length);
+    _pos += length;
     return out;
   }
 

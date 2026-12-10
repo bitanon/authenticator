@@ -15,7 +15,34 @@ class MainFlutterWindow: NSWindow {
     self.sharingType = .none
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    FlutterMethodChannel(
+      name: "dev.bitanon.authenticator/clipboard",
+      binaryMessenger: flutterViewController.engine.binaryMessenger
+    ).setMethodCallHandler(copySensitive)
 
     super.awakeFromNib()
+  }
+
+  /// Copies a code or setup key with the concealed marker that clipboard
+  /// managers honour (nspasteboard.org), so they keep it out of their
+  /// history.
+  private func copySensitive(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "copySensitive" else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    guard let text = call.arguments as? String else {
+      result(FlutterError(code: "invalid_argument", message: "Expected text", details: nil))
+      return
+    }
+    let concealed = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+    let pasteboard = NSPasteboard.general
+    pasteboard.declareTypes([.string, concealed], owner: nil)
+    guard pasteboard.setString(text, forType: .string) else {
+      result(FlutterError(code: "copy_failed", message: "Clipboard unavailable", details: nil))
+      return
+    }
+    pasteboard.setData(Data(), forType: concealed)
+    result(false)
   }
 }

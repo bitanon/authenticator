@@ -50,13 +50,13 @@ A strict content security policy allows only the app's own scripts, styles, imag
 
 ## Codes follow network time, asking another site only when needed
 
-A time-based code depends on the clock, and a device clock a minute off gives codes that servers refuse. The app keeps an offset from network time and measures it in the background when it starts and when it returns, with no button, since people rarely know their clock is wrong. To reveal as little as possible, it prefers sources that send nothing new: Android 13 and later already hold network time, and the web reads the `Date` header of the server it came from. iOS, macOS, Windows, Linux and older Android have no such source, so the app reads the `Date` header of cloudflare.com, at most once an hour. HTTPS keeps anyone on the network from shifting the time, and the request carries no cookies or user agent, but Cloudflare sees the device's IP address. A stopwatch times the round trip, so a clock change during the check doesn't skew it, and differences under half a second count as measuring noise and are ignored.
+A time-based code depends on the clock, and a device clock a minute off gives codes that servers refuse. The app keeps an offset from network time and measures it in the background when it starts and when it returns, with no button, since people rarely know their clock is wrong. To reveal as little as possible, it prefers sources that send nothing new: Android 13 and later already hold network time, and the web reads the `Date` header of the server it came from. iOS, macOS, Windows, Linux and older Android have no such source, so the app reads the `Date` header of cloudflare.com, at most once an hour. HTTPS keeps anyone on the network from shifting the time, and the request carries no cookies or user agent, but Cloudflare sees the device's IP address. A stopwatch times the round trip, so a clock change during the check doesn't skew it, and differences under half a second count as measuring noise and are ignored. Between checks, the stopwatch also catches the device clock being changed: a clock set back keeps the same time, and a clock set forward by about the offset was corrected, so the offset goes. Any other jump forward may be the device waking from sleep, so the offset stays until the next check.
 
 **Revisit if** these platforms give apps their network time, or users ask to turn the check off.
 
 ## Vault metadata isn't encrypted
 
-Vault names and the times a vault was changed, backed up or archived are stored unencrypted, so the locked vault list, the backup reminder and Archived vaults can show them without a passphrase. Codes, setup keys and account names stay encrypted.
+Vault names and colors, the times a vault was changed, backed up or archived, and the count of recent wrong passphrases are stored unencrypted, so the locked vault list, the backup reminder, Archived vaults and the wrong-passphrase wait work without a passphrase. Codes, setup keys and account names stay encrypted.
 
 **Revisit if** vault names become sensitive for users, for example by naming the services inside.
 
@@ -103,3 +103,45 @@ The glow takes the open vault's color on that vault's pages, and the accent else
 `tool/check_consistency.dart` fails CI on raw icons, colors, durations and sizes outside the shared files, on Dart files over 300 lines, and on dashes and hidden characters in any tracked file. Rules that only live in a document drift.
 
 **Revisit if** a rule produces more exemptions than catches.
+
+## Passphrases are normalized before key derivation
+
+A passphrase is turned into Unicode NFC before Argon2id, using the small `unorm_dart` package. The same accented letter can arrive composed or decomposed depending on the keyboard and platform, and without this a passphrase typed on one device would not open its vault on another.
+
+**Revisit if** Dart gains normalization of its own; the result must stay the same, or the stored format needs a migration.
+
+## The wrong-passphrase wait outlasts a restart
+
+Each wrong passphrase doubles the wait before the next try, up to 32 seconds, and the count and end of the wait are kept in the vault's record. Closing and reopening the app doesn't reset them. A device clock set back can't stretch the wait past the longest one.
+
+**Revisit if** people lock themselves out in normal use; the wait is short by design, since Argon2id already makes each guess slow.
+
+## Two copies of the stored vaults, and nothing thrown away
+
+The native app writes its vaults twice, each through a temporary file and a rename, and reads the second copy when the first is damaged. When neither can be read, the app says so and offers to set them aside and start over: it renames the files rather than deleting them, so they can still be recovered by hand. A restore from a backup brings the vaults back.
+
+**Revisit if** a platform offers atomic replacement that makes the second copy pointless.
+
+## Lock when leaving means the app is hidden
+
+**Lock when leaving the app** locks when the app goes to the background, is minimized or hidden, not when a desktop window merely loses focus. Copying a code into another app moves the focus there, and locking then would make the setting unusable on desktop.
+
+**Revisit if** a platform reports a reliable signal for the screen being locked or shared.
+
+## Copied codes are private and short-lived
+
+A copied code or setup key is cleared from the clipboard after 30 seconds, unless something else was copied since. Each platform also keeps it as private as it can: Android hides it from the clipboard preview, iOS keeps it on the device and lets the system remove it, Windows keeps it out of clipboard history and the cloud clipboard, and macOS and Linux mark it so clipboard managers skip it. The web can only clear it.
+
+**Revisit if** users need codes to stay on the clipboard longer, for example on slow remote desktops.
+
+## Open source under the BSD 3-Clause license
+
+The app is published under the BSD 3-Clause license, like cipherlib and hashlib, so anyone can check how their secrets are kept. About links to the source, to problem reports and to the licenses of the app's fonts and packages.
+
+**Revisit if** the project's ownership or the libraries' licenses change.
+
+## Releases are signed in CI and carry their provenance
+
+The packaging workflow signs each platform's packages when that platform's secrets are set, and leaves the rest unsigned, so it works before every account is in place. Each release lists SHA-256 checksums of its files and a build provenance attestation, so anyone can check that a download came from this repository's workflow.
+
+**Revisit if** a store or platform requires signing that CI can't do, such as hardware-held keys.

@@ -1,12 +1,10 @@
-import 'dart:typed_data';
-
 import '../../../shared/errors.dart';
 import '../../unlock/data/secure_key_store.dart';
 import '../data/vault_crypto.dart';
 import '../data/vault_store.dart';
 import '../domain/vault.dart';
 import 'auto_lock.dart';
-import 'passphrase_wait.dart';
+import 'vault_credentials.dart';
 import 'vault_session.dart';
 
 /// The open vault: unlocking and locking it, the wait after wrong
@@ -16,7 +14,7 @@ class SessionController {
   /// Locks the open vault whenever [store] reloads after another window's
   /// save, because its contents may be out of date then.
   SessionController(this.store, this.keys, this.changed, this.now)
-    : _wait = PassphraseWait(now) {
+    : credentials = VaultCredentials(store, keys, changed, now) {
     store.onReload = lock;
     autoLock = AutoLock(() => store.catalog.settings, now, lock);
   }
@@ -28,6 +26,9 @@ class SessionController {
   final void Function() changed;
   final DateTime Function() now;
 
+  /// The passphrase and biometric checks, with the wrong-passphrase wait.
+  final VaultCredentials credentials;
+
   /// How long a checked passphrase or biometric check covers sensitive
   /// actions.
   static const gracePeriod = Duration(seconds: 60);
@@ -36,7 +37,6 @@ class SessionController {
   int _epoch = 0;
   DateTime? _verifiedAt;
   late final AutoLock autoLock;
-  final PassphraseWait _wait;
 
   VaultSession? get current => _current;
 
@@ -92,38 +92,10 @@ class SessionController {
   }) {
     final start = _epoch;
     return store.queue(() async {
-      final data = await _openWithCachedKey(id);
+      final data = await credentials.openWithCachedKey(id);
       if (data == null) return false;
       return _adopt(data, start, stillRequested);
     });
-  }
-
-  /// Opens vault [id] with its cached key, after the biometric check that
-  /// reading it asks for. Null when the vault has no biometric unlock or
-  /// the check fails. A key that is gone, or no longer opens the vault, is
-  /// forgotten, which turns biometric unlock off.
-  Future<DecryptedVault?> _openWithCachedKey(String id) async {
-    if (!store.activeRecord(id).biometric) return null;
-    final Uint8List? key;
-    try {
-      key = await keys.readKey(id);
-    } catch (_) {
-      return null; // A cancelled or failed biometric check.
-    }
-    if (key == null || key.length != VaultCrypto.keyLength) {
-      // Gone, such as after the device's biometrics changed, or damaged.
-      if (key != null) wipeKey(key);
-      await _forgetKey(id);
-      return null;
-    }
-    try {
-      return VaultCrypto.open(store.blob(id), key, expectedId: id);
-    } on AppError catch (error) {
-      wipeKey(key);
-      if (!identical(error, AppError.wrongCredential)) rethrow;
-      await _forgetKey(id);
-      return null;
-    }
   }
 
   Future<bool> _adopt(
@@ -149,45 +121,18 @@ class SessionController {
   }
 
   /// Opens the stored envelope of vault [id] with [passphrase]. Call it
-  /// inside the store's queue, so guesses can't run side by side. A wrong
-  /// passphrase makes the vault wait before the next check.
-  Future<DecryptedVault> checkPassphrase(String id, String passphrase) async {
-    store.activeRecord(id);
-    if (waitFor(id) > Duration.zero) throw AppError.tooManyTries;
-    try {
-      final data = await VaultCrypto.openWithCredential(
-        store.blob(id),
-        passphrase,
-        expectedId: id,
-      );
-      _wait.succeeded(id);
-      return data;
-    } on AppError catch (error) {
-      if (identical(error, AppError.wrongCredential)) {
-        _wait.failed(id);
-        changed();
-      }
-      rethrow;
-    }
-  }
+  /// inside the store's queue. A wrong passphrase makes the vault wait
+  /// before the next check.
+  Future<DecryptedVault> checkPassphrase(String id, String passphrase) =>
+      credentials.checkPassphrase(id, passphrase);
 
   /// Opens vault [id] with [passphrase], or when it is null with the key
-  /// cached for biometric unlock, after a biometric check. Call it inside
-  /// the store's queue. Throws what [checkPassphrase] throws, or
-  /// [AppError.biometricNotPassed] or [AppError.biometricStopped].
-  Future<DecryptedVault> checkCredential(String id, String? passphrase) async {
-    if (passphrase != null) return checkPassphrase(id, passphrase);
-    final wasOn = store.activeRecord(id).biometric;
-    final data = await _openWithCachedKey(id);
-    if (data != null) return data;
-    // Off now, though on before the check: its key was forgotten.
-    throw wasOn && store.record(id)?.biometric == false
-        ? AppError.biometricStopped
-        : AppError.biometricNotPassed;
-  }
+  /// cached for biometric unlock. Call it inside the store's queue.
+  Future<DecryptedVault> checkCredential(String id, String? passphrase) =>
+      credentials.checkCredential(id, passphrase);
 
   /// How long vault [id] waits before checking another passphrase.
-  Duration waitFor(String id) => _wait.timeLeft(id);
+  Duration waitFor(String id) => credentials.waitFor(id);
 
   /// Whether a sensitive action may go ahead without the passphrase: within
   /// [gracePeriod] of the last check, or after a biometric check. When this
@@ -201,7 +146,7 @@ class SessionController {
       if (!since.isNegative && since < gracePeriod) return true;
     }
     if (record?.biometric != true) return false;
-    final key = await _readKey(open!.id);
+    final key = await credentials.readKey(open!.id);
     if (key == null) return false;
     final same = sameKey(key, open.key);
     wipeKey(key);
@@ -258,29 +203,5 @@ class SessionController {
   void dispose() {
     _current?.wipe();
     _current = null;
-  }
-
-  Future<Uint8List?> _readKey(String id) async {
-    try {
-      return await keys.readKey(id);
-    } catch (_) {
-      // A cancelled or failed biometric check.
-      return null;
-    }
-  }
-
-  /// Removes a cached key that no longer opens its vault.
-  Future<void> _forgetKey(String id) async {
-    try {
-      await keys.clear(id);
-    } catch (_) {
-      // The flag below stops the key from being used.
-    }
-    final record = store.record(id);
-    if (record == null) return;
-    await store.commitCatalog(
-      store.catalog.withRecord(record.copyWith(biometric: false)),
-    );
-    changed();
   }
 }

@@ -45,19 +45,21 @@ Put new code in the feature that owns the behavior, in `presentation`, `applicat
 
 ## Vaults, accounts and formats
 
-- There is one vault format: an Argon2id key and an AES-256-GCM envelope bound to the vault ID. The app and the web worker share `derive_vault_key.dart`; rebuild `web/vault-kdf.js` after changing it.
+- There is one vault format: an Argon2id key and an AES-256-GCM envelope bound to the vault ID. Passphrases are normalized to NFC (`unorm_dart`) before key derivation, so the same passphrase typed on any keyboard opens the vault. Slow key derivation runs through `deriveKeyInBackground` (`shared/key_derivation.dart`), which the web runs in `web/kdf-worker.js`; rebuild it with `dart compile js -O2 tool/kdf_worker.dart -o web/kdf-worker.js` after changing `key_derivation.dart` or `derive_vault_key.dart`.
 - The vault payload, the catalog and the backup bundle are all at version 1, and nothing reads older data. Until the first release, formats may change freely. After it, any change to a stored format bumps its version and adds a migration with tests. Test formats against pinned known answers computed outside Dart, not only round trips.
 - Keep passphrases, setup keys, codes and decrypted payloads out of logs and error messages.
-- Route vault changes through the write queue and save each as one revision. Check every vault passphrase through `SessionController.checkPassphrase`, so the wrong-passphrase wait applies everywhere, or through `checkCredential` where a biometric check may stand in for it.
+- Route vault changes through the write queue and save each as one revision. Check every vault passphrase through `SessionController.checkPassphrase`, so the wrong-passphrase wait applies everywhere, or through `checkCredential` where a biometric check may stand in for it. The wait is kept in the vault's record, so it outlasts a restart.
+- Native storage keeps two copies, `vaults.json` and `vaults.copy.json`, each written to a `.pending` file and renamed. When neither reads, loading throws `AppError.storageDamaged` and the app offers Set aside and start over, which renames them to `unreadable-*`. Never delete stored vaults in code.
+- Copy codes and setup keys only with `copyText`, which keeps them out of clipboard history where the platform allows and clears them after 30 seconds. Each runner implements its `copySensitive` channel.
 - Never generate a passphrase. The user always types their own.
 - Type passphrases and passwords only in `PassphraseField`, which keeps password managers, autofill, keyboard learning and the clipboard out. Never wrap a form in an `AutofillGroup`. A form that sets a new passphrase or password submits only with its button, never with Enter (`NewPassphraseFields` does this). `web/no-autofill.js` asks browser extensions to skip every field.
 - Nothing is deleted automatically. A deleted account goes to its vault's Trash and an archived vault to Archived vaults; only Delete forever or Empty trash removes data. Archive vault, Delete forever and Empty trash ask only for confirmation. Archiving keeps the vault's cached biometric key; Delete forever removes it.
 - Every prompt for a vault's passphrase offers **Use biometrics** (`BiometricOption`) while that vault's biometric unlock is on. Turning biometric unlock off and Change passphrase are the exceptions: they ask for the passphrase only.
-- Restores never bring back deleted accounts. Accounts merge by ID, the newer edit wins and a tie keeps this device's copy. Update [restore and trash](docs/restore.md) when restore or merge behavior changes.
-- Codes read the time from `CodeTime.now()`, never `DateTime.now()`, so they follow network time. `TimeSync` measures the offset; it asks cloudflare.com only when the system has no network time, at most once an hour. Add no other request to another site.
-- Keep `appVersion` in `features/settings/domain/app_settings.dart` in step with the version in `pubspec.yaml`.
+- A merge never brings back deleted accounts; Add and Add as copy restore a vault as the backup held it. Accounts merge by ID, the newer edit wins and a tie keeps this device's copy. Update [restore and trash](docs/restore.md) when restore or merge behavior changes.
+- Codes read the time from `CodeTime.now()`, never `DateTime.now()`, so they follow network time and a device clock changed while the app runs. `TimeSync` measures the offset; it asks cloudflare.com only when the system has no network time, at most once an hour. Add no other request to another site.
+- Change the version only with `dart run tool/bump_version.dart`, which keeps `appVersion` in step with `pubspec.yaml`. The consistency guard and the release job check both.
 
-To add an import format, put its reader in its own file under `accounts/domain/import/`, detect it in `parseAccountFile`, throw `AppError.needsPassword` and `AppError.wrongCredential` for an encrypted variant, run slow key derivation off the UI thread, and read only the authenticator fields. Add a sample under `test/fixtures/import/` with a test, then name the format in the Import from a file option and in [features](docs/features.md).
+To add an import format, follow the `add-import-format` skill in `.claude/skills`: put its reader in its own file under `accounts/domain/import/`, detect it in `parseAccountFile`, throw `AppError.needsPassword` and `AppError.wrongCredential` for an encrypted variant, bound every cost the file controls, run slow key derivation through `deriveKeyInBackground`, and read only the authenticator fields. Add a sample under `test/fixtures/import/` with a test and a fuzz entry, then name the format in the Import from a file option and in [features](docs/features.md).
 
 ## Plain text
 
@@ -68,9 +70,10 @@ No file or commit message may hold an em dash, an en dash, a zero-width characte
 - dart2js truncates bit operators to 32 bits. Use `%` and `~/` for 64-bit counters and varints.
 - A method that returns a Future and validates its input must be `async`, or it throws before returning the Future.
 - `VaultCrypto.open` returns the key it was given. Copy a key before handing it to a second session, or wiping one wipes both.
+- A lock wipes the open session's key. Copy it before a wait such as a biometric prompt, and after each await inside `withSession` call `session.ensure(open)` before using the session again.
+- A `setState` callback must not return a Future: write `setState(() { _loading = loading; })`, not `setState(() => _loading = load())`.
 - A floating snackbar keeps clear of a floating action button only when both belong to the same root `Scaffold`, so pages pass their button to `AppScaffold`.
 - On the web, the CSP needs `blob:` in `connect-src` for the file picker to read files.
-- Binary files must stay binary: `.gitattributes` marks them. A line-ending conversion silently breaks fonts and PNGs.
 - Delete a tracked file with `rm`, never `git rm --cached`, which stages the deletion in the index.
 
 ## Verification
@@ -78,11 +81,9 @@ No file or commit message may hold an em dash, an en dash, a zero-width characte
 Use Flutter 3.50 or later with Dart 3.14 or later. Run:
 
 ```sh
-flutter pub get
-dart format lib test tool
-flutter analyze
-flutter test
-dart run tool/check_consistency.dart
+dart run tool/verify.dart
 ```
 
-The unit tests under `test/` mirror `lib/` and cover the domain and data layers: code vectors, formats, imports, restore, and the trash and deletion rules. Widget and integration tests come later. For the web build, run the steps in [platform setup](SETUP.md); CI runs them too. Use [platform setup](SETUP.md) for signed builds and platform smoke checks.
+It runs `flutter pub get`, the format check (`--fix` formats instead), `flutter analyze`, the consistency guard and `flutter test`, and stops at the first failure. `git config core.hooksPath .githooks` runs the quick checks before each commit.
+
+The tests under `test/` mirror `lib/`. Unit tests cover code vectors, formats, imports, restore, and the trash and deletion rules; fuzz tests feed damaged copies of every import and stored format (`test/support/mutations.dart`). Widget tests use `test/support/widget_harness.dart`, which runs storage and key derivation on the real clock and pumps screens at phone, tablet and desktop widths. For the web build, follow the `web-check` skill; CI builds it too. Use [platform setup](SETUP.md) for signed builds and platform smoke checks, and the `release-checklist` skill to cut a release.

@@ -5,14 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/accounts/application/time_sync.dart';
-import '../shared/app_icons.dart';
 import '../shared/theme/app_theme.dart';
 import '../shared/theme/material_theme.dart';
-import '../shared/widgets/empty_state.dart';
-import '../shared/widgets/pages.dart';
 import 'app_controller.dart';
 import 'app_scope.dart';
-import 'shell/shell.dart';
+import 'bootstrap.dart';
 import 'shell/shell_state.dart';
 
 final _darkTheme = AppTheme.darkTheme.material;
@@ -44,8 +41,11 @@ class _BitanonAppState extends State<BitanonApp> {
 
   /// Corrects code time when the device clock is off.
   final _time = TimeSync();
+  final _navigator = GlobalKey<NavigatorState>();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
   var _covered = false;
-  var _wasUnlocked = false;
+  var _epoch = 0;
+  String? _openId;
 
   @override
   void initState() {
@@ -79,12 +79,22 @@ class _BitanonAppState extends State<BitanonApp> {
     return false;
   }
 
-  /// Clears the shell when the open vault locks, and drops a chosen vault
-  /// that was deleted.
+  /// On a lock, clears the shell and closes prompts and menus, which may
+  /// show account names. When the open vault changes, drops messages such
+  /// as Undo that belong to the old one. Drops a chosen vault that was
+  /// deleted.
   void _onAppChanged() {
-    final unlocked = _app.isUnlocked;
-    if (_wasUnlocked && !unlocked) _shell.reset();
-    _wasUnlocked = unlocked;
+    final epoch = _app.session.epoch;
+    final openId = _app.openId;
+    if (epoch != _epoch) {
+      _epoch = epoch;
+      _shell.reset();
+      _navigator.currentState?.popUntil((route) => route.isFirst);
+    }
+    if (openId != _openId) {
+      _openId = openId;
+      _messenger.currentState?.clearSnackBars();
+    }
     final chosen = _shell.vaultId;
     if (chosen != null && !_app.vaults.any((vault) => vault.id == chosen)) {
       _shell.selectVault(null);
@@ -114,10 +124,17 @@ class _BitanonAppState extends State<BitanonApp> {
         theme: _lightTheme,
         darkTheme: _darkTheme,
         themeMode: _app.settings.theme,
-        home: const _Bootstrap(),
+        navigatorKey: _navigator,
+        scaffoldMessengerKey: _messenger,
+        home: const Bootstrap(),
         builder: (context, child) => Listener(
+          // Any pointer use is activity: taps, drags, hovering, the scroll
+          // wheel and trackpad gestures.
           onPointerDown: (_) => _app.session.autoLock.touch(),
           onPointerMove: (_) => _app.session.autoLock.touch(),
+          onPointerHover: (_) => _app.session.autoLock.touch(),
+          onPointerSignal: (_) => _app.session.autoLock.touch(),
+          onPointerPanZoomUpdate: (_) => _app.session.autoLock.touch(),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -129,45 +146,5 @@ class _BitanonAppState extends State<BitanonApp> {
         ),
       ),
     ),
-  );
-}
-
-/// Loads the vault catalog, then shows the shell.
-class _Bootstrap extends StatefulWidget {
-  const _Bootstrap();
-
-  @override
-  State<_Bootstrap> createState() => _BootstrapState();
-}
-
-class _BootstrapState extends State<_Bootstrap> {
-  late Future<void> _loading = AppScope.appOf(context).init();
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: _loading,
-    builder: (context, snapshot) {
-      if (snapshot.connectionState == ConnectionState.done &&
-          !snapshot.hasError) {
-        return const Shell();
-      }
-      return AppScaffold(
-        body: snapshot.hasError
-            ? EmptyState(
-                icon: AppIcon.warning,
-                title: "Bitanon can't reach its storage",
-                message:
-                    'Your vaults are safe. Check that the app has '
-                    'storage access, then try again.',
-                action: FilledButton(
-                  onPressed: () => setState(
-                    () => _loading = AppScope.appOf(context).init(),
-                  ),
-                  child: const Text('Try again'),
-                ),
-              )
-            : const Center(child: CircularProgressIndicator()),
-      );
-    },
   );
 }

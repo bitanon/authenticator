@@ -1,6 +1,7 @@
 import 'package:authenticator/features/accounts/application/account_actions.dart';
 import 'package:authenticator/features/accounts/domain/account.dart';
 import 'package:authenticator/features/accounts/domain/account_merge.dart';
+import 'package:authenticator/features/accounts/domain/otp.dart';
 import 'package:authenticator/features/vault/application/vault_session.dart';
 import 'package:authenticator/shared/errors.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,15 @@ void main() {
     expect(await actions().add(sameSecret), isFalse);
     expect(await actions().import([one, testAccount(3), testAccount(3)]), 1);
     expect(issuers(), ['Issuer 1', 'Issuer 2', 'Issuer 3']);
+  });
+
+  test('an edit never stamps past what a stored account may hold', () async {
+    final last = testAccount(6).copyWith(updatedAt: Otp.maxCounter);
+    await actions().add(last);
+    await actions().edit(last.id, issuer: 'Renamed', label: 'me');
+    await reopen();
+    final edited = h.app.accounts.firstWhere((a) => a.id == last.id);
+    expect((edited.issuer, edited.updatedAt), ('Renamed', Otp.maxCounter));
   });
 
   test('every change marks the vault as changed since its backup', () async {
@@ -165,13 +175,15 @@ void main() {
       expect(issuers(), ['Issuer 1', 'Issuer 2']);
     });
 
-    test('a wrong passphrase for the target changes nothing', () async {
-      final revision = h.app.store.revision.number;
+    test('a wrong passphrase for the target changes no vault', () async {
+      final blobs = h.app.store.blobs;
       await expectLater(
         actions().transfer(one.id, targetId: target, passphrase: passphrase),
         throwsA(AppError.wrongCredential),
       );
-      expect(h.app.store.revision.number, revision);
+      expect(h.app.store.blobs, blobs);
+      // Only the wait after a wrong passphrase was saved.
+      expect(h.app.vaultById(target)!.wrongTries?.count, 1);
     });
   });
 }

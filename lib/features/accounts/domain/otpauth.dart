@@ -7,8 +7,6 @@ import 'otp.dart';
 /// Reads and writes `otpauth://` setup URIs, the format of setup QR codes,
 /// and builds new accounts.
 abstract final class OtpAuth {
-  static final _control = RegExp(r'[\x00-\x1F\x7F]');
-
   /// The tile color of [issuer], the same wherever it appears.
   static Color colorForIssuer(String issuer) =>
       stableColor(issuer.toLowerCase(), kBrandColors);
@@ -33,8 +31,9 @@ abstract final class OtpAuth {
   );
 
   /// A new account. Its ID comes from [qrContent] when it was scanned, and
-  /// otherwise from its own setup URI. Names lose control characters, a
-  /// missing name falls back to the other one, and Steam settings are fixed.
+  /// otherwise from its own setup URI. Names are cleaned with
+  /// [cleanAccountName], a missing name falls back to the other one, and
+  /// Steam settings are fixed.
   static Account createAccount({
     required OtpKind kind,
     required String issuer,
@@ -48,8 +47,8 @@ abstract final class OtpAuth {
     String? qrContent,
   }) {
     final steam = kind == OtpKind.steam;
-    final cleanLabel = label.replaceAll(_control, ' ').trim();
-    final cleanIssuer = issuer.replaceAll(_control, ' ').trim();
+    final cleanLabel = cleanAccountName(label);
+    final cleanIssuer = cleanAccountName(issuer);
     final name = cleanIssuer.isNotEmpty
         ? cleanIssuer
         : cleanLabel.isNotEmpty
@@ -149,8 +148,9 @@ abstract final class OtpAuth {
   /// setup URI with a usable secret. Steam accounts come as
   /// `otpauth://steam/` or as `otpauth://totp/` with `encoder=steam`.
   static Account? parse(String raw) {
+    final text = raw.trim();
     try {
-      final uri = Uri.parse(raw.trim());
+      final uri = Uri.parse(text);
       if (uri.scheme.toLowerCase() != 'otpauth') return null;
       // Reading the parts decodes their escapes, which fails on bad UTF-8.
       final query = uri.queryParameters;
@@ -169,7 +169,7 @@ abstract final class OtpAuth {
         digits: _number(query['digits']),
         period: _number(query['period']),
         counter: _number(query['counter']),
-        qrContent: raw,
+        qrContent: text,
       );
     } on FormatException {
       return null;

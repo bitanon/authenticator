@@ -1,0 +1,34 @@
+name: Check docs
+
+# Test skips changes to docs alone, so this checks their plain text.
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
+  pull_request:
+    paths:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  text:
+    name: Check plain text
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: ./.github/actions/setup-flutter
+      - name: Check project consistency
+        run: dart run tool/check_consistency.dart

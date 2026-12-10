@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:authenticator/features/vault/domain/vault.dart';
+import 'package:authenticator/features/vault/domain/vault_name.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -33,6 +34,7 @@ void main() {
         reminderDismissedAt: t2,
         archivedAt: t3,
         color: 4,
+        wrongTries: (count: 3, until: t3),
       );
       for (final value in [full, record()]) {
         expect(VaultRecord.fromJson(jsonDecode(jsonEncode(value))), value);

@@ -2,6 +2,10 @@ import 'package:hashlib/codecs.dart' show toBase64;
 import 'package:hashlib/random.dart' show randomBytes;
 import 'package:material_ui/material_ui.dart' show immutable;
 
+/// The wrong passphrases entered for a vault in a row, and when it may
+/// check another.
+typedef WrongTries = ({int count, DateTime until});
+
 /// A vault's metadata. Secrets live only in its encrypted data, which is
 /// stored separately under [id].
 @immutable
@@ -16,6 +20,7 @@ class VaultRecord {
     this.reminderDismissedAt,
     this.archivedAt,
     this.color,
+    this.wrongTries,
   });
 
   final String id;
@@ -40,6 +45,9 @@ class VaultRecord {
   /// The chosen place in the vault palette, or null for the color its ID
   /// picks.
   final int? color;
+
+  /// Kept with the record, so restarting the app doesn't end the wait.
+  final WrongTries? wrongTries;
 
   bool get isArchived => archivedAt != null;
 
@@ -68,11 +76,21 @@ class VaultRecord {
     reminderDismissedAt: reminderDismissedAt ?? this.reminderDismissedAt,
     archivedAt: archivedAt,
     color: color ?? this.color,
+    wrongTries: wrongTries,
   );
 
   /// This record moved to Archived vaults at [time], or back in use when
   /// [time] is null.
-  VaultRecord withArchivedAt(DateTime? time) => VaultRecord(
+  VaultRecord withArchivedAt(DateTime? time) => _with(archivedAt: () => time);
+
+  /// This record with [tries], or with none after a right passphrase.
+  VaultRecord withWrongTries(WrongTries? tries) =>
+      _with(wrongTries: () => tries);
+
+  VaultRecord _with({
+    DateTime? Function()? archivedAt,
+    WrongTries? Function()? wrongTries,
+  }) => VaultRecord(
     id: id,
     name: name,
     createdAt: createdAt,
@@ -80,8 +98,9 @@ class VaultRecord {
     changedAt: changedAt,
     backedUpAt: backedUpAt,
     reminderDismissedAt: reminderDismissedAt,
-    archivedAt: time,
+    archivedAt: archivedAt == null ? this.archivedAt : archivedAt(),
     color: color,
+    wrongTries: wrongTries == null ? this.wrongTries : wrongTries(),
   );
 
   Map<String, Object?> toJson() => {
@@ -94,6 +113,8 @@ class VaultRecord {
     'reminderDismissedAt': reminderDismissedAt?.millisecondsSinceEpoch,
     'archivedAt': archivedAt?.millisecondsSinceEpoch,
     'color': color,
+    'wrongTries': wrongTries?.count,
+    'waitUntil': wrongTries?.until.millisecondsSinceEpoch,
   };
 
   /// Reads a stored record, or returns null when a required field is missing
@@ -122,6 +143,13 @@ class VaultRecord {
       reminderDismissedAt: _time(json['reminderDismissedAt']),
       archivedAt: _time(json['archivedAt']),
       color: color is int && color >= 0 ? color : null,
+      wrongTries: switch ((json['wrongTries'], _time(json['waitUntil']))) {
+        (final int count, final DateTime until) when count > 0 => (
+          count: count,
+          until: until,
+        ),
+        _ => null,
+      },
     );
   }
 
@@ -141,7 +169,8 @@ class VaultRecord {
       other.backedUpAt == backedUpAt &&
       other.reminderDismissedAt == reminderDismissedAt &&
       other.archivedAt == archivedAt &&
-      other.color == color;
+      other.color == color &&
+      other.wrongTries == wrongTries;
 
   @override
   int get hashCode => Object.hash(
@@ -154,6 +183,7 @@ class VaultRecord {
     reminderDismissedAt,
     archivedAt,
     color,
+    wrongTries,
   );
 }
 
@@ -177,56 +207,4 @@ bool isValidVaultId(String id) => id != allVaultsId && isValidEnvelopeId(id);
 String newVaultId() {
   final raw = toBase64(randomBytes(12), url: true, padding: false);
   return raw.toLowerCase().replaceAll('_', '-');
-}
-
-const int vaultNameMaxLength = 40;
-
-/// The name offered for the first vault, and used when none is given.
-const String defaultVaultName = 'Personal';
-
-/// An error message when [raw] can't name a vault, or null when it can.
-/// [existing] names are compared ignoring case, so the vault list stays
-/// unambiguous.
-String? validateVaultName(String raw, {Iterable<String> existing = const []}) {
-  final name = raw.trim();
-  if (name.isEmpty) return 'Enter a name';
-  if (name.length > vaultNameMaxLength) {
-    return 'Use $vaultNameMaxLength characters or fewer';
-  }
-  if (name.codeUnits.any((c) => c < 0x20 || c == 0x7F)) {
-    return 'Remove special characters';
-  }
-  final lower = name.toLowerCase();
-  if (existing.any((e) => e.trim().toLowerCase() == lower)) {
-    return 'That name is already in use';
-  }
-  return null;
-}
-
-/// [base], or [base] followed by " 2", " 3" and so on, whichever is not in
-/// [existing] first.
-String uniqueVaultName(String base, Iterable<String> existing) {
-  final taken = existing.map((e) => e.trim().toLowerCase()).toSet();
-  final prefix = base.trim();
-  if (!taken.contains(prefix.toLowerCase())) return prefix;
-  for (var n = 2; ; n++) {
-    final suffix = ' $n';
-    final limit = vaultNameMaxLength - suffix.length;
-    final start = prefix.length > limit
-        ? prefix.substring(0, limit).trimRight()
-        : prefix;
-    final candidate = '$start$suffix';
-    if (!taken.contains(candidate.toLowerCase())) return candidate;
-  }
-}
-
-/// A name safe to show for a restored vault: control characters removed,
-/// trimmed, capped in length and unique among [existing]. Never empty.
-String sanitizedVaultName(String raw, {Iterable<String> existing = const []}) {
-  final cleaned = raw.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), ' ').trim();
-  final base = cleaned.isEmpty ? defaultVaultName : cleaned;
-  final capped = base.length > vaultNameMaxLength
-      ? base.substring(0, vaultNameMaxLength).trim()
-      : base;
-  return uniqueVaultName(capped.isEmpty ? defaultVaultName : capped, existing);
 }

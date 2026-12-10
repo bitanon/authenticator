@@ -11,6 +11,7 @@ import '../../../shared/widgets/vault_seal.dart';
 import '../domain/app_settings.dart';
 
 const _repository = 'https://github.com/bitanon/authenticator';
+const _privacy = 'https://bitanon.dev/authenticator/privacy';
 
 /// What the app is and what protects its data, with links to its source,
 /// its issues, its maker and the libraries behind the encryption and codes.
@@ -62,6 +63,8 @@ class AboutSection extends StatelessWidget {
               'https://bitanon.dev/cipherlib/',
             ),
             _Link(AppIcon.codes, 'hashlib', 'https://bitanon.dev/hashlib/'),
+            _Link(AppIcon.privacy, 'Privacy', _privacy),
+            _Licenses(),
           ],
         ),
       ],
@@ -144,17 +147,7 @@ class _Link extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     link: true,
-    child: OutlinedButton.icon(
-      style: OutlinedButton.styleFrom(
-        visualDensity: VisualDensity.compact,
-        shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(horizontal: Space.sm * 1.25),
-        textStyle: context.theme.label,
-      ),
-      icon: Icon(icon.data, size: IconSizes.sm * 0.9),
-      label: Text(label),
-      onPressed: () => _open(context),
-    ),
+    child: _Chip(icon, label, () => _open(context)),
   );
 
   Future<void> _open(BuildContext context) async {
@@ -169,4 +162,42 @@ class _Link extends StatelessWidget {
     }
     if (context.mounted) showSnack(context, "Couldn't open $label.");
   }
+}
+
+/// The licenses of the app's fonts and of the packages it is built from.
+class _Licenses extends StatelessWidget {
+  const _Licenses();
+
+  @override
+  Widget build(BuildContext context) => _Chip(
+    AppIcon.licenses,
+    'Licenses',
+    () => showLicensePage(
+      context: context,
+      applicationName: 'Bitanon Authenticator',
+      applicationVersion: appVersion,
+    ),
+  );
+}
+
+/// A small rounded button in the row of links.
+class _Chip extends StatelessWidget {
+  const _Chip(this.icon, this.label, this.onPressed);
+
+  final AppIcon icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    style: OutlinedButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      shape: const StadiumBorder(),
+      padding: const EdgeInsets.symmetric(horizontal: Space.sm * 1.25),
+      textStyle: context.theme.label,
+    ),
+    icon: Icon(icon.data, size: IconSizes.sm * 0.9),
+    label: Text(label),
+    onPressed: onPressed,
+  );
 }

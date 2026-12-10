@@ -2,11 +2,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cipherlib/cipherlib.dart' show AES;
-import 'package:flutter/foundation.dart' show compute;
 import 'package:hashlib/codecs.dart' show tryFromHex;
-import 'package:hashlib/hashlib.dart' show scrypt;
 
+import '../../../../shared/background_kdf_native.dart'
+    if (dart.library.js_interop) '../../../../shared/background_kdf_web.dart';
 import '../../../../shared/errors.dart';
+import '../../../../shared/key_derivation.dart';
 import '../account.dart';
 import '../otpauth.dart';
 
@@ -37,10 +38,20 @@ Future<List<Account?>> readAegis(
   throw AppError.unsupportedFile;
 }
 
+/// The most password slots tried. Aegis writes one, so a file with more is
+/// refused rather than run one slow derivation after another.
+const _maxPasswordSlots = 4;
+
 Future<Uint8List> _masterKey(List<Object?> slots, String password) async {
-  for (final slot in slots) {
+  final passwordSlots = [
+    for (final slot in slots)
+      if (slot case {'type': 1}) slot,
+  ];
+  if (passwordSlots.length > _maxPasswordSlots) {
+    throw AppError.unsupportedFile;
+  }
+  for (final slot in passwordSlots) {
     if (slot case {
-      'type': 1,
       'key': final String key,
       'key_params': {'nonce': final String nonce, 'tag': final String tag},
       'n': final int n,
@@ -49,12 +60,12 @@ Future<Uint8List> _masterKey(List<Object?> slots, String password) async {
       'salt': final String salt,
     }) {
       if (!_affordable(n, r, p)) throw AppError.unsupportedFile;
-      final derived = await compute(_scrypt, (
-        utf8.encode(password),
-        _hex(salt),
-        n,
-        r,
-        p,
+      final derived = await deriveKeyInBackground((
+        kind: KdfKind.scrypt,
+        secret: utf8.encode(password),
+        salt: _hex(salt),
+        cost: (n, r, p),
+        length: 32,
       ));
       final master = _open(derived, _hex(nonce), _hex(key), _hex(tag));
       if (master != null) return master;
@@ -63,24 +74,19 @@ Future<Uint8List> _masterKey(List<Object?> slots, String password) async {
   throw AppError.wrongCredential;
 }
 
-/// Aegis uses N = 2^15, r = 8 and p = 1. Much larger values would take too
-/// much memory or time, so a file asking for them is refused.
+/// Aegis uses N = 2^15, r = 8 and p = 1. A file may ask for up to twice its
+/// memory (64 MiB) and four times its work; more is refused. Each value is
+/// bounded before any product, so nothing can overflow.
 bool _affordable(int n, int r, int p) =>
     n > 1 &&
+    n <= 1 << 20 &&
     n & (n - 1) == 0 &&
     r >= 1 &&
+    r <= 32 &&
     p >= 1 &&
     p <= 4 &&
-    128 * r * n <= 128 * 1024 * 1024;
-
-Uint8List _scrypt((List<int>, List<int>, int, int, int) input) => scrypt(
-  input.$1,
-  input.$2,
-  N: input.$3,
-  r: input.$4,
-  p: input.$5,
-  dklen: 32,
-).bytes;
+    r * n <= 1 << 19 &&
+    p * r * n <= 1 << 20;
 
 /// Opens AES-GCM [data] whose tag is stored apart from it, or returns null
 /// when the key is wrong.

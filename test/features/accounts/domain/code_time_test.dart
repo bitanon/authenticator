@@ -87,4 +87,57 @@ void main() {
       expect(Otp.step(period), inInclusiveRange(before, before + 1));
     });
   });
+
+  group('CodeTime when the device clock jumps', () {
+    var wall = sent;
+    var elapsed = Duration.zero;
+
+    setUp(() {
+      wall = sent;
+      elapsed = Duration.zero;
+      CodeTime.useClocks(wall: () => wall, elapsed: () => elapsed);
+    });
+
+    void pass(Duration time, {Duration jump = Duration.zero}) {
+      wall = wall.add(time + jump);
+      elapsed += time;
+    }
+
+    test('follows the system setting the clock right', () {
+      CodeTime.adopt(const Duration(hours: 1), wall);
+      pass(const Duration(seconds: 10), jump: const Duration(hours: 1));
+      expect(CodeTime.now(), sent.add(const Duration(hours: 1, seconds: 10)));
+      expect(CodeTime.offset, Duration.zero);
+    });
+
+    test('keeps the time when the clock is set back', () {
+      CodeTime.adopt(Duration.zero, wall);
+      pass(const Duration(seconds: 5), jump: -const Duration(hours: 1));
+      expect(CodeTime.now(), sent.add(const Duration(seconds: 5)));
+      expect(CodeTime.offset, const Duration(hours: 1));
+    });
+
+    test('keeps the offset across sleep', () {
+      CodeTime.adopt(const Duration(minutes: 3), wall);
+      pass(Duration.zero, jump: const Duration(hours: 2));
+      expect(CodeTime.offset, const Duration(minutes: 3));
+      expect(CodeTime.now(), sent.add(const Duration(hours: 2, minutes: 3)));
+    });
+
+    test('trusts the device clock before any measurement', () {
+      CodeTime.now();
+      pass(const Duration(seconds: 1), jump: -const Duration(hours: 1));
+      expect(CodeTime.offset, Duration.zero);
+    });
+
+    test('ignores a small drift', () {
+      CodeTime.adopt(const Duration(minutes: 3), wall);
+      pass(
+        const Duration(minutes: 1),
+        jump: -const Duration(milliseconds: 300),
+      );
+      expect(CodeTime.now(), isNotNull);
+      expect(CodeTime.offset, const Duration(minutes: 3));
+    });
+  });
 }

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs the quick checks before each commit. Turn it on once with:
+#   git config core.hooksPath .githooks
+# The full set, tests included, is dart run tool/verify.dart.
+set -e
+dart format --output=none --set-exit-if-changed lib test tool
+flutter analyze --no-pub
+dart run tool/check_consistency.dart

@@ -186,6 +186,8 @@ void main() {
     });
 
     test('gives the same ID to the same setup', () {
+      const uri = 'otpauth://totp/Example:me?secret=JBSWY3DPEHPK3PXP';
+      expect(OtpAuth.parse('$uri\n')!.id, OtpAuth.parse(uri)!.id);
       expect(create().id, create().id);
       expect(create(label: 'other').id, isNot(create().id));
       expect(create(qrContent: 'scanned').id, accountIdFromQr('scanned'));

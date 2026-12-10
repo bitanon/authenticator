@@ -53,7 +53,9 @@ Future<void> _save(
   final app = AppScope.appOf(context);
   var saved = false;
   await runAction(context, () async {
-    saved = await BackupFile.save(backup.text, fileName: fileName);
+    saved = await app.session.autoLock.whileAway(
+      () => BackupFile.save(backup.text, fileName: fileName),
+    );
     if (saved) await app.backups.markBackedUp(backup.vaultIds);
   });
   if (saved && context.mounted) showSnack(context, 'Backup checked and saved');

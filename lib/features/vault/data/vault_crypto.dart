@@ -4,10 +4,11 @@ import 'dart:typed_data';
 import 'package:cipherlib/cipherlib.dart' show AES;
 import 'package:hashlib/random.dart' show randomBytes;
 
+import '../../../shared/background_kdf_native.dart'
+    if (dart.library.js_interop) '../../../shared/background_kdf_web.dart';
 import '../../../shared/errors.dart';
 import '../domain/vault.dart';
-import 'vault_kdf_native.dart'
-    if (dart.library.js_interop) 'vault_kdf_web.dart';
+import 'derive_vault_key.dart';
 
 /// A decrypted envelope together with the key material that opened it.
 typedef DecryptedVault = ({
@@ -17,12 +18,7 @@ typedef DecryptedVault = ({
   Uint8List salt,
 });
 
-typedef _Envelope = ({
-  String id,
-  String header,
-  Uint8List salt,
-  Uint8List body,
-});
+typedef _Header = ({String id, String text, Uint8List salt, int end});
 
 /// Encryption at rest for vaults and backups: an Argon2id key and
 /// AES-256-GCM.
@@ -53,7 +49,7 @@ abstract final class VaultCrypto {
 
   /// Derives a key off the UI thread.
   static Future<Uint8List> deriveKey(String credential, Uint8List salt) =>
-      deriveKeyInBackground(utf8.encode(credential), salt);
+      deriveKeyInBackground(vaultKeyRequest(credential, salt));
 
   /// Seals [plaintext] for envelope [id]. Throws [AppError.tooLarge] past the
   /// limit for that kind of envelope.
@@ -83,29 +79,39 @@ abstract final class VaultCrypto {
 
   /// The ID named by [blob]'s header. It is only trustworthy once the
   /// envelope has been opened.
-  static String envelopeId(String blob) => _read(blob, null).id;
+  static String envelopeId(String blob) => _header(blob, null).id;
 
   /// Opens [blob] with an already derived [key]. Throws
   /// [AppError.wrongCredential] when the key doesn't open it.
   static DecryptedVault open(String blob, Uint8List key, {String? expectedId}) {
     if (key.length != keyLength) throw ArgumentError('Invalid key length');
-    final envelope = _read(blob, expectedId);
-    final nonce = Uint8List.sublistView(envelope.body, 0, _nonceLength);
-    final ciphertext = Uint8List.sublistView(envelope.body, _nonceLength);
+    final header = _header(blob, expectedId);
+    final Uint8List body;
+    try {
+      body = base64Url.decode(blob.substring(header.end));
+    } on FormatException {
+      throw AppError.unsupportedFile;
+    }
+    if (body.length < _nonceLength + _tagLength) {
+      throw AppError.unsupportedFile;
+    }
+    final nonce = Uint8List.sublistView(body, 0, _nonceLength);
+    final ciphertext = Uint8List.sublistView(body, _nonceLength);
     final Uint8List plaintext;
     try {
       plaintext = AES(
         key,
-      ).gcm(nonce, aad: utf8.encode(envelope.header)).decrypt(ciphertext);
+      ).gcm(nonce, aad: utf8.encode(header.text)).decrypt(ciphertext);
     } on StateError {
       throw AppError.wrongCredential;
     }
-    return (
-      id: envelope.id,
-      json: utf8.decode(plaintext),
-      key: key,
-      salt: envelope.salt,
-    );
+    final String json;
+    try {
+      json = utf8.decode(plaintext);
+    } on FormatException {
+      throw AppError.unsupportedFile;
+    }
+    return (id: header.id, json: json, key: key, salt: header.salt);
   }
 
   /// Opens [blob] with the passphrase or password it was sealed under.
@@ -114,8 +120,8 @@ abstract final class VaultCrypto {
     String credential, {
     String? expectedId,
   }) async {
-    final envelope = _read(blob, expectedId);
-    final key = await deriveKey(credential, envelope.salt);
+    final header = _header(blob, expectedId);
+    final key = await deriveKey(credential, header.salt);
     try {
       return open(blob, key);
     } catch (_) {
@@ -124,7 +130,9 @@ abstract final class VaultCrypto {
     }
   }
 
-  static _Envelope _read(String blob, String? expectedId) {
+  /// Reads the header alone, which is cheap even for a large backup: its
+  /// ID, its text (the associated data), its salt and where the body starts.
+  static _Header _header(String blob, String? expectedId) {
     if (blob.length > maxBundleLength) throw AppError.tooLarge;
     if (!blob.startsWith(_prefix)) throw AppError.unsupportedFile;
     final start = _prefix.length;
@@ -142,21 +150,21 @@ abstract final class VaultCrypto {
     }
     if (blob.length > _maxLength(id)) throw AppError.tooLarge;
     final Uint8List salt;
-    final Uint8List body;
     try {
       salt = base64Url.decode(blob.substring(idEnd + 1, saltEnd));
-      body = base64Url.decode(blob.substring(saltEnd + 1));
     } on FormatException {
       throw AppError.unsupportedFile;
     }
-    if (salt.length != saltLength || body.length < _nonceLength + _tagLength) {
+    // A body shorter than a nonce and a tag in base64 can't be an envelope.
+    const minBody = (_nonceLength + _tagLength + 2) ~/ 3 * 4;
+    if (salt.length != saltLength || blob.length - saltEnd - 1 < minBody) {
       throw AppError.unsupportedFile;
     }
     return (
       id: id,
-      header: blob.substring(0, saltEnd + 1),
+      text: blob.substring(0, saltEnd + 1),
       salt: salt,
-      body: body,
+      end: saltEnd + 1,
     );
   }
 }

@@ -44,14 +44,16 @@ An account's ID is the SHA-256 hash of its setup QR content, so scanning the sam
 - Accounts match by ID. The newer edit wins, and a tie keeps this device's copy.
 - A counter-based account keeps the higher of the two counters, so no code is offered twice.
 - The same ID with a different credential is refused.
-- An incoming account whose credential this device already holds under another ID is left out and counted in the result.
+- An incoming account whose credential this device already holds under another ID is left out and counted in the result. For a counter-based account, the one this device holds takes the higher counter.
+- Incoming accounts that share a credential under different IDs are added once.
 - Everything else is added.
 
 ## Deletion records
 
 Each vault records the credential of every account it deleted, whether the account is in its Trash or was deleted forever.
 
-- **A restore never brings back a deleted account.** A backup's own trash and deletion records are ignored too, so restoring never removes accounts from this device.
+- **A merge never brings back a deleted account.** A backup's own trash and deletion records are ignored too, so restoring never removes accounts from this device.
+- **Add and Add as copy make a new vault** from the backup as it was. Another vault's deletion records don't reach it, so a copy can hold an account this device deleted since the backup. Untick the accounts you don't want.
 - **Deliberate choices clear the record:** restoring the account from Trash, adding it again by hand or from a scan or file, and copying or moving it into the vault.
 
 ## Move or copy an account

@@ -9,34 +9,36 @@ import 'overlays.dart';
 
 const _channel = MethodChannel('dev.bitanon.authenticator/clipboard');
 
-/// How long a copied code or setup key stays on the clipboard.
+/// How long a copied code or setup key stays on the clipboard. The iOS
+/// runner sets the same expiry.
 const clipboardLifetime = Duration(seconds: 30);
 
 Timer? _clipboardClear;
 
 bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-/// Copies [text] and schedules its removal from the clipboard after
-/// [clipboardLifetime]. [sensitive] also hides it from Android's clipboard
-/// preview.
+/// iOS removes the copy itself, and asks the user before the app reads the
+/// clipboard back.
+bool get _expires => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Copies [text], a code or a setup key, and removes it from the clipboard
+/// after [clipboardLifetime]. Each platform's runner keeps the copy private
+/// where it can: Android hides it from its clipboard preview, iOS keeps it
+/// off other devices, and the desktops mark it for clipboard history and
+/// managers to skip.
 Future<bool> copyText(
   BuildContext context,
   String text,
-  String confirmation, {
-  required bool sensitive,
-}) async {
+  String confirmation,
+) async {
   try {
-    var showConfirmation = !_android;
-    if (sensitive && _android) {
-      showConfirmation =
-          await _channel.invokeMethod<bool>('copySensitive', text) != true;
-    } else {
-      await Clipboard.setData(ClipboardData(text: text));
-    }
+    final systemNotice = await _copy(text);
     _clipboardClear?.cancel();
-    _clipboardClear = Timer(clipboardLifetime, () => _clearCopied(text));
+    if (!_expires) {
+      _clipboardClear = Timer(clipboardLifetime, () => _clearCopied(text));
+    }
     if (!context.mounted) return true;
-    if (showConfirmation) {
+    if (!systemNotice) {
       showSnack(context, confirmation);
     } else {
       // Android shows its own notice, which screen readers may not read.
@@ -49,15 +51,24 @@ Future<bool> copyText(
       );
     }
     return true;
-  } on MissingPluginException {
-    if (context.mounted) {
-      showSnack(context, "Copying isn't available in this build.");
-    }
-    return false;
   } on PlatformException {
     if (context.mounted) showSnack(context, "Couldn't copy. Try again.");
     return false;
   }
+}
+
+/// Copies [text] through the runner, or plainly where it has no handler,
+/// such as on the web. Returns whether the system showed its own notice.
+Future<bool> _copy(String text) async {
+  if (!kIsWeb) {
+    try {
+      return await _channel.invokeMethod<bool>('copySensitive', text) ?? false;
+    } on MissingPluginException {
+      // A runner without the handler copies plainly below.
+    }
+  }
+  await Clipboard.setData(ClipboardData(text: text));
+  return _android;
 }
 
 /// Empties the clipboard unless it now holds something else.

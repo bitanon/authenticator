@@ -2,10 +2,11 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cipherlib/cipherlib.dart' show AES;
-import 'package:flutter/foundation.dart' show compute;
-import 'package:hashlib/hashlib.dart' show pbkdf2;
 
+import '../../../../shared/background_kdf_native.dart'
+    if (dart.library.js_interop) '../../../../shared/background_kdf_web.dart';
 import '../../../../shared/errors.dart';
+import '../../../../shared/key_derivation.dart';
 import '../account.dart';
 import '../otpauth.dart';
 
@@ -34,7 +35,13 @@ Future<Object?> _open(String sealed, String? password) async {
   final data = base64.decode(parts[0]);
   final salt = base64.decode(parts[1]);
   final iv = base64.decode(parts[2]);
-  final key = await compute(_pbkdf2, (utf8.encode(password), salt));
+  final key = await deriveKeyInBackground((
+    kind: KdfKind.pbkdf2Sha256,
+    secret: utf8.encode(password),
+    salt: salt,
+    cost: (10000, 0, 0),
+    length: 32,
+  ));
   final Uint8List plain;
   try {
     plain = AES(key).gcm(iv).decrypt(data);
@@ -43,9 +50,6 @@ Future<Object?> _open(String sealed, String? password) async {
   }
   return jsonDecode(utf8.decode(plain));
 }
-
-Uint8List _pbkdf2((List<int>, List<int>) input) =>
-    pbkdf2(input.$1, input.$2, 10000, 32).bytes;
 
 Account? _service(Object? service) {
   if (service is! Map<String, Object?>) return null;

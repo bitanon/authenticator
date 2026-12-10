@@ -142,6 +142,8 @@ void main() {
       _uri([0x0F]),
       // A varint that never ends.
       _uri(List.filled(11, 0xFF)),
+      // A length so large that adding it to the position overflows.
+      'otpauth-migration://offline?data=Cv//////////fw==',
     ];
     for (final raw in rejected) {
       expect(GoogleAuthMigration.parsePart(raw), isNull, reason: raw);

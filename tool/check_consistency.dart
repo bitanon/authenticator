@@ -1,6 +1,6 @@
 // Checks the project rules the analyzer can't: shared icons, colors, timings
-// and spacing, file length, and plain text with no dashes or hidden
-// characters.
+// and spacing, file length, plain text with no dashes or hidden characters,
+// and an app version in step with pubspec.yaml.
 //
 // Run it from the project root: dart run tool/check_consistency.dart
 import 'dart:convert';
@@ -57,6 +57,7 @@ void main() {
     _checkText(path, text);
     if (path.endsWith('.dart')) _checkDart(path, text);
   }
+  _checkVersion();
   for (final problem in problems) {
     stdout.writeln(problem);
   }
@@ -65,6 +66,24 @@ void main() {
   } else {
     stdout.writeln('${problems.length} problems found.');
     exitCode = 1;
+  }
+}
+
+/// The version About shows must be the one pubspec.yaml builds.
+void _checkVersion() {
+  final pubspec = RegExp(
+    r'^version:\s*([^+\s]+)',
+    multiLine: true,
+  ).firstMatch(File('pubspec.yaml').readAsStringSync())?.group(1);
+  const settings = 'lib/features/settings/domain/app_settings.dart';
+  final app = RegExp(
+    r"appVersion = '([^']+)'",
+  ).firstMatch(File(settings).readAsStringSync())?.group(1);
+  if (pubspec == null || pubspec != app) {
+    problems.add(
+      '$settings: appVersion is $app but pubspec.yaml builds $pubspec. '
+      'Run dart run tool/bump_version.dart to change both.',
+    );
   }
 }
 

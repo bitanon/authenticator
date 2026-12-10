@@ -21,18 +21,28 @@ abstract final class VaultCodec {
 
   static const VaultPayload empty = (accounts: [], deleted: {}, trash: []);
 
-  static String encode(VaultPayload payload) => jsonEncode({
-    'version': version,
-    'accounts': [for (final account in payload.accounts) account.toJson()],
-    'deleted': payload.deleted.toList(),
-    'trash': [
-      for (final item in payload.trash)
-        {
-          'account': item.account.toJson(),
-          'deletedAt': item.deletedAt.millisecondsSinceEpoch,
-        },
-    ],
-  });
+  /// Throws [StateError] when [decode] would refuse the result, so a save
+  /// never writes a vault that can't be opened again.
+  static String encode(VaultPayload payload) {
+    final json = jsonEncode({
+      'version': version,
+      'accounts': [for (final account in payload.accounts) account.toJson()],
+      'deleted': payload.deleted.toList(),
+      'trash': [
+        for (final item in payload.trash)
+          {
+            'account': item.account.toJson(),
+            'deletedAt': item.deletedAt.millisecondsSinceEpoch,
+          },
+      ],
+    });
+    try {
+      decode(json);
+    } on AppError {
+      throw StateError('The vault would not open again');
+    }
+    return json;
+  }
 
   /// Rejects the whole document with [AppError.unsupportedFile] if any part
   /// is malformed, so damaged or forged data never opens partly.

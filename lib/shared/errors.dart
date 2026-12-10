@@ -38,6 +38,12 @@ final class AppError implements Exception {
     'and full backups up to 64 MB.',
   );
 
+  /// An import file with more accounts than one import may add.
+  static const tooManyAccounts = AppError._(
+    'This file holds more than 1,000 accounts. Split it into smaller files '
+    'and import each one.',
+  );
+
   /// An encrypted file that needs its password before it can be read.
   static const needsPassword = AppError._(
     'This file is encrypted. Enter its password.',
@@ -50,6 +56,12 @@ final class AppError implements Exception {
   static const storageUnavailable = AppError._(
     "Bitanon can't reach its storage on this device. "
     'Restart the app and try again.',
+  );
+
+  /// The stored vaults are there but can't be read, such as after damage
+  /// to the files. The app offers to set them aside and start over.
+  static const storageDamaged = AppError._(
+    "Bitanon can't read its saved vaults. They may be damaged.",
   );
 
   /// The biometric check to turn on biometric unlock failed or was

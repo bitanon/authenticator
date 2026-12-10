@@ -22,7 +22,11 @@ class SecureKeyStore {
       enforceBiometrics: true,
       requireBiometricsPerOperation: true,
       biometricType: AndroidBiometricType.strongBiometricOnly,
-      resetOnError: false,
+      // New fingerprints invalidate the Keystore key for good. Resetting
+      // drops the cached keys, so reads return null and each vault turns
+      // biometric unlock off, instead of failing on every try. Only cached
+      // keys live in this namespace; passphrases still open every vault.
+      resetOnError: true,
       migrateOnAlgorithmChange: false,
       biometricPromptTitle: 'Bitanon vault key',
     ),

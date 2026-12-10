@@ -1,0 +1,37 @@
+name: Apple signing keychain
+description: >-
+  Imports a signing certificate into a temporary keychain and sets
+  KEYCHAIN_PATH and SIGNING_IDENTITY. Delete the keychain when the job ends.
+inputs:
+  certificate:
+    description: The certificate and its private key, as a base64 .p12 file.
+    required: true
+  password:
+    description: The password of the .p12 file.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CERTIFICATE_BASE64: ${{ inputs.certificate }}
+        CERTIFICATE_PASSWORD: ${{ inputs.password }}
+      run: |
+        set -euo pipefail
+        keychain="$RUNNER_TEMP/signing.keychain-db"
+        keychain_password=$(openssl rand -hex 24)
+        security create-keychain -p "$keychain_password" "$keychain"
+        security set-keychain-settings -lut 21600 "$keychain"
+        security unlock-keychain -p "$keychain_password" "$keychain"
+        certificate=$(mktemp "$RUNNER_TEMP/certificate.XXXXXXXX")
+        printf '%s' "$CERTIFICATE_BASE64" | base64 --decode > "$certificate"
+        security import "$certificate" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+        rm -f "$certificate"
+        security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+        security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+        identity=$(security find-identity -v -p codesigning "$keychain" | awk 'NR == 1 { print $2 }')
+        if [ -z "$identity" ]; then
+          echo "The certificate holds no signing identity" >&2
+          exit 1
+        fi
+        printf 'KEYCHAIN_PATH=%s\nSIGNING_IDENTITY=%s\n' "$keychain" "$identity" >> "$GITHUB_ENV"

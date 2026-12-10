@@ -21,6 +21,7 @@ dependencies:
   path_provider: ^2.1.6
   url_launcher: ^6.3.3
   qr: ^4.0.1
+  unorm_dart: ^0.3.4
 
 dev_dependencies:
   flutter_test:

@@ -9,6 +9,7 @@ import '../../../../shared/forms.dart';
 import '../../../../shared/overlays.dart';
 import '../../../../shared/theme/tokens.dart';
 import '../../domain/vault.dart';
+import '../../domain/vault_name.dart';
 
 /// Gives a vault card its Rename and Archive vault menu, also offered to screen
 /// readers as actions. The card reads as one button.

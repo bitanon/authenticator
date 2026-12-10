@@ -5,6 +5,7 @@ import 'package:authenticator/features/vault/data/derive_vault_key.dart';
 import 'package:authenticator/features/vault/data/vault_crypto.dart';
 import 'package:authenticator/features/vault/domain/vault.dart';
 import 'package:authenticator/shared/errors.dart';
+import 'package:authenticator/shared/key_derivation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Matcher _throws(AppError error) => throwsA(same(error));
@@ -18,10 +19,9 @@ void main() {
   test('derives keys with Argon2id as stored vaults expect', () {
     // From argon2-cffi, the reference implementation, with the same settings:
     // m = 64 MiB, t = 3, p = 1 and a 32-byte key.
-    final derived = deriveVaultKey((
-      utf8.encode('correct horse battery staple'),
-      salt,
-    ));
+    final derived = deriveKey(
+      vaultKeyRequest('correct horse battery staple', salt),
+    );
     expect(
       derived,
       Uint8List.fromList(
@@ -30,6 +30,13 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('reads a passphrase the same however its accents were typed', () {
+    // An e with an acute accent: precomposed, then as e and a combining mark.
+    final composed = deriveKey(vaultKeyRequest('Caf\u00e9 au lait 1!', salt));
+    final combined = deriveKey(vaultKeyRequest('Cafe\u0301 au lait 1!', salt));
+    expect(combined, composed);
   });
 
   test('opens what it sealed', () {

@@ -102,6 +102,7 @@ class DetailScreen extends StatelessWidget {
     final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
     final root = Navigator.of(context, rootNavigator: true).context;
+    final vaultId = app.session.current?.id;
     final deleted = await runAction(
       context,
       () => app.accountActions.delete(account.id),
@@ -112,8 +113,10 @@ class DetailScreen extends StatelessWidget {
     showSnack(
       root,
       '${account.name} moved to Trash',
-      onAction: () =>
-          runAction(root, () => app.accountActions.restore(account.id)),
+      onAction: () => runAction(
+        root,
+        () => app.accountActions.restore(account.id, vaultId: vaultId),
+      ),
     );
   }
 }

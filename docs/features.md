@@ -13,18 +13,18 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 ## Unlock and auto-lock
 
 - **Unlock screen.** The vault seal in the vault's color, the passphrase field and, where it's on, a biometric button.
-- **Wrong passphrases.** Each wrong passphrase makes that vault wait before the next try: 1 second, then twice as long each time, up to 32 seconds. The wait belongs to the vault, so leaving the screen doesn't reset it.
+- **Wrong passphrases.** Each wrong passphrase makes that vault wait before the next try: 1 second, then twice as long each time, up to 32 seconds. The wait belongs to the vault and is saved with it, so leaving the screen or restarting the app doesn't reset it.
 - **Lock button.** The header shows the time left before auto-lock, such as "1:42". Selecting it locks the vault.
-- **Auto-lock.** The open vault locks after 30 seconds, 1, 2 or 5 minutes without input or in the background. The default is 2 minutes. **Lock when leaving the app** locks as soon as you switch away.
-- **Biometric unlock** (Android 9 and later, iOS and macOS). The vault key is kept in the system's secure storage after you agree. Turning it on asks for one biometric check. At vault creation, the vault is created only once the check passes; if it doesn't finish, the form stays open with the error. In Settings, it stays off and the app says so. If the saved key is gone, such as after the device's biometrics change, it turns off and the app says so. The passphrase is never stored. While it is on, every prompt for that vault's passphrase also offers **Use biometrics**: Move or copy into it, the access re-check and restoring into it or from its backup. Turning it off and Change passphrase ask for the passphrase only.
+- **Auto-lock.** The open vault locks after 30 seconds, 1, 2 or 5 minutes without input or in the background. The default is 2 minutes. **Lock when leaving the app** locks as soon as the app goes to the background, is minimized or hidden. On desktop, moving to another window doesn't lock, so you can paste a code there. The system file picker doesn't count as leaving.
+- **Biometric unlock** (Android 9 and later, iOS and macOS). The vault key is kept in the system's secure storage after you agree. Turning it on asks for one biometric check. At vault creation, the vault is created only once the check passes; if it doesn't finish, the form stays open with the error. In Settings, it stays off and the app says so. If the saved key is gone, such as after fingerprints or faces are added or removed on the device, it turns off and the app says so; turn it on again with the passphrase. The passphrase is never stored. While it is on, every prompt for that vault's passphrase also offers **Use biometrics**: Move or copy into it, the access re-check and restoring into it or from its backup. Turning it off and Change passphrase ask for the passphrase only.
 - **Access re-check.** Revealing or copying a setup key and exporting accounts ask for biometrics or the passphrase, unless you proved access in the last minute. Locking ends that minute.
 
 ## Accounts and codes
 
 - **Kinds.** Time-based codes (TOTP), counter-based codes (HOTP) and Steam Guard codes.
-- **Copy.** Select an account to copy its code. The clipboard is cleared after 30 seconds unless you copied something else since. Screen readers announce the copy.
+- **Copy.** Select an account to copy its code. The clipboard is cleared after 30 seconds unless you copied something else since. Screen readers announce the copy. Copies stay as private as each platform allows: Android hides them from its clipboard preview, iOS keeps them off other devices, Windows keeps them out of clipboard history and the cloud clipboard, and macOS and Linux ask clipboard managers to skip them.
 - **Countdown.** A segmented ring around each account counts down the code's period, and the code turns red in its last 5 seconds. Counter-based accounts show the ring unlit and a **Next code** button.
-- **Network time.** Time-based codes follow network time, so they still work when the device clock is off. The app checks the time when it starts and whenever you return to it, with no button. Android 13 and later use the network time the system already has, and the web reads the time from the server the app came from, so neither sends a new request. Elsewhere, and on Android when the system has no network time, the app reads the time from cloudflare.com over HTTPS, at most once an hour. A difference under half a second is ignored. Settings shows the last check: in step, how far the device clock is off, or not checked yet.
+- **Network time.** Time-based codes follow network time, so they still work when the device clock is off. The app checks the time when it starts and whenever you return to it, with no button. Android 13 and later use the network time the system already has, and the web reads the time from the server the app came from, so neither sends a new request. Elsewhere, and on Android when the system has no network time, the app reads the time from cloudflare.com over HTTPS, at most once an hour. A difference under half a second is ignored. If the device clock is changed while the app runs, codes keep the right time until the next check. Settings shows the last check: in step, how far the device clock is off, or not checked yet.
 - **Details.** The chevron or a long-press opens an account: its code, the next code, its details, and the setup key behind a re-check.
 - **Edit in place.** Change the service and account name from the details pane.
 - **Pin.** Pinned accounts come first.
@@ -69,7 +69,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Appearance:** System, Light or Dark theme, chosen from small previews.
 - **Backup:** Back up all vaults, Backup reminder, Restore from backup and Archived vaults.
 - **Keyboard:** the list of shortcuts, on desktop and the web.
-- **About:** the version, what the app does and doesn't do (it works offline, how vaults are sealed, which codes it makes), and links to the source code, issues, bitanon.dev and the two libraries it is built on, cipherlib and hashlib.
+- **About:** the version, what the app does and doesn't do (it works offline, how vaults are sealed, which codes it makes), and links to the source code, issues, bitanon.dev, the two libraries it is built on (cipherlib and hashlib), the privacy policy and the licenses of the app's fonts and packages.
 
 With no vault in use, as on first run, Settings opens from the button at the top right of the first-run page and holds only Appearance, Restore from backup, Archived vaults, Keyboard and About.
 
@@ -95,7 +95,9 @@ Every form submits with Enter and closes with Esc, except where you choose a new
 
 - **Encryption.** Each vault is sealed with AES-256-GCM under a key derived from its passphrase with Argon2id (64 MiB, 3 passes). The sealed data is bound to the vault's ID, so it can't be swapped for another vault's. A lost passphrase can't be recovered.
 - **One save at a time.** All vaults are saved together as one revision, so an interrupted save never leaves half a change.
-- **Unencrypted details.** Vault names and the times a vault was changed, backed up or deleted are stored unencrypted, so the locked vault list can show them. Backup file names hold part of the vault name.
+- **Unencrypted details.** Vault names and colors, the times a vault was changed, backed up or archived, and the count of recent wrong passphrases are stored unencrypted, so the locked vault list and the wrong-passphrase wait work without a passphrase. Backup file names hold part of the vault name.
+- **Damaged storage.** The app keeps two copies of its vaults and reads the second when the first is damaged. If neither can be read, it says so and offers to set them aside and start over; the files are renamed, never deleted, and a backup brings the vaults back.
+- **Passphrases on any keyboard.** Passphrases are normalized to Unicode NFC, so an accented letter typed on any platform opens the same vault.
 - **On the device only.** Vaults never leave the device except in backups you save. Android cloud backup and device transfer are turned off.
 - **Screen capture.**
   - Android blocks screenshots and recordings.
@@ -106,6 +108,8 @@ Every form submits with Enter and closes with Esc, except where you choose a new
 - **Network.** The only request the app makes to another site is the time check to cloudflare.com, on the platforms that need it. It carries no cookies, no user agent and nothing from your vaults, but Cloudflare sees the device's IP address. HTTPS keeps anyone on the network from shifting the time.
 - **Passphrase fields.** Password managers, autofill and keyboard suggestions and learning are kept out of passphrase and password fields, and their text can't be copied or cut, even while shown. Pasting still works. On the web, the app also asks browser password-manager extensions to skip its fields; most of them respect that, but a web page can't enforce it.
 - **Logs.** Passphrases, setup keys, codes and vault contents are never logged.
+- **Imports.** Import files are read with limits on size, account count and the key-derivation costs an encrypted file asks for, so a crafted file can't stall the device.
+- **Privacy policy.** The app collects nothing. The policy is in [privacy](privacy.md) and at bitanon.dev/authenticator/privacy.
 
 ## Accessibility
 

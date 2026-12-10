@@ -12,7 +12,7 @@ The `INTERNET` permission serves only the time check against cloudflare.com, whi
 
 ## Apple platforms
 
-Set your development team and signing identities in Xcode for distribution. Check camera access, Face ID on iOS and Keychain access on the signed app. The macOS sandbox grants access to files the user selects, and the network client entitlement allows only the time check against cloudflare.com. Configure iOS provisioning and macOS notarization for your distribution channel.
+For local signed builds, set your development team and signing identities in Xcode. Check camera access, Face ID on iOS and Keychain access on the signed app. The macOS sandbox grants access to files the user selects, and the network client entitlement allows only the time check against cloudflare.com. Both apps carry a privacy manifest (`PrivacyInfo.xcprivacy`) that declares no tracking and no collected data.
 
 ## Web
 
@@ -20,7 +20,7 @@ Prepare the files the repository doesn't hold, then build:
 
 ```sh
 node tool/prepare_web.mjs
-dart compile js -O2 tool/vault_kdf_worker.dart -o web/vault-kdf.js
+dart compile js -O2 tool/kdf_worker.dart -o web/kdf-worker.js
 flutter build web --release --no-web-resources-cdn
 ```
 
@@ -47,20 +47,40 @@ Install **C++ ATL for the x64/x86 build tools** for your MSVC version in Visual 
 
 Install the [Flutter Linux toolchain](https://docs.flutter.dev/platform-integration/linux/setup) and the native plugin dependencies listed in the [package workflow](.github/workflows/build-packages.yml). Run `flutter build linux --release` to produce the executable bundle. The workflow passes this bundle to [the Debian packaging script](packaging/linux/build-deb.sh). Linux and Windows unlock with the passphrase only and need no keyring.
 
+## CI signing
+
+Build packages signs each platform whose repository secrets are set and leaves the others unsigned. Store files as base64 (`base64 -i file`, or `[Convert]::ToBase64String([IO.File]::ReadAllBytes('file'))` in PowerShell).
+
+| Platform | Secrets | Result |
+| --- | --- | --- |
+| Android | `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Signed APKs and App Bundle |
+| iOS | `APPLE_TEAM_ID`, `IOS_DISTRIBUTION_CERTIFICATE_BASE64` and `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD` (an Apple Distribution `.p12`), `IOS_PROVISIONING_PROFILE_BASE64` (an App Store profile for `dev.bitanon.authenticator`) | A signed IPA. With the App Store Connect key below, tag builds also go to TestFlight |
+| macOS | `APPLE_TEAM_ID`, `MACOS_DEVELOPER_ID_CERTIFICATE_BASE64` and `MACOS_DEVELOPER_ID_CERTIFICATE_PASSWORD` (a Developer ID Application `.p12`), optionally `MACOS_PROVISIONING_PROFILE_BASE64` (a Developer ID profile) | An app and DMG signed with the hardened runtime. With the App Store Connect key, both are notarized and stapled |
+| Apple, shared | `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_BASE64` (the `.p8` file of an API key with the App Manager role) | TestFlight uploads and notarization |
+| Windows | `WINDOWS_CERTIFICATE_BASE64` and `WINDOWS_CERTIFICATE_PASSWORD` (a code signing `.pfx`) | The app, its DLLs and the installer signed with SHA-256 and a timestamp |
+
+Biometric unlock on macOS keeps keys in the data protection keychain. If the signed app can't save a key, add a Developer ID provisioning profile that includes the keychain access group.
+
+Public code signing certificates for Windows now come with keys held in hardware or a cloud service, which a `.pfx` can't hold. With such a certificate, replace the two signtool steps with the provider's signing tool; the rest of the job stays.
+
+Release drafts carry `SHA256SUMS` and a build provenance attestation for every file. Attestations need a public repository, or GitHub Enterprise Cloud for a private one.
+
 ## Release smoke checks
 
-The packaging workflow stages candidate artifacts as a draft. Before publication, sign Android and iOS with the `dev.bitanon.authenticator` app identifier, sign and notarize the macOS app, and Authenticode-sign the Windows executable and installer. Verify the signatures on the artifacts that will actually be distributed, then replace the unsigned candidates in the draft.
+The packaging workflow stages candidate artifacts as a draft. Before publication, every package should be signed: set the CI signing secrets, or sign the unsigned candidates by hand and replace them in the draft, along with their lines in `SHA256SUMS`. Verify the signatures on the files that will actually be distributed, and check each against `SHA256SUMS` and `gh attestation verify <file> -R bitanon/authenticator`.
 
 Install the packaged build on each shipping target and check:
 
 - First run: create a vault, and restore from a backup made on another platform.
 - Vault switching, locking, auto-lock and the lock button's countdown.
 - Manual setup, and copying a live code.
-- Network time: with the device clock set 3 minutes off and automatic time turned off, a code still matches another authenticator after the app starts or returns.
+- Network time: with the device clock set 3 minutes off and automatic time turned off, a code still matches another authenticator after the app starts or returns. Turning automatic time back on while the app is open keeps the codes right.
 - Camera permission and scanning, and reading a QR code from an image (Android, iOS and macOS).
-- Biometric enrollment and unlock (Android, iOS and macOS). Creating a vault with biometric unlock on and cancelling the check leaves the form open, with no vault created. Android 6 to 8 shows no biometric unlock switch, since the secure storage there releases the key without a check. With biometric unlock on, Use biometrics works in Change passphrase, Move or copy, the access re-check and a restore, and cancelling it changes nothing. Turning biometric unlock off asks for the passphrase.
+- Biometric enrollment and unlock (Android, iOS and macOS). Creating a vault with biometric unlock on and cancelling the check leaves the form open, with no vault created. Android 6 to 8 shows no biometric unlock switch, since the secure storage there releases the key without a check. With biometric unlock on, Use biometrics works in Change passphrase, Move or copy, the access re-check and a restore, and cancelling it changes nothing. Turning biometric unlock off asks for the passphrase. On Android, after adding a fingerprint in the system settings, Use biometrics says biometric unlock was turned off, and turning it on again works.
 - Password managers and autofill don't offer to fill or save any passphrase or password, and Done or Enter in the Create vault form only closes the keyboard.
 - Screen capture: screenshots are blocked on Android, and the window is missing from screenshots and screen sharing on Windows and macOS. On iOS and Android, the app switcher shows a cover.
+- Clipboard: a copied code is gone from the clipboard after 30 seconds. It is missing from Windows clipboard history (Win+V) and from the Android clipboard preview, and on iOS it doesn't reach a Mac through Universal Clipboard.
+- Storage: on a desktop build, damage `vaults.json` and `vaults.copy.json` in the app's data folder; the app offers to set them aside, and a restore from a backup brings the vaults back.
 - On desktop, the window opens centered at 1200 by 800 and can't shrink below 380 by 600. The launch screen uses the theme's background color.
 - The system file picker: cancel, save, and choosing a file.
 

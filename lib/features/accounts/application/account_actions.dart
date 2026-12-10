@@ -1,4 +1,4 @@
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 
 import '../../../shared/errors.dart';
 import '../../vault/application/session_controller.dart';
@@ -49,7 +49,10 @@ class AccountActions {
     required String issuer,
     required String label,
   }) {
-    final (newIssuer, newLabel) = (issuer.trim(), label.trim());
+    final (newIssuer, newLabel) = (
+      cleanAccountName(issuer),
+      cleanAccountName(label),
+    );
     return _update(
       id,
       (account) => account.issuer == newIssuer && account.label == newLabel
@@ -93,8 +96,12 @@ class AccountActions {
 
   /// Brings account [id] back from the trash and clears its deletion record.
   /// Returns false when the vault holds it again already, and drops it from
-  /// the trash then.
-  Future<bool> restore(String id) => session.withSession((open) async {
+  /// the trash then. With [vaultId], such as for Undo, throws
+  /// [AppError.sessionChanged] unless that vault is the open one.
+  Future<bool> restore(String id, {String? vaultId}) => session.withSession((
+    open,
+  ) async {
+    if (vaultId != null && vaultId != open.id) throw AppError.sessionChanged;
     final item = open.trash.where((item) => item.account.id == id).firstOrNull;
     if (item == null) return false;
     final back = newAccounts(open.accounts, [item.account]);
@@ -190,9 +197,11 @@ class AccountActions {
         final current = open.accounts[index];
         final next = change(current);
         if (next == null) return;
-        final stamp = max(
-          now().millisecondsSinceEpoch,
-          current.updatedAt + 1,
+        // Later than the last edit, so a merge keeps this copy, but never
+        // past what a stored account may hold.
+        final stamp = min(
+          max(now().millisecondsSinceEpoch, current.updatedAt + 1),
+          Otp.maxCounter,
         );
         await _save(open, (
           accounts: [...open.accounts]

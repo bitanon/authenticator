@@ -7,6 +7,14 @@ import 'vault_storage.dart';
 @JS('indexedDB.open')
 external _Request _open(String name, int version);
 
+@JS('navigator.storage')
+external _StorageManager? get _storageManager;
+
+extension type _StorageManager(JSObject _) implements JSObject {
+  external JSPromise<JSBoolean> persisted();
+  external JSPromise<JSBoolean> persist();
+}
+
 extension type _Request(JSObject _) implements JSObject {
   external set onupgradeneeded(JSFunction callback);
   external set onsuccess(JSFunction callback);
@@ -30,6 +38,7 @@ extension type _Transaction(JSObject _) implements JSObject {
 extension type _Store(JSObject _) implements JSObject {
   external _Request get(String key);
   external _Request put(String value, String key);
+  external _Request delete(String key);
 }
 
 /// Keeps the revision in IndexedDB. One transaction reads the stored
@@ -53,10 +62,62 @@ class VaultRepository {
     return result.future;
   }
 
+  /// Throws [AppError.storageDamaged] when the stored revision can't be
+  /// read.
   Future<VaultRevision> load() => _transact(null);
 
   /// Throws [AppError.staleRevision] unless [next] follows the stored one.
-  Future<void> save(VaultRevision next) async => await _transact(next);
+  Future<void> save(VaultRevision next) async {
+    await _transact(next);
+    _keepStorage();
+  }
+
+  static var _askedToKeep = false;
+
+  /// Asks the browser once per visit to keep this site's storage, so it
+  /// isn't cleared to make room or after weeks without a visit. Browsers
+  /// may grant it silently, ask the user or decline.
+  static void _keepStorage() {
+    final manager = _storageManager;
+    if (_askedToKeep || manager == null) return;
+    _askedToKeep = true;
+    unawaited(() async {
+      try {
+        if (!(await manager.persisted().toDart).toDart) {
+          await manager.persist().toDart;
+        }
+      } catch (_) {
+        // Not offered here. The backup reminder still applies.
+      }
+    }());
+  }
+
+  /// Moves the stored revision aside, keeping it under a new key, so the
+  /// app starts over empty. For a revision that [load] can't read.
+  Future<void> setAside() async {
+    final database = await _database();
+    try {
+      final txn = database.transaction(_store, 'readwrite');
+      final store = txn.objectStore(_store);
+      final request = store.get('revision');
+      final done = Completer<void>();
+      txn.oncomplete = (() => done.complete()).toJS;
+      txn.onabort = (() => done.completeError(
+        AppError.storageUnavailable,
+      )).toJS;
+      request.onsuccess = (() {
+        final stored = request.result;
+        if (stored == null) return;
+        final stamp = DateTime.now().millisecondsSinceEpoch;
+        store
+          ..put((stored as JSString).toDart, 'unreadable-$stamp')
+          ..delete('revision');
+      }).toJS;
+      await done.future;
+    } finally {
+      database.close();
+    }
+  }
 
   Future<VaultRevision> _transact(VaultRevision? next) async {
     final database = await _database();
@@ -78,7 +139,11 @@ class VaultRepository {
         try {
           final stored = request.result;
           if (stored != null) {
-            current = VaultRevision.decode((stored as JSString).toDart);
+            try {
+              current = VaultRevision.decode((stored as JSString).toDart);
+            } on AppError {
+              throw AppError.storageDamaged;
+            }
           }
           if (next != null) {
             if (current.number != next.number - 1) {

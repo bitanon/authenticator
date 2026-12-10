@@ -128,13 +128,14 @@ void main() {
         isTrue,
       );
       expect(entry.needsLocalPassphrase, isTrue);
+      // The backup's passphrase was never tried here, so nothing waits.
+      expect(h.app.session.waitFor(personal), Duration.zero);
       await expectLater(
         restores().applyRestore(opened, {
           personal: (mode: RestoreMode.merge, accountIds: null),
         }),
         throwsA(AppError.needsPassword),
       );
-      h.clock.advance(const Duration(seconds: 1));
       await restores().unlockLocal(entry, otherPassphrase);
       await restores().applyRestore(opened, {
         personal: (mode: RestoreMode.merge, accountIds: null),
@@ -189,6 +190,37 @@ void main() {
     expect(await fresh.app.session.unlock(personal, passphrase), isTrue);
     expect([for (final a in fresh.app.accounts) a.issuer], ['Issuer 2']);
     expect(fresh.app.trash, isEmpty);
+  });
+
+  test(
+    'the backup key opens this vault when its passphrase is unchanged',
+    () async {
+      h.app.session.lock();
+      final opened = await restores().openBackup(
+        backup,
+        password: backupPassword,
+      );
+      addTearDown(opened.dispose);
+      final entry = entryFor(opened, personal);
+      expect(
+        await restores().unlockEntry(entry, passphrase: passphrase),
+        isTrue,
+      );
+      expect(entry.needsLocalPassphrase, isFalse);
+    },
+  );
+
+  test('an entry closed during a slow unlock keeps no key', () async {
+    h.app.session.lock();
+    final opened = await restores().openBackup(
+      backup,
+      password: backupPassword,
+    );
+    final entry = entryFor(opened, personal);
+    final pending = restores().unlockEntry(entry, passphrase: passphrase);
+    opened.dispose();
+    await pending;
+    expect((entry.isOpen, entry.localPayload), (false, null));
   });
 
   test('a vault file opens with the open vault\'s key', () async {

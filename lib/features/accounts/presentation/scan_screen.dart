@@ -63,9 +63,12 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Future<void> _chooseImage() async {
-    final file = await FilePicker.pickFile(
-      dialogTitle: 'Choose an image with a QR code',
-      type: FileType.image,
+    final autoLock = AppScope.appOf(context).session.autoLock;
+    final file = await autoLock.whileAway(
+      () => FilePicker.pickFile(
+        dialogTitle: 'Choose an image with a QR code',
+        type: FileType.image,
+      ),
     );
     final path = file?.path;
     if (path == null) return;

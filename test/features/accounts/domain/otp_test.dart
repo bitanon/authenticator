@@ -138,6 +138,26 @@ void main() {
         expect(Otp.isValidSecret(secret), isFalse, reason: secret);
       }
     });
+
+    test('ignore bits left over after the last byte, as other apps do', () {
+      // "foob" is MZXW6YQ; the last character of MZXW6YR adds a stray bit.
+      expect(Otp.decodeSecret('MZXW6YQ'), utf8.encode('foob'));
+      expect(Otp.decodeSecret('MZXW6YR'), utf8.encode('foob'));
+    });
+
+    test('reject lengths no byte string has', () {
+      for (final secret in ['A', 'AAA', 'AAAAAA', 'JBSWY3DPE']) {
+        expect(Otp.decodeSecret(secret), isNull, reason: secret);
+      }
+      expect(
+        validateSecret('JBSWY3DPE'),
+        'This setup key looks incomplete. Check it and try again.',
+      );
+      expect(
+        validateSecret('JBSW!'),
+        'Use the letters A to Z and the digits 2 to 7 from the setup key',
+      );
+    });
   });
 
   test('format groups digits for reading', () {

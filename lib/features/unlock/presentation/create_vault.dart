@@ -7,7 +7,7 @@ import '../../../shared/forms.dart';
 import '../../../shared/layout.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/pages.dart';
-import '../../vault/domain/vault.dart';
+import '../../vault/domain/vault_name.dart';
 import '../data/secure_key_store.dart';
 import 'biometric_switch.dart';
 import 'first_run.dart';

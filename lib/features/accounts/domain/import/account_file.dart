@@ -23,7 +23,8 @@ const maxAccountFileLength = 8 * 1024 * 1024;
 ///
 /// Throws [AppError.needsPassword] for an encrypted file without [password],
 /// [AppError.wrongCredential] when [password] doesn't open it,
-/// [AppError.tooLarge] past [maxAccountFileLength], and
+/// [AppError.tooLarge] past [maxAccountFileLength],
+/// [AppError.tooManyAccounts] past [maxImportAccounts] entries, and
 /// [AppError.unsupportedFile] for anything else it can't read.
 Future<AccountFile> parseAccountFile(String text, {String? password}) async {
   if (text.length > maxAccountFileLength) throw AppError.tooLarge;
@@ -56,6 +57,7 @@ Future<AccountFile> parseAccountFile(String text, {String? password}) async {
 }
 
 AccountFile _found(List<Account?> entries, {bool encrypted = false}) {
+  if (entries.length > maxImportAccounts) throw AppError.tooManyAccounts;
   final accounts = [for (final entry in entries) ?entry];
   return (
     accounts: accounts,
@@ -76,8 +78,14 @@ AccountFile _lines(String body) {
       final part = GoogleAuthMigration.parsePart(line);
       accounts.addAll(part?.accounts ?? const []);
       skipped += part?.skipped ?? 1;
+      if (accounts.length + skipped > maxImportAccounts) {
+        throw AppError.tooManyAccounts;
+      }
     } else if (lower.startsWith('otpauth:')) {
       found = true;
+      if (accounts.length + skipped >= maxImportAccounts) {
+        throw AppError.tooManyAccounts;
+      }
       final account = OtpAuth.parse(line);
       if (account == null) {
         skipped++;

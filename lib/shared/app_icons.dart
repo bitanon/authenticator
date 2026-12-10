@@ -41,6 +41,8 @@ enum AppIcon {
   sourceCode(Icons.code_rounded),
   reportProblem(Icons.bug_report_rounded),
   website(Icons.language_rounded),
+  privacy(Icons.privacy_tip_rounded),
+  licenses(Icons.gavel_rounded),
   offline(Icons.cloud_off_rounded),
   encryption(Icons.enhanced_encryption_rounded),
   codes(Icons.dialpad_rounded),

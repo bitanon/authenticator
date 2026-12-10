@@ -38,6 +38,33 @@ void main() {
     expect(read.trash.single.deletedAt, deletedAt);
   });
 
+  test('never encodes what it would refuse to read', () {
+    final unusable = Account(
+      id: totp.id,
+      issuer: 'x',
+      label: 'x',
+      secret: totp.secret,
+      color: totp.color,
+      digits: 9,
+    );
+    expect(
+      () => VaultCodec.encode((
+        accounts: [unusable],
+        deleted: const {},
+        trash: const [],
+      )),
+      throwsStateError,
+    );
+    expect(
+      () => VaultCodec.encode((
+        accounts: [totp, totp],
+        deleted: const {},
+        trash: const [],
+      )),
+      throwsStateError,
+    );
+  });
+
   test('round-trips an empty vault', () {
     final read = VaultCodec.decode(VaultCodec.encode(VaultCodec.empty));
     expect(read.accounts, isEmpty);

@@ -5,6 +5,7 @@ import '../../vault/data/vault_codec.dart';
 import '../../vault/data/vault_crypto.dart';
 import '../../vault/data/vault_store.dart';
 import '../../vault/domain/vault.dart';
+import '../../vault/domain/vault_name.dart';
 import '../data/backup_bundle.dart';
 import 'restore_entry.dart';
 
@@ -61,9 +62,11 @@ class RestoreActions {
   }
 
   /// Opens [entry]: with the open vault's key when it is the same vault,
-  /// otherwise with [passphrase]. A vault in use with the same ID gets the
-  /// same passphrase too, for a merge. Returns false when [passphrase] is
-  /// needed. Throws [AppError.wrongCredential] when it doesn't open.
+  /// otherwise with [passphrase]. A vault in use with the same ID then
+  /// opens with the backup's key when the passphrase hasn't changed since,
+  /// for a merge; otherwise a merge asks for it. Returns false when
+  /// [passphrase] is needed. Throws [AppError.wrongCredential] when it
+  /// doesn't open.
   Future<bool> unlockEntry(RestoreEntry entry, {String? passphrase}) async {
     final open = session.current;
     if (entry.needsLocalPassphrase && open != null && open.id == entry.id) {
@@ -73,12 +76,9 @@ class RestoreActions {
       if (passphrase == null) return false;
       await entry.openWithPassphrase(passphrase);
     }
-    if (entry.needsLocalPassphrase && passphrase != null) {
-      try {
-        await unlockLocal(entry, passphrase);
-      } on AppError {
-        // This device's passphrase differs. Ask for it before a merge.
-      }
+    final localBlob = store.blobs[entry.id];
+    if (entry.needsLocalPassphrase && localBlob != null) {
+      entry.tryBackupKeyOnLocal(localBlob);
     }
     return true;
   }
@@ -142,7 +142,8 @@ class RestoreActions {
       }
       final id = choice.mode == RestoreMode.add ? entry.id : newId();
       if (!isValidVaultId(id) || blobs.containsKey(id)) {
-        throw StateError('Vault ID is unavailable');
+        // Another window added a vault with this ID since the choices.
+        throw AppError.staleRevision;
       }
       blobs[id] = entry.sealedAs(id, choice.accountIds);
       final name = sanitizedVaultName(entry.name, existing: names);

@@ -56,4 +56,41 @@ void main() {
     autoLock.hidden();
     expect(locks, 1);
   });
+
+  test('runs while a holder keeps decrypted data, with no vault open', () {
+    final release = autoLock.hold();
+    clock.advance(const Duration(minutes: 1));
+    expect(autoLock.check(), isTrue);
+    expect(locks, 1);
+    // It fired once and stopped, and letting go twice is harmless.
+    expect(autoLock.check(), isFalse);
+    release();
+    release();
+    expect(autoLock.deadline, isNull);
+  });
+
+  test('a holder letting go stops it only when no vault is open', () {
+    autoLock.start();
+    autoLock.hold()();
+    expect(autoLock.deadline, isNotNull);
+    autoLock.stop();
+    expect(autoLock.deadline, isNull);
+  });
+
+  test(
+    'a system picker is not leaving the app, but idle time counts',
+    () async {
+      settings = settings.copyWith(lockOnLeave: true);
+      autoLock.start();
+      await autoLock.whileAway(() async {
+        autoLock.hidden();
+        expect(locks, 0);
+        clock.advance(const Duration(minutes: 2));
+        expect(autoLock.check(), isTrue);
+      });
+      expect(locks, 1);
+      autoLock.hidden();
+      expect(locks, 2);
+    },
+  );
 }

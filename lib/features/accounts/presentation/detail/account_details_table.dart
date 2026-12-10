@@ -28,12 +28,7 @@ class _AccountDetailsTableState extends State<AccountDetailsTable> {
 
   Future<void> _copy() async {
     if (!await confirmVaultAccess(context) || !mounted) return;
-    await copyText(
-      context,
-      widget.account.secret,
-      'Setup key copied',
-      sensitive: true,
-    );
+    await copyText(context, widget.account.secret, 'Setup key copied');
   }
 
   @override

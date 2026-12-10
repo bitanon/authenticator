@@ -33,7 +33,7 @@ migrate_working_dir/
 /build/
 /web/zxing.js
 /web/zxing.LICENSE
-/web/vault-kdf.js*
+/web/kdf-worker.js*
 /web/fallback-fonts/
 /coverage/
 

@@ -113,6 +113,9 @@ abstract final class GoogleAuthMigration {
       final tag = reader.readVarint();
       switch ((tag >> 3, tag & 7)) {
         case (1, 2):
+          if (accounts.length + skipped >= maxImportAccounts) {
+            throw const FormatException('Too many accounts');
+          }
           final account = _parameters(reader.readBytes());
           if (account != null && ids.add(account.id)) {
             accounts.add(account);
