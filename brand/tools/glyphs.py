@@ -175,6 +175,15 @@ def text_path(font, text, size, x, baseline, tracking=0.0):
     return "".join(d), pen - tracking - x
 
 
+def ink_top_left(font, text, size):
+    """How far the ink of [text] rises above the baseline, and how far its
+    first glyph's ink starts right of the pen, in px."""
+    scale = size / font.units
+    tops = [p[1] for c in text for contour in font.contours(font.glyph_id(c)) for p in contour]
+    lefts = [p[0] for contour in font.contours(font.glyph_id(text[0])) for p in contour]
+    return max(tops) * scale, min(lefts) * scale
+
+
 def text_width(font, text, size, tracking=0.0):
     scale = size / font.units
     return sum(font.advance(font.glyph_id(c)) * scale + tracking for c in text) - tracking

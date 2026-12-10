@@ -2,7 +2,7 @@
 
 import math
 
-from glyphs import Font, text_path, text_width
+from glyphs import Font, ink_top_left, text_path, text_width
 from shapes import (
     AMBER,
     GROUND,
@@ -21,7 +21,15 @@ INK_LIGHT = "#16181D"
 AMBER_TEXT_LIGHT = "#A15C07"
 NAME = "Bitanon"
 PRODUCT = "AUTHENTICATOR"
-TAGLINE = "Sign-in codes, sealed on your device."
+TAGLINE = "Your codes, sealed under one passphrase."
+
+# The banners' lines: text, Geist weight, size as a share of the title size,
+# fill, opacity and tracking as a share of the line's size.
+BANNER_TYPE = (
+    (NAME, "Medium", 1.02, INK, 1, -0.02),
+    (PRODUCT, "SemiBold", 0.32, AMBER, 1, 0.22),
+    (TAGLINE, "Regular", 0.32, INK, 0.6, 0),
+)
 
 
 def document(width, height, body, label, extra_defs=""):
@@ -129,52 +137,79 @@ def lockup(font: Font, light):
     return document(width, height, body, "Bitanon Authenticator"), width, height
 
 
-def banner(font: Font, width, height, size, title):
-    """Seal and words on an engraved ground, centred as one group."""
-    line = title * 0.34
-    words_w = max(
-        text_width(font, NAME, title),
-        text_width(font, PRODUCT, title * 0.27, title * 0.27 * 0.18) + title * 0.04,
-        text_width(font, TAGLINE, line),
-    )
-    gap = size * 0.2
-    cx = (width - (size + gap + words_w)) / 2 + size / 2
-    cy = height / 2
-    words_h = title * 0.71 + title * 0.24 + title * 0.27 * 0.71 + line * 1.2 + line * 0.71
-    top = cy - words_h / 2
-    x = cx + size / 2 + gap
-    words, _, head_h = _words(font, x, top, title, False)
-    tag, _ = text_path(font, TAGLINE, line, x, top + head_h + line * 1.2 + line * 0.71)
+def _banner_lines(fonts, title):
+    """Each banner line with its font, size, fill, opacity, tracking and ink."""
+    lines = []
+    for text, weight, share, fill, alpha, track in BANNER_TYPE:
+        font, size = fonts[weight], title * share
+        rise, left = ink_top_left(font, text, size)
+        lines.append((text, font, size, fill, alpha, size * track, rise, left))
+    return lines
+
+
+def _engraving(width, height, size, cx, cy, hole):
+    """Faint guilloche bands around the seal, fading out toward the edges and
+    cleared behind the words in [hole] (x, y, width, height, softness)."""
     reach = math.hypot(max(cx, width - cx), max(cy, height - cy))
     bands, r, step = [], size * 0.66, size * 0.2
     while r < reach:
         waves = max(12, round(2 * math.pi * r / (size * 0.16)))
-        bands.append(guilloche(r, size * 0.016, waves, 9, 1.4, 0.36, cx, cy, uid=f"band{len(bands)}"))
+        bands.append(guilloche(r, size * 0.016, waves, 9, 1.4, 0.11, cx, cy, uid=f"band{len(bands)}"))
         r += step
+    x, y, w, h, soft = hole
     extra = (
         f'<radialGradient id="fade" gradientUnits="userSpaceOnUse" cx="{f(cx)}" cy="{f(cy)}" r="{f(reach)}">'
-        '<stop offset="0" stop-color="#fff" stop-opacity="0.9"/>'
-        '<stop offset="0.45" stop-color="#fff" stop-opacity="0.28"/>'
-        '<stop offset="1" stop-color="#fff" stop-opacity="0.05"/></radialGradient>'
+        '<stop offset="0" stop-color="#fff" stop-opacity="0.8"/>'
+        '<stop offset="0.45" stop-color="#fff" stop-opacity="0.16"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+        '<filter id="soft" x="-50%" y="-50%" width="200%" height="200%">'
+        f'<feGaussianBlur stdDeviation="{f(soft)}"/></filter>'
         f'<mask id="engrave" maskUnits="userSpaceOnUse" x="0" y="0" width="{width}" height="{height}">'
-        f'<rect width="{width}" height="{height}" fill="url(#fade)"/></mask>'
+        f'<rect width="{width}" height="{height}" fill="url(#fade)"/>'
+        f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" rx="{f(soft)}" fill="#000" filter="url(#soft)"/>'
+        "</mask>"
         f'<radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="{f(cx)}" cy="{f(cy)}" r="{f(size)}">'
         f'<stop offset="0" stop-color="{AMBER}" stop-opacity="0.16"/>'
         f'<stop offset="1" stop-color="{AMBER}" stop-opacity="0"/></radialGradient>'
     )
     body = (
-        f'<rect width="{width}" height="{height}" fill="{GROUND}"/>'
         f'<g mask="url(#engrave)">{"".join(bands)}</g>'
         f'<rect width="{width}" height="{height}" fill="url(#glow)"/>'
+    )
+    return extra, body
+
+
+def banner(fonts, width, height, size, title):
+    """Seal and words on an engraved ground, centred as one group."""
+    lines = _banner_lines(fonts, title)
+    words_w = max(text_width(font, text, px, track) - left for text, font, px, _, _, track, _, left in lines)
+    gaps = (title * 0.22, title * 0.4)
+    words_h = sum(line[6] for line in lines) + sum(gaps)
+    gap = size * 0.34 + 5
+    cx = (width - (size + gap + words_w)) / 2 + size / 2
+    cy = height / 2
+    x, top = cx + size / 2 + gap, cy - words_h / 2
+    words, base = [], top
+    for i, (text, font, px, fill, alpha, track, rise, left) in enumerate(lines):
+        base += rise + (gaps[i - 1] if i else 0)
+        d, _ = text_path(font, text, px, x - left, base, track)
+        words.append(f'<path d="{d}" fill="{fill}" fill-opacity="{alpha}"/>')
+    pad = title * 0.35
+    hole = (x - pad, top - pad, words_w + 2 * pad, words_h + 2 * pad, title * 0.3)
+    extra, engraving = _engraving(width, height, size, cx, cy, hole)
+    body = (
+        f'<rect width="{width}" height="{height}" fill="{GROUND}"/>'
+        + engraving
         + place(seal("banner"), size / 2 / SEAL_RADIUS, cx, cy)
-        + words
-        + f'<path d="{tag}" fill="{INK}" fill-opacity="0.72"/>'
+        + "".join(words)
     )
     return document(width, height, body, "Bitanon Authenticator", extra), width, height
 
 
-def all_masters(font: Font):
-    """Name to (svg, width, height) for every master."""
+def all_masters(fonts: dict[str, Font]):
+    """Name to (svg, width, height) for every master. [fonts] maps a Geist
+    weight (Regular, Medium, SemiBold) to its font."""
+    font = fonts["SemiBold"]
     return {
         "icon": icon(),
         "icon-small": icon_small(),
@@ -189,9 +224,9 @@ def all_masters(font: Font):
         "mark-white": mark("#fff"),
         "lockup-dark": lockup(font, False),
         "lockup-light": lockup(font, True),
-        "feature-graphic": banner(font, 1024, 500, 300, 86),
-        "social": banner(font, 1200, 630, 360, 100),
-        "github-social": banner(font, 1280, 640, 370, 104),
-        "readme-banner": banner(font, 1280, 320, 220, 70),
-        "x-header": banner(font, 1500, 500, 300, 92),
+        "feature-graphic": banner(fonts, 1024, 500, 300, 86),
+        "social": banner(fonts, 1200, 630, 360, 100),
+        "github-social": banner(fonts, 1280, 640, 370, 104),
+        "readme-banner": banner(fonts, 1280, 320, 220, 70),
+        "x-header": banner(fonts, 1500, 500, 300, 92),
     }

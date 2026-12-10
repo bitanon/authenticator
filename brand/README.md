@@ -7,8 +7,9 @@ Bitanon Authenticator is the first Bitanon product, so its icon sets the brand's
 - **The b.** A 1 (the stem, with its flag) fused to a 0 (the ring): bits, and the first letter of Bitanon. It is the brand's mark; each product puts its own glyph in the 0.
 - **The seal.** The app icon: a guilloche bezel with the unlock screen's index, the code ring, and the b stamped on an amber disc. Below 48 px the disc and b stand alone.
 - **Guilloche.** Fine woven linework, as on banknotes and passports. It grows out of the engraved curves the app already draws.
-- **Type.** Geist SemiBold from `assets/fonts`. The product line is set in capitals, tracked 18%.
-- **Tagline.** Sign-in codes, sealed on your device.
+- **Type.** Geist from `assets/fonts`. The logo lockups use SemiBold, with the product line in capitals tracked 18%. The banners set the name in Medium, the product line in SemiBold amber capitals tracked 22%, and the tagline in Regular at 60% ink.
+- **Tagline.** Your codes, sealed under one passphrase.
+- **Banners.** The engraving stays faint and clears behind the words, so the text always reads first.
 
 | Color | Hex | Use |
 | --- | --- | --- |

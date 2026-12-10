@@ -141,9 +141,9 @@ def export(art):
         save(art["android-foreground"], folder + "ic_launcher_foreground.png", round(108 * factor))
         save(art["android-monochrome"], folder + "ic_launcher_monochrome.png", round(108 * factor))
     (BRAND / res / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
-    (BRAND / res / "mipmap-anydpi-v26/ic_launcher.xml").write_text(ADAPTIVE_XML, encoding="utf-8")
+    (BRAND / res / "mipmap-anydpi-v26/ic_launcher.xml").write_text(ADAPTIVE_XML, encoding="utf-8", newline="\n")
     (BRAND / res / "values").mkdir(parents=True, exist_ok=True)
-    (BRAND / res / "values/ic_launcher_background.xml").write_text(BACKGROUND_XML, encoding="utf-8")
+    (BRAND / res / "values/ic_launcher_background.xml").write_text(BACKGROUND_XML, encoding="utf-8", newline="\n")
 
     ios = platforms + "ios/Runner/Assets.xcassets/AppIcon.appiconset/"
     for name, size in IOS.items():
@@ -172,13 +172,13 @@ def export(art):
 
 
 def main():
-    font = Font(REPO / "assets/fonts/Geist-SemiBold.ttf")
+    fonts = {w: Font(REPO / f"assets/fonts/Geist-{w}.ttf") for w in ("Regular", "Medium", "SemiBold")}
     source = BRAND / "source"
     source.mkdir(parents=True, exist_ok=True)
     art = {}
-    for name, (svg, width, height) in all_masters(font).items():
+    for name, (svg, width, height) in all_masters(fonts).items():
         path = source / f"{name}.svg"
-        path.write_text(svg, encoding="utf-8")
+        path.write_text(svg, encoding="utf-8", newline="\n")
         art[name] = render(path, width, height)
         print("rendered", name)
     export(art)
