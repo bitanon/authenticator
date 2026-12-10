@@ -127,7 +127,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
         children: [
           Center(
             child: VaultSeal(
-              color: vaultColor(widget.vault.id),
+              color: vaultColor(widget.vault.id, widget.vault.color),
               turning: busy,
               size: compact ? 200 : 248,
             ),

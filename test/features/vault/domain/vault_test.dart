@@ -32,9 +32,17 @@ void main() {
         backedUpAt: t1,
         reminderDismissedAt: t2,
         archivedAt: t3,
+        color: 4,
       );
       for (final value in [full, record()]) {
         expect(VaultRecord.fromJson(jsonDecode(jsonEncode(value))), value);
+      }
+    });
+
+    test('reads an unreadable color as the one its ID picks', () {
+      final json = record().toJson();
+      for (final odd in [-1, 'blue', 2.5]) {
+        expect(VaultRecord.fromJson({...json, 'color': odd})?.color, isNull);
       }
     });
 

@@ -15,6 +15,7 @@ class VaultRecord {
     this.backedUpAt,
     this.reminderDismissedAt,
     this.archivedAt,
+    this.color,
   });
 
   final String id;
@@ -36,6 +37,10 @@ class VaultRecord {
   /// When this vault moved to Archived vaults, or null while it's in use.
   final DateTime? archivedAt;
 
+  /// The chosen place in the vault palette, or null for the color its ID
+  /// picks.
+  final int? color;
+
   bool get isArchived => archivedAt != null;
 
   /// Whether accounts changed since the last backup, and since the backup
@@ -52,6 +57,7 @@ class VaultRecord {
     DateTime? changedAt,
     DateTime? backedUpAt,
     DateTime? reminderDismissedAt,
+    int? color,
   }) => VaultRecord(
     id: id,
     name: name ?? this.name,
@@ -61,6 +67,7 @@ class VaultRecord {
     backedUpAt: backedUpAt ?? this.backedUpAt,
     reminderDismissedAt: reminderDismissedAt ?? this.reminderDismissedAt,
     archivedAt: archivedAt,
+    color: color ?? this.color,
   );
 
   /// This record moved to Archived vaults at [time], or back in use when
@@ -74,6 +81,7 @@ class VaultRecord {
     backedUpAt: backedUpAt,
     reminderDismissedAt: reminderDismissedAt,
     archivedAt: time,
+    color: color,
   );
 
   Map<String, Object?> toJson() => {
@@ -85,6 +93,7 @@ class VaultRecord {
     'backedUpAt': backedUpAt?.millisecondsSinceEpoch,
     'reminderDismissedAt': reminderDismissedAt?.millisecondsSinceEpoch,
     'archivedAt': archivedAt?.millisecondsSinceEpoch,
+    'color': color,
   };
 
   /// Reads a stored record, or returns null when a required field is missing
@@ -95,6 +104,7 @@ class VaultRecord {
     final name = json['name'];
     final createdAt = _time(json['createdAt']);
     final biometric = json['biometric'];
+    final color = json['color'];
     if (id is! String ||
         !isValidVaultId(id) ||
         name is! String ||
@@ -111,6 +121,7 @@ class VaultRecord {
       backedUpAt: _time(json['backedUpAt']),
       reminderDismissedAt: _time(json['reminderDismissedAt']),
       archivedAt: _time(json['archivedAt']),
+      color: color is int && color >= 0 ? color : null,
     );
   }
 
@@ -129,7 +140,8 @@ class VaultRecord {
       other.changedAt == changedAt &&
       other.backedUpAt == backedUpAt &&
       other.reminderDismissedAt == reminderDismissedAt &&
-      other.archivedAt == archivedAt;
+      other.archivedAt == archivedAt &&
+      other.color == color;
 
   @override
   int get hashCode => Object.hash(
@@ -141,6 +153,7 @@ class VaultRecord {
     backedUpAt,
     reminderDismissedAt,
     archivedAt,
+    color,
   );
 }
 

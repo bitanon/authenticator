@@ -50,7 +50,10 @@ class RestoreVaultTile extends StatelessWidget {
           Row(
             spacing: Space.md,
             children: [
-              MonogramTile(text: entry.name, color: vaultColor(entry.id)),
+              MonogramTile(
+                text: entry.name,
+                color: vaultColor(entry.id, entry.local?.color),
+              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -23,7 +23,7 @@ class CompactLayout extends StatelessWidget {
     final shell = AppScope.shellOf(context);
     final vault = selectedVault(context);
     final account = selectedAccount(context);
-    final glow = vault == null ? null : vaultColor(vault.id);
+    final glow = vault == null ? null : vaultColor(vault.id, vault.color);
     return ShellNavigator(
       navigatorKey: navigatorKey,
       pages: [

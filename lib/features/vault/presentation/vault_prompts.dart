@@ -97,7 +97,7 @@ class _TransferFormState extends State<_TransferForm> {
                   value: vault.id,
                   secondary: MonogramTile(
                     text: vault.name,
-                    color: vaultColor(vault.id),
+                    color: vaultColor(vault.id, vault.color),
                     size: 32,
                   ),
                   title: Text(vault.name),

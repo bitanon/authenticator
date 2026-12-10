@@ -70,7 +70,7 @@ class _VaultScreenState extends State<VaultScreen> {
           search: _search,
           onSearchSubmitted: () => _copyMatch(matches),
         ),
-        if (vault != null && vault.needsBackup)
+        if (vault != null && vault.needsBackup && app.settings.backupReminder)
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.lg, Space.md, Space.lg, 0),
             child: BackupBanner(vault: vault),

@@ -33,7 +33,7 @@ class VaultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    final color = vaultColor(vault.id);
+    final color = vaultColor(vault.id, vault.color);
     final status = open ? countLabel(accountCount, 'account') : 'Locked';
     return VaultMenu(
       vault: vault,

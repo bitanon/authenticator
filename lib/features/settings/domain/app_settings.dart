@@ -10,6 +10,7 @@ class AppSettings {
     this.theme = ThemeMode.system,
     this.lockAfter = defaultLockAfter,
     this.lockOnLeave = false,
+    this.backupReminder = true,
   });
 
   /// The choices for [lockAfter].
@@ -31,20 +32,26 @@ class AppSettings {
   /// Whether to lock as soon as the app is hidden.
   final bool lockOnLeave;
 
+  /// Whether a vault that changed since its last backup says so.
+  final bool backupReminder;
+
   AppSettings copyWith({
     ThemeMode? theme,
     Duration? lockAfter,
     bool? lockOnLeave,
+    bool? backupReminder,
   }) => AppSettings(
     theme: theme ?? this.theme,
     lockAfter: lockAfter ?? this.lockAfter,
     lockOnLeave: lockOnLeave ?? this.lockOnLeave,
+    backupReminder: backupReminder ?? this.backupReminder,
   );
 
   Map<String, Object> toJson() => {
     'theme': theme.name,
     'lockAfter': lockAfter.inSeconds,
     'lockOnLeave': lockOnLeave,
+    'backupReminder': backupReminder,
   };
 
   /// Reads stored settings. Anything missing or unknown keeps its default.
@@ -52,6 +59,7 @@ class AppSettings {
     if (json is! Map<String, Object?>) return const AppSettings();
     final seconds = json['lockAfter'];
     final onLeave = json['lockOnLeave'];
+    final reminder = json['backupReminder'];
     return AppSettings(
       theme: ThemeMode.values.asNameMap()[json['theme']] ?? ThemeMode.system,
       lockAfter:
@@ -60,6 +68,7 @@ class AppSettings {
               .firstOrNull ??
           defaultLockAfter,
       lockOnLeave: onLeave is bool && onLeave,
+      backupReminder: reminder is! bool || reminder,
     );
   }
 
@@ -68,8 +77,10 @@ class AppSettings {
       other is AppSettings &&
       other.theme == theme &&
       other.lockAfter == lockAfter &&
-      other.lockOnLeave == lockOnLeave;
+      other.lockOnLeave == lockOnLeave &&
+      other.backupReminder == backupReminder;
 
   @override
-  int get hashCode => Object.hash(theme, lockAfter, lockOnLeave);
+  int get hashCode =>
+      Object.hash(theme, lockAfter, lockOnLeave, backupReminder);
 }

@@ -39,7 +39,7 @@ class TimeSync {
         _remoteAt = now();
         offset = await remote();
       }
-      if (offset != null) CodeTime.adopt(offset);
+      if (offset != null) CodeTime.adopt(offset, now());
     } finally {
       _busy = false;
     }

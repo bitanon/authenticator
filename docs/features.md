@@ -4,7 +4,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 
 ## Vaults
 
-- **Several vaults.** Each vault has its own name, passphrase and color. The vault list (a rail on wide screens) shows which vault is open.
+- **Several vaults.** Each vault has its own name, passphrase and color. The color starts as one its ID picks; **Color** in Settings chooses another from six (Amber, Mint, Rose, Violet, Sky and Orange). It tints the vault's emblem, its glow and its unlock seal. The vault list (a rail on wide screens) shows which vault is open.
 - **Create vault.** Name, passphrase, a checklist of the rule that ticks as you type, a strength meter and a reminder that a lost passphrase can't be recovered, plus a biometric unlock switch where the device supports it. You always choose the passphrase; the app never generates one, and you type it once (**Show** lets you check it). It needs at least 8 characters with a letter, a number and a symbol: any letter counts, in any case or script. The strength meter only advises. Done or Enter in a field only closes the keyboard: the **Create vault** button is the only way to create the vault.
 - **First run.** The vault seal, a one-line introduction, the Create vault form and a **Restore from backup** link. On wide windows the introduction sits on the left with three short facts (encryption, the passphrase, backups) and the form in a card on the right.
 - **Rename and Archive vault.** In Settings, or from a vault's menu (right-click or long-press).
@@ -24,7 +24,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Kinds.** Time-based codes (TOTP), counter-based codes (HOTP) and Steam Guard codes.
 - **Copy.** Select an account to copy its code. The clipboard is cleared after 30 seconds unless you copied something else since. Screen readers announce the copy.
 - **Countdown.** A segmented ring around each account counts down the code's period, and the code turns red in its last 5 seconds. Counter-based accounts show the ring unlit and a **Next code** button.
-- **Network time.** Time-based codes follow network time, so they still work when the device clock is off. The app checks the time when it starts and whenever you return to it, with no button. Android 13 and later use the network time the system already has, and the web reads the time from the server the app came from, so neither sends a new request. Elsewhere, and on Android when the system has no network time, the app reads the time from cloudflare.com over HTTPS, at most once an hour. A difference under half a second is ignored.
+- **Network time.** Time-based codes follow network time, so they still work when the device clock is off. The app checks the time when it starts and whenever you return to it, with no button. Android 13 and later use the network time the system already has, and the web reads the time from the server the app came from, so neither sends a new request. Elsewhere, and on Android when the system has no network time, the app reads the time from cloudflare.com over HTTPS, at most once an hour. A difference under half a second is ignored. Settings shows the last check: in step, how far the device clock is off, or not checked yet.
 - **Details.** The chevron or a long-press opens an account: its code, the next code, its details, and the setup key behind a re-check.
 - **Edit in place.** Change the service and account name from the details pane.
 - **Pin.** Pinned accounts come first.
@@ -57,18 +57,22 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Back up this vault** saves the vault as an encrypted `.anon` file. It opens with the passphrase the vault had when it was saved.
 - **Back up all vaults** saves every vault that isn't deleted in one encrypted `.anon` file, under a password you choose. Each vault inside still needs its own passphrase.
 - **Checked before saving.** The app reopens every backup before it is saved, so the message says "Backup checked and saved".
-- **Reminder.** A banner appears when a vault has changed since its last backup. Dismissing it holds until the next change.
+- **Reminder.** A banner appears when a vault has changed since its last backup. Dismissing it holds until the next change. **Backup reminder** in Settings turns the banner off for every vault.
 - **Restore wizard.** Choose a file, unlock it, choose what to do with each vault (Add, Merge, Add as copy or Skip) and which accounts to bring, then review a summary. See [Restore and trash](restore.md).
 
 ## Settings
 
-- **This vault:** Lock now, Rename, Change passphrase, Biometric unlock, Back up, Export accounts, Trash and Archive vault. Shown only when Settings is opened from an open vault; from the vault list, Settings holds only the sections below.
-- **Security:** auto-lock time and Lock when leaving the app.
-- **Appearance:** System, Light or Dark theme.
-- **Backup:** Back up all vaults, Restore from backup and Archived vaults.
-- **About:** the version, the source code and the licenses.
+- **Vault card.** At the top, when Settings is opened from an open vault: its emblem, account count and last backup, with **Lock now** and **Back up**.
+- **This vault:** Rename, Color, Change passphrase, Biometric unlock, Export accounts, Trash and Archive vault. From the vault list, Settings holds only the sections below.
+- **Security:** Auto-lock (30 seconds to 5 minutes), Lock when leaving the app, and the clock check.
+- **Appearance:** System, Light or Dark theme, chosen from small previews.
+- **Backup:** Back up all vaults, Backup reminder, Restore from backup and Archived vaults.
+- **Keyboard:** the list of shortcuts, on desktop and the web.
+- **About:** the version, what the app does and doesn't do (it works offline, how vaults are sealed, which codes it makes), and links to the source code, issues, bitanon.dev and the two libraries it is built on, cipherlib and hashlib.
 
-With no vault in use, as on first run, Settings opens from the button at the top right of the first-run page and holds only Appearance, Restore from backup, Archived vaults and About.
+With no vault in use, as on first run, Settings opens from the button at the top right of the first-run page and holds only Appearance, Restore from backup, Archived vaults, Keyboard and About.
+
+The command palette also changes settings: type "theme", "auto-lock", "lock when leaving" or "backup reminder".
 
 Settings are kept with the vault list and survive a restart.
 
@@ -81,7 +85,7 @@ Settings are kept with the vault list and survive a restart.
 | Esc | Clear the search, then leave it |
 | Up and Down arrows | Move through accounts and command results |
 | Ctrl+K or Cmd+K | Command palette: actions, vaults and accounts |
-| Ctrl+L or Cmd+L | Lock |
+| Ctrl+L or Cmd+L (on the web, Ctrl+Shift+L or Cmd+Shift+L) | Lock |
 | Ctrl+, or Cmd+, | Settings |
 
 Every form submits with Enter and closes with Esc, except Create vault, which only its button submits.

@@ -6,7 +6,7 @@ void main() {
   final sent = DateTime.utc(2026, 12, 10, 9, 0, 0);
   const roundTrip = Duration(milliseconds: 200);
 
-  tearDown(() => CodeTime.adopt(Duration.zero));
+  tearDown(CodeTime.reset);
 
   group('offsetFromHttpDate', () {
     test('measures from the middle of the round trip', () {
@@ -70,20 +70,20 @@ void main() {
 
   group('CodeTime', () {
     test('keeps the device clock for a difference within tolerance', () {
-      CodeTime.adopt(const Duration(milliseconds: 400));
+      CodeTime.adopt(const Duration(milliseconds: 400), DateTime(2026));
       expect(CodeTime.offset, Duration.zero);
-      CodeTime.adopt(-const Duration(milliseconds: 499));
+      CodeTime.adopt(-const Duration(milliseconds: 499), DateTime(2026));
       expect(CodeTime.offset, Duration.zero);
-      CodeTime.adopt(const Duration(milliseconds: 500));
+      CodeTime.adopt(const Duration(milliseconds: 500), DateTime(2026));
       expect(CodeTime.offset, const Duration(milliseconds: 500));
     });
 
     test('codes follow the corrected time', () {
       const period = 30;
       final before = Otp.step(period);
-      CodeTime.adopt(const Duration(minutes: 5));
+      CodeTime.adopt(const Duration(minutes: 5), DateTime(2026));
       expect(Otp.step(period), inInclusiveRange(before + 10, before + 11));
-      CodeTime.adopt(Duration.zero);
+      CodeTime.adopt(Duration.zero, DateTime(2026));
       expect(Otp.step(period), inInclusiveRange(before, before + 1));
     });
   });

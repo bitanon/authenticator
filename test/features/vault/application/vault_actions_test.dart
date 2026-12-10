@@ -109,6 +109,18 @@ void main() {
     );
   });
 
+  test('a chosen color stays through archive and restore', () async {
+    await actions().setColor(id, 3);
+    expect(h.app.vaultById(id)!.color, 3);
+    await actions().archive(id);
+    await actions().restore(id);
+    expect(h.app.vaultById(id)!.color, 3);
+    await expectLater(
+      actions().setColor(id, -1),
+      throwsA(isA<AppError>()),
+    );
+  });
+
   group('turning on biometric unlock', () {
     test('a new vault saves its key with one check', () async {
       await actions().create('Work', passphrase, biometric: true);

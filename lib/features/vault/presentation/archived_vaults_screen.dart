@@ -70,7 +70,7 @@ class _ArchivedVaultRow extends StatelessWidget {
     final archivedAt = vault.archivedAt ?? app.now();
     final RestorableItem item = (
       name: vault.name,
-      color: vaultColor(vault.id),
+      color: vaultColor(vault.id, vault.color),
       status: 'Archived ${relativeTime(context, archivedAt, app.now())}',
       facts: [
         ('Created', shortDate(context, vault.createdAt)),

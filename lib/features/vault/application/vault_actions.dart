@@ -93,6 +93,16 @@ class VaultActions {
     changed();
   });
 
+  /// Gives vault [id] the color at [index] in the vault palette.
+  Future<void> setColor(String id, int index) => store.queue(() async {
+    if (index < 0) throw const AppError.invalidInput('Choose a color');
+    final record = store.activeRecord(id);
+    await store.commitCatalog(
+      store.catalog.withRecord(record.copyWith(color: index)),
+    );
+    changed();
+  });
+
   /// Moves vault [id] to Archived vaults, locking it first if it is open.
   /// Its data is kept, still encrypted, and so are its biometric key and
   /// setting, so biometric unlock works again once it is restored.

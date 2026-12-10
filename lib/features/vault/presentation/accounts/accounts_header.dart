@@ -107,7 +107,7 @@ class AccountsHeader extends StatelessWidget {
               ListTile(
                 leading: MonogramTile(
                   text: vault.name,
-                  color: vaultColor(vault.id),
+                  color: vaultColor(vault.id, vault.color),
                   size: 36,
                 ),
                 title: Text(vault.name),

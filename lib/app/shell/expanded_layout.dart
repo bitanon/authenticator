@@ -26,7 +26,7 @@ class ExpandedLayout extends StatelessWidget {
     final shell = AppScope.shellOf(context);
     final vault = selectedVault(context);
     final open = vault != null && vault.id == app.openId;
-    final glow = vault == null ? null : vaultColor(vault.id);
+    final glow = vault == null ? null : vaultColor(vault.id, vault.color);
     final Widget main = switch (vault) {
       null => const EmptyState(
         icon: AppIcon.lock,

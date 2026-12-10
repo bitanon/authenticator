@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:material_ui/material_ui.dart' show visibleForTesting;
+
 /// The time codes are made for: the device clock, corrected by network time
 /// when the device clock is off. Codes read it through [now], never the
 /// device clock directly.
 abstract final class CodeTime {
   static Duration _offset = Duration.zero;
+  static DateTime? _measuredAt;
 
   /// A smaller difference is measuring noise, so the device clock stands.
   static const tolerance = Duration(milliseconds: 500);
@@ -12,11 +15,24 @@ abstract final class CodeTime {
   /// Network time minus the device clock, as last measured.
   static Duration get offset => _offset;
 
+  /// When network time was last measured, by the device clock, or null
+  /// before the first measurement.
+  static DateTime? get measuredAt => _measuredAt;
+
   static DateTime now() => DateTime.now().add(_offset);
 
-  /// Adopts [measured], network time minus the device clock.
-  static void adopt(Duration measured) =>
-      _offset = measured.abs() < tolerance ? Duration.zero : measured;
+  /// Adopts [measured], network time minus the device clock, measured [at].
+  static void adopt(Duration measured, DateTime at) {
+    _offset = measured.abs() < tolerance ? Duration.zero : measured;
+    _measuredAt = at;
+  }
+
+  /// Back to the device clock, as before any measurement.
+  @visibleForTesting
+  static void reset() {
+    _offset = Duration.zero;
+    _measuredAt = null;
+  }
 }
 
 const _months = [

@@ -73,8 +73,24 @@ const List<Color> kBrandColors = [
   Color(0xFF6366F1),
 ];
 
-/// The color of vault [id], the same across screens and restarts.
-Color vaultColor(String id) => stableColor(id, kVaultColors);
+/// What [kVaultColors] are called, in the same order, for screen readers.
+const List<String> kVaultColorNames = [
+  'Amber',
+  'Mint',
+  'Rose',
+  'Violet',
+  'Sky',
+  'Orange',
+];
+
+/// The place in [kVaultColors] of vault [id]: [chosen] when the user picked
+/// one, otherwise the one its ID picks, the same across restarts.
+int vaultColorIndex(String id, [int? chosen]) =>
+    chosen ?? kVaultColors.indexOf(stableColor(id, kVaultColors));
+
+/// The color of vault [id], or of the [chosen] place in the palette.
+Color vaultColor(String id, [int? chosen]) =>
+    kVaultColors[vaultColorIndex(id, chosen) % kVaultColors.length];
 
 /// The color from [palette] that always belongs to [key].
 Color stableColor(String key, List<Color> palette) {
@@ -98,6 +114,12 @@ abstract final class FixedColors {
   static const tileRim = Color(0x2EFFFFFF);
   static const onLightTile = Color(0xEB14161C);
   static const onDarkTile = Color(0xFFFFFFFF);
+
+  /// The grounds of the dark and light themes, and a line of text, for the
+  /// theme previews in Settings, which show both themes at once.
+  static const darkGround = Color(0xFF0A0B0E);
+  static const lightGround = Color(0xFFF1F1F3);
+  static const previewLine = Color(0x7380808C);
 
   /// An alpha mask that fades the backdrop engraving out from its corner.
   static const fade = [Color(0xFF000000), Color(0x80000000), Color(0x00000000)];

@@ -31,7 +31,7 @@ void main() {
     );
   });
 
-  tearDown(() => CodeTime.adopt(Duration.zero));
+  tearDown(CodeTime.reset);
 
   test('uses the system time and asks no server', () async {
     systemAnswer = const Duration(minutes: 3);
@@ -74,9 +74,21 @@ void main() {
   test('keeps the last offset when nothing answers', () async {
     systemAnswer = const Duration(minutes: 2);
     await sync.refresh();
+    final measured = clock.now();
     systemAnswer = null;
     clock.advance(const Duration(minutes: 5));
     await sync.refresh();
     expect(CodeTime.offset, const Duration(minutes: 2));
+    expect(CodeTime.measuredAt, measured);
+  });
+
+  test('records when it last measured', () async {
+    expect(CodeTime.measuredAt, isNull);
+    await sync.refresh();
+    expect(CodeTime.measuredAt, isNull);
+    clock.advance(const Duration(hours: 1));
+    systemAnswer = Duration.zero;
+    await sync.refresh();
+    expect(CodeTime.measuredAt, clock.now());
   });
 }

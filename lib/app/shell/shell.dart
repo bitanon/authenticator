@@ -4,6 +4,7 @@ import '../../features/accounts/domain/account.dart';
 import '../../features/accounts/presentation/add_account_sheet.dart';
 import '../../features/backup/presentation/backup_actions.dart';
 import '../../features/backup/presentation/restore/restore_wizard.dart';
+import '../../features/settings/presentation/settings_commands.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/unlock/presentation/create_vault.dart';
 import '../../features/vault/domain/vault.dart';
@@ -108,6 +109,7 @@ class _ShellState extends State<Shell> {
           },
           hint: account.issuer.isEmpty ? null : account.label,
         ),
+      ...settingsCommands(context),
     ];
   }
 }
