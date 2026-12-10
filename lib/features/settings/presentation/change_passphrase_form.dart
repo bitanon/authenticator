@@ -24,7 +24,7 @@ Future<void> changePassphrase(BuildContext context) async {
     context,
     title: 'Change passphrase',
     message:
-        'Backups you already made still open only with the current '
+        'Backups you already made hold this vault under the current '
         'passphrase. Back up again after the change.',
     builder: (context) => _ChangeForm(biometric: app.biometricEnabled),
   );

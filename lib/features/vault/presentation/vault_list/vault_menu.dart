@@ -67,7 +67,7 @@ Future<void> renameVault(BuildContext context, VaultRecord vault) async {
   ];
   await showAdaptive<void>(
     context,
-    title: 'Rename vault',
+    title: 'Rename ${vault.name}',
     builder: (context) => _RenameForm(
       name: vault.name,
       others: others,
@@ -115,7 +115,7 @@ class _RenameFormState extends State<_RenameForm> {
             controller: _name,
             autofocus: true,
             maxLength: vaultNameMaxLength,
-            decoration: const InputDecoration(labelText: 'Name'),
+            decoration: const InputDecoration(labelText: 'Vault name'),
             validator: (value) =>
                 validateVaultName(value ?? '', existing: widget.others),
             onFieldSubmitted: (_) => AppForm.of(context).submit(),

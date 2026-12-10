@@ -22,7 +22,8 @@ List<Command> settingsCommands(BuildContext context) {
         () => save(next),
         hint: current ? 'Current' : null,
       );
-  String turn(bool on) => on ? 'turn off' : 'turn on';
+  String turn(bool on, String setting) =>
+      '${on ? 'Turn off' : 'Turn on'} $setting';
   return [
     for (final (mode, name) in const [
       (ThemeMode.system, 'System'),
@@ -44,12 +45,12 @@ List<Command> settingsCommands(BuildContext context) {
           settings.copyWith(lockAfter: after),
         ),
       Command(
-        'Lock when leaving the app: ${turn(settings.lockOnLeave)}',
+        turn(settings.lockOnLeave, 'lock when leaving the app'),
         AppIcon.lockTimer,
         () => save(settings.copyWith(lockOnLeave: !settings.lockOnLeave)),
       ),
       Command(
-        'Backup reminder: ${turn(settings.backupReminder)}',
+        turn(settings.backupReminder, 'backup reminder'),
         AppIcon.reminder,
         () => save(settings.copyWith(backupReminder: !settings.backupReminder)),
       ),

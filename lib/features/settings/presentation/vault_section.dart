@@ -65,7 +65,7 @@ class VaultSection extends StatelessWidget {
             if (app.accounts.isEmpty) {
               return showSnack(context, 'This vault has no accounts yet.');
             }
-            if (await confirmVaultAccess(context)) {
+            if (await confirmVaultAccess(context, action: 'Export accounts')) {
               shell.open(exportPage(app.accounts));
             }
           },

@@ -62,10 +62,10 @@ class _RestoreWizardState extends State<RestoreWizard> {
     try {
       await askPassphrase(
         context,
-        title: 'Unlock the backup',
+        title: 'Open the backup',
         message: 'Enter the password you chose for this backup.',
         label: 'Backup password',
-        action: 'Unlock',
+        action: 'Open',
         onSubmit: (password) async =>
             keep(await app.restores.openBackup(file, password: password)),
       );
@@ -101,14 +101,14 @@ class _RestoreWizardState extends State<RestoreWizard> {
     final backup = _backup;
     return BackPage(
       title: 'Restore from backup',
-      subtitle: backup == null ? null : 'Choose what to bring back',
+      subtitle: backup == null ? null : 'Choose what to restore',
       child: backup == null
           ? EmptyState(
               icon: AppIcon.restoreBackup,
               title: 'Choose a backup file',
               message:
-                  'Pick a .anon file saved from Bitanon. You choose which '
-                  'vaults and accounts to restore before anything changes.',
+                  'Choose a .anon file saved from Bitanon. Nothing changes '
+                  'until you decide which vaults and accounts to restore.',
               action: BusyButton(
                 label: 'Choose a file',
                 icon: AppIcon.fileImport,

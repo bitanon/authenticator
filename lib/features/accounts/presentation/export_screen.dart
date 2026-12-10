@@ -56,8 +56,8 @@ class _ExportScreenState extends State<ExportScreen> {
           ? 'Export ${widget.accounts.single.name}'
           : 'Export accounts',
       subtitle: single
-          ? 'A setup code'
-          : 'Transfer codes for Google Authenticator and others',
+          ? 'A setup QR code'
+          : 'Transfer QR codes for Google Authenticator and others',
       child: ListView(
         children: [
           ResponsiveBody(
@@ -77,7 +77,7 @@ class _ExportScreenState extends State<ExportScreen> {
                 if (_skipped > 0)
                   Text(
                     "${countLabel(_skipped, 'account')} can't go in a "
-                    'transfer code, such as Steam accounts or codes that '
+                    'transfer QR code, such as Steam accounts or codes that '
                     "don't change every 30 seconds. Export them one at a "
                     'time from their details.',
                     style: theme.secondary,
@@ -94,19 +94,19 @@ class _ExportScreenState extends State<ExportScreen> {
   Widget _pager(AppTheme theme) => Row(
     children: [
       IconButton(
-        tooltip: 'Previous code',
+        tooltip: 'Previous QR code',
         icon: Icon(AppIcon.back.data),
         onPressed: _page == 0 ? null : () => setState(() => _page--),
       ),
       Expanded(
         child: Text(
-          'Code ${_page + 1} of ${_codes.length}',
+          'QR code ${_page + 1} of ${_codes.length}',
           textAlign: TextAlign.center,
           style: theme.label,
         ),
       ),
       IconButton(
-        tooltip: 'Next code',
+        tooltip: 'Next QR code',
         icon: Icon(AppIcon.forward.data),
         onPressed: _page == _codes.length - 1
             ? null

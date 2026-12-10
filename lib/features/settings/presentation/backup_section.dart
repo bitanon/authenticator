@@ -48,7 +48,7 @@ class BackupSection extends StatelessWidget {
         ListTile(
           leading: SettingIcon(AppActions.restoreBackup.icon),
           title: Text(AppActions.restoreBackup.label),
-          subtitle: const Text('Choose which vaults and accounts to bring'),
+          subtitle: const Text('Choose which vaults and accounts to restore'),
           trailing: const SettingTrailing(),
           onTap: () => shell.open(restorePage),
         ),

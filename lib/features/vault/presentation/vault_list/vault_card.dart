@@ -126,7 +126,7 @@ class _OpenBadge extends StatelessWidget {
         color: color.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(Radii.pill),
       ),
-      child: Text('Open', style: theme.caption.copyWith(color: ink)),
+      child: Text('Unlocked', style: theme.caption.copyWith(color: ink)),
     );
   }
 }

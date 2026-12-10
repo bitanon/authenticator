@@ -95,7 +95,7 @@ class _ScanScreenState extends State<ScanScreen> {
     final theme = context.theme;
     return BackPage(
       title: 'Scan a QR code',
-      subtitle: 'A setup code or a Google Authenticator export',
+      subtitle: 'A setup QR code or a Google Authenticator export',
       child: ListView(
         children: [
           ResponsiveBody(

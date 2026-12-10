@@ -19,7 +19,8 @@ Future<void> backUpAllVaults(BuildContext context) async {
         'Saves ${countLabel(count, 'vault')} in one encrypted file. To '
         'restore it, you need this password and the passphrase of each '
         'vault. Keep the password somewhere safe.',
-    action: 'Continue',
+    label: 'Backup password',
+    action: 'Save backup',
     onSubmit: (password) async =>
         backup = await app.backups.exportAll(password),
   );

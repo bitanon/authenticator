@@ -35,7 +35,7 @@ final class AppError implements Exception {
   /// More data than a vault, an import file or a backup may hold.
   static const tooLarge = AppError._(
     "It's too large. Vaults and import files can be up to 8 MB, "
-    'and full backups up to 64 MB.',
+    'and backups up to 64 MB.',
   );
 
   /// An import file with more accounts than one import may add.

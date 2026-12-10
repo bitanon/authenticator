@@ -63,11 +63,11 @@ class ClockRow extends StatelessWidget {
     );
   }
 
-  /// How far the device clock is off, such as "0.7 s" or "2 minutes".
+  /// How far the device clock is off, such as "0.7 seconds" or "2 minutes".
   static String _gap(Duration offset) {
     final ms = offset.inMilliseconds.abs();
-    if (ms < 10000) return '${(ms / 1000).toStringAsFixed(1)} s';
-    if (ms < 60000) return '${(ms / 1000).round()} s';
+    if (ms < 10000) return '${(ms / 1000).toStringAsFixed(1)} seconds';
+    if (ms < 60000) return '${(ms / 1000).round()} seconds';
     return spokenDuration(offset.abs());
   }
 }

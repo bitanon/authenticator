@@ -38,7 +38,10 @@ class AccountActionsBar extends StatelessWidget {
           ),
         ),
         button(AppActions.export, () async {
-          if (await confirmVaultAccess(context)) {
+          if (await confirmVaultAccess(
+            context,
+            action: AppActions.export.label,
+          )) {
             shell.open(exportPage([account]));
           }
         }),

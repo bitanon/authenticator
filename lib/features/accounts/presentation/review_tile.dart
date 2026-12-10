@@ -32,7 +32,7 @@ class ReviewTile extends StatelessWidget {
     final note = held
         ? (repeat ? 'Same as an account above' : 'Already in this vault')
         : deleted
-        ? 'You deleted this from this vault. Tick it to add it again.'
+        ? 'You deleted this from this vault. Select it to add it again.'
         : account.issuer.isEmpty
         ? null
         : account.label;

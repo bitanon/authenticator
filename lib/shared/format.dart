@@ -34,12 +34,14 @@ String durationLabel(Duration duration) => duration.inSeconds % 60 == 0
 String shortDate(BuildContext context, DateTime time) =>
     MaterialLocalizations.of(context).formatMediumDate(time.toLocal());
 
-/// How long ago [time] was: "just now", "5 min ago", "3 hours ago",
+/// How long ago [time] was: "just now", "5 minutes ago", "3 hours ago",
 /// "2 days ago", or the date after a week.
 String relativeTime(BuildContext context, DateTime time, DateTime now) {
   final since = now.difference(time);
   if (since.inMinutes < 1) return 'just now';
-  if (since.inHours < 1) return '${since.inMinutes} min ago';
+  if (since.inHours < 1) {
+    return '${countLabel(since.inMinutes, 'minute')} ago';
+  }
   if (since.inDays < 1) return '${countLabel(since.inHours, 'hour')} ago';
   if (since.inDays < 7) return '${countLabel(since.inDays, 'day')} ago';
   return shortDate(context, time);

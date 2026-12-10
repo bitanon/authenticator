@@ -13,8 +13,8 @@ import '../../settings/presentation/settings_screen.dart';
 
 const _title = 'Create your first vault';
 const _subtitle =
-    'Your sign-in codes stay encrypted on this device, behind a passphrase '
-    'only you know.';
+    'Your accounts stay encrypted on this device, behind a passphrase only '
+    'you know.';
 
 /// The first-run page around the Create vault [form]: one column on phones,
 /// and on wide windows an introduction beside the form in a card.
@@ -150,8 +150,8 @@ class _Introduction extends StatelessWidget {
           icon: AppIcon.lock,
           title: 'Encrypted on this device',
           text:
-              'AES-256 under a key made from your passphrase. Codes stay '
-              'here unless you save a backup.',
+              'AES-256 under a key made from your passphrase. Accounts '
+              'stay here unless you save a backup.',
         ),
         const _Fact(
           icon: AppIcon.passphrase,

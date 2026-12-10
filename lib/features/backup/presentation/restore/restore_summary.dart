@@ -103,10 +103,11 @@ class RestoreSummary extends StatelessWidget {
     if (!root.mounted) return;
     final duplicates = result.duplicates == 0
         ? ''
-        : '. ${countLabel(result.duplicates, 'account')} were already there';
+        : '. ${countLabel(result.duplicates, 'account')} '
+              '${result.duplicates == 1 ? 'was' : 'were'} already there';
     showSnack(
       root,
-      'Restored ${countLabel(result.vaults, 'vault')}$duplicates',
+      '${countLabel(result.vaults, 'vault')} restored$duplicates',
     );
   }
 }

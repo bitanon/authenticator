@@ -22,12 +22,18 @@ class _AccountDetailsTableState extends State<AccountDetailsTable> {
   var _revealed = false;
 
   Future<void> _toggle() async {
-    if (!_revealed && !await confirmVaultAccess(context)) return;
+    if (!_revealed &&
+        !await confirmVaultAccess(context, action: 'Show setup key')) {
+      return;
+    }
     if (mounted) setState(() => _revealed = !_revealed);
   }
 
   Future<void> _copy() async {
-    if (!await confirmVaultAccess(context) || !mounted) return;
+    if (!await confirmVaultAccess(context, action: 'Copy setup key') ||
+        !mounted) {
+      return;
+    }
     await copyText(context, widget.account.secret, 'Setup key copied');
   }
 
@@ -51,7 +57,7 @@ class _AccountDetailsTableState extends State<AccountDetailsTable> {
               children: [
                 TextButton(
                   onPressed: _toggle,
-                  child: Text(_revealed ? 'Hide' : 'Reveal'),
+                  child: Text(_revealed ? 'Hide' : 'Show'),
                 ),
                 if (_revealed)
                   TextButton(onPressed: _copy, child: const Text('Copy')),
@@ -111,6 +117,6 @@ class _AccountDetailsTableState extends State<AccountDetailsTable> {
 /// The name of a kind of code, as the details and the Trash show it.
 String otpKindLabel(OtpKind kind) => switch (kind) {
   OtpKind.totp => 'Time-based (TOTP)',
-  OtpKind.hotp => 'Counter-based (HOTP)',
+  OtpKind.hotp => 'Counter (HOTP)',
   OtpKind.steam => 'Steam Guard',
 };

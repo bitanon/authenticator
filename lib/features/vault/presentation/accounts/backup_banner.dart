@@ -35,7 +35,7 @@ class BackupBanner extends StatelessWidget {
           const IconWell(icon: AppIcon.backup, size: 36),
           Expanded(
             child: Text(
-              'New changes since the last backup.',
+              'This vault changed since the last backup.',
               style: theme.secondary.copyWith(color: theme.text),
             ),
           ),

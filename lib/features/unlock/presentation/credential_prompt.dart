@@ -175,10 +175,13 @@ class _PassphrasePromptState extends State<_PassphrasePrompt> {
   );
 }
 
-/// Checks access before a sensitive action, such as revealing a setup key:
+/// Checks access before a sensitive action, such as showing a setup key:
 /// within a minute of the last check, with biometrics, or with the
-/// passphrase.
-Future<bool> confirmVaultAccess(BuildContext context) async {
+/// passphrase. The prompt's button is named after [action].
+Future<bool> confirmVaultAccess(
+  BuildContext context, {
+  required String action,
+}) async {
   final session = AppScope.appOf(context).session;
   final open = session.current;
   if (open == null) return false;
@@ -187,9 +190,9 @@ Future<bool> confirmVaultAccess(BuildContext context) async {
   if (verified || !context.mounted) return verified && context.mounted;
   final confirmed = await askPassphrase(
     context,
-    title: 'Confirm it is you',
+    title: "Confirm it's you",
     message: 'Enter the passphrase of this vault to continue.',
-    action: 'Continue',
+    action: action,
     onSubmit: (passphrase) async {
       if (!identical(open, session.current)) throw AppError.sessionChanged;
       await session.confirmPassphrase(passphrase);

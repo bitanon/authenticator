@@ -107,7 +107,7 @@ class _PaletteState extends State<_Palette> {
                 child: matches.isEmpty
                     ? Padding(
                         padding: const EdgeInsets.all(Space.xl),
-                        child: Text('Nothing matches', style: theme.secondary),
+                        child: Text('No matches', style: theme.secondary),
                       )
                     : ListView.builder(
                         shrinkWrap: true,

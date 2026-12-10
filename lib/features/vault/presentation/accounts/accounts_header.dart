@@ -111,7 +111,7 @@ class AccountsHeader extends StatelessWidget {
                   size: 36,
                 ),
                 title: Text(vault.name),
-                subtitle: Text(vault.id == app.openId ? 'Open' : 'Locked'),
+                subtitle: Text(vault.id == app.openId ? 'Unlocked' : 'Locked'),
                 selected: vault.id == app.openId,
                 onTap: () => choose(vault.id),
               ),

@@ -34,7 +34,7 @@ class BiometricSwitch extends StatelessWidget {
     value: value,
     onChanged: (on) => _set(context, on),
     secondary: Icon(AppIcon.biometric.data),
-    title: const Text('Unlock with biometrics'),
+    title: const Text('Biometric unlock'),
     subtitle: const Text(
       'Open this vault with your fingerprint or face. Its key stays in your '
       "device's secure storage.",

@@ -109,7 +109,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     ]);
     shell.close('review');
     if (!root.mounted) return;
-    showSnack(root, 'Added ${countLabel(added, 'account')}');
+    showSnack(root, '${countLabel(added, 'account')} added');
     if (widget.plainFile) await _remindToDelete(root);
   }
 
@@ -124,7 +124,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final notes = [
       ?widget.notice,
       if (widget.skipped > 0)
-        "${countLabel(widget.skipped, 'entry')} couldn't be read and "
+        "${countLabel(widget.skipped, 'account')} couldn't be read and "
             '${widget.skipped == 1 ? 'was' : 'were'} left out.',
     ];
     return BackPage(
@@ -179,7 +179,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                         ] else
                           const FilledButton(
                             onPressed: null,
-                            child: Text('Tick the accounts to add'),
+                            child: Text('Select the accounts to add'),
                           ),
                         const SizedBox(height: Space.xl),
                       ],
