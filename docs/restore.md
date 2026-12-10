@@ -31,7 +31,7 @@ When the vault on this device with the same ID has biometric unlock on, its pass
 
 Everything is saved as one revision. If the vaults change while the wizard is open in a way that no longer fits your choices, nothing is saved and you start again. Cancelling any prompt saves nothing.
 
-A vault on this device that is in **Deleted vaults** can't be merged into. Restore it from Deleted vaults first, or add the backup's vault as a copy.
+A vault on this device that is in **Archived vaults** can't be merged into. Restore it from Archived vaults first, or add the backup's vault as a copy.
 
 A copy with only some accounts chosen is sealed again with just those accounts and an empty trash. A copy with every account keeps the backup's own encrypted data.
 
@@ -63,13 +63,13 @@ Each vault records the credential of every account it deleted, whether the accou
 - **Delete** moves an account to its vault's **Trash**, with **Undo** right after. It stays there, still encrypted, and in that vault's backups, until you choose **Delete forever** or **Empty trash**. Both ask for confirmation.
 - Tapping an account in Trash shows its details. **Restore** puts it back and clears its deletion record.
 
-## Deleted vaults
+## Archived vaults
 
-- Deleted vaults opens only from Settings.
-- **Delete vault** asks for the vault's passphrase every time, with no grace period, or a biometric check when its biometric unlock is on. The vault then moves to **Deleted vaults**, with **Undo** right after. If it was open, it locks first.
-- A deleted vault stays encrypted with all its data. It can't be opened, isn't in full backups and can't be merged into. Its ID stays reserved.
-- Deleting removes the vault's cached biometric key. After restoring it, Undo included, turn biometric unlock on again.
+- Archived vaults opens only from Settings.
+- **Archive vault** asks for confirmation only. The vault then moves to **Archived vaults**, with **Undo** right after. If it was open, it locks first.
+- An archived vault stays encrypted with all its data. It can't be opened, isn't in full backups and can't be merged into. Its ID stays reserved.
+- Archiving keeps the vault's biometric unlock and its cached key, so a restored vault opens with biometrics again.
 - **Restore** needs nothing. A name that is now taken gets " 2", " 3" and so on.
-- **Delete forever** asks for confirmation and removes that vault for good. There is no way to empty Deleted vaults in one step.
+- **Delete forever** asks a final confirmation, then removes that vault and its cached biometric key for good. There is no way to empty Archived vaults in one step.
 
 The code is in [restore.dart](../lib/features/backup/application/restore.dart), [restore_entry.dart](../lib/features/backup/application/restore_entry.dart) and [account_merge.dart](../lib/features/accounts/domain/account_merge.dart).

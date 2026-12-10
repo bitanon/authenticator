@@ -38,9 +38,9 @@ void main() {
         throwsA(AppError.wrongCredential),
       );
       expect(session().waitFor(id), const Duration(seconds: 1));
-      // Deleting the vault checks the passphrase too, under the same wait.
+      // Every other passphrase check waits the same.
       await expectLater(
-        h.app.vaultActions.trash(id, passphrase),
+        session().checkPassphrase(id, passphrase),
         throwsA(AppError.tooManyTries),
       );
       h.clock.advance(const Duration(seconds: 1));

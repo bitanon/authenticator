@@ -8,7 +8,7 @@ import '../domain/vault.dart';
 import 'session_controller.dart';
 import 'vault_session.dart';
 
-/// Changes to whole vaults: creating, renaming, Deleted vaults, the
+/// Changes to whole vaults: creating, renaming, Archived vaults, the
 /// passphrase and biometric unlock. Each one is saved as one revision.
 class VaultActions {
   VaultActions(
@@ -93,39 +93,38 @@ class VaultActions {
     changed();
   });
 
-  /// Moves vault [id] to Deleted vaults once [passphrase] opens it, or with
-  /// a null passphrase once a biometric check releases its key. Its data
-  /// is kept, still encrypted, and its biometric key is removed. Throws
-  /// what [SessionController.checkCredential] throws.
-  Future<void> trash(String id, String? passphrase) => store.queue(() async {
-    wipeKey((await session.checkCredential(id, passphrase)).key);
+  /// Moves vault [id] to Archived vaults, locking it first if it is open.
+  /// Its data is kept, still encrypted, and so are its biometric key and
+  /// setting, so biometric unlock works again once it is restored.
+  Future<void> archive(String id) => store.queue(() async {
+    final record = store.activeRecord(id);
     if (session.current?.id == id) session.lock();
-    final record = store.activeRecord(id).copyWith(biometric: false);
     await store.commitCatalog(
-      store.catalog.withRecord(record.withDeletedAt(now())),
+      store.catalog.withRecord(record.withArchivedAt(now())),
     );
-    await _clearKey(id);
     changed();
   });
 
-  /// Brings vault [id] back from Deleted vaults, renamed if its name is now
-  /// taken.
+  /// Brings vault [id] back from Archived vaults, renamed if its name is
+  /// now taken.
   Future<void> restore(String id) => store.queue(() async {
     final record = store.record(id);
-    if (record == null || !record.isDeleted) throw AppError.staleRevision;
+    if (record == null || !record.isArchived) throw AppError.staleRevision;
     final name = uniqueVaultName(record.name, [
       for (final vault in store.catalog.activeVaults) vault.name,
     ]);
     await store.commitCatalog(
-      store.catalog.withRecord(record.copyWith(name: name).withDeletedAt(null)),
+      store.catalog.withRecord(
+        record.copyWith(name: name).withArchivedAt(null),
+      ),
     );
     changed();
   });
 
-  /// Removes vault [id] from Deleted vaults for good. A vault in use is
-  /// never removed.
+  /// Removes vault [id] from Archived vaults for good, with its cached
+  /// biometric key. A vault in use is never removed.
   Future<void> deleteForever(String id) => store.queue(() async {
-    if (!store.records.any((vault) => vault.id == id && vault.isDeleted)) {
+    if (!store.records.any((vault) => vault.id == id && vault.isArchived)) {
       return;
     }
     await store.commit(
@@ -140,12 +139,10 @@ class VaultActions {
           if (entry.key != id) entry.key: entry.value,
       },
     );
+    await _clearKey(id);
     changed();
   });
 
-  /// Caches the open vault's key for biometric unlock, after one biometric
-  /// check, or removes it. Throws [AppError.biometricCheckFailed] when the
-  /// check fails or is cancelled.
   /// Turns on biometric unlock for the open vault, after one biometric
   /// check. Throws [AppError.biometricCheckFailed] when it doesn't pass.
   Future<void> enableBiometric() => session.withSession((open) async {

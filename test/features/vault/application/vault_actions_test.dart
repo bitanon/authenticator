@@ -42,28 +42,19 @@ void main() {
     });
   });
 
-  group('Deleted vaults', () {
-    test('a wrong passphrase leaves the vault in use', () async {
-      await expectLater(
-        actions().trash(id, 'Wrong horse 1!'),
-        throwsA(AppError.wrongCredential),
-      );
-      expect(names(), ['Personal']);
-      expect(h.app.isUnlocked, isTrue);
-    });
-
+  group('Archived vaults', () {
     test(
-      'deleting locks the vault, keeps its data and drops its key',
+      'archiving locks the vault and keeps its data and biometric key',
       () async {
         await actions().enableBiometric();
         final blob = h.app.store.blob(id);
-        await actions().trash(id, passphrase);
+        await actions().archive(id);
         expect(h.app.isUnlocked, isFalse);
         expect(h.app.vaults, isEmpty);
         expect(h.app.activeId, isNull);
-        expect(h.app.deletedVaults.single.deletedAt, h.clock.now());
-        expect(h.app.deletedVaults.single.biometric, isFalse);
-        expect(h.keys.keys, isEmpty);
+        expect(h.app.archivedVaults.single.archivedAt, h.clock.now());
+        expect(h.app.archivedVaults.single.biometric, isTrue);
+        expect(h.keys.keys, contains(id));
         expect(h.app.store.blob(id), blob);
         await expectLater(
           h.app.session.unlock(id, passphrase),
@@ -72,10 +63,19 @@ void main() {
       },
     );
 
+    test('a restored vault opens with biometrics again', () async {
+      await actions().enableBiometric();
+      await actions().archive(id);
+      await actions().restore(id);
+      expect(h.app.vaultById(id)!.biometric, isTrue);
+      expect(await h.app.session.unlockWithCachedKey(id), isTrue);
+      expect(h.app.accounts.single.issuer, 'Issuer 1');
+    });
+
     test(
       'restoring opens the same accounts with the same passphrase',
       () async {
-        await actions().trash(id, passphrase);
+        await actions().archive(id);
         await actions().restore(id);
         expect(h.app.activeId, id);
         expect(await h.app.session.unlock(id, passphrase), isTrue);
@@ -84,23 +84,29 @@ void main() {
     );
 
     test('a restored vault is renamed when its name is taken', () async {
-      await actions().trash(id, passphrase);
+      await actions().archive(id);
       await h.createVault('personal');
       await actions().restore(id);
       expect(names(), ['Personal 2', 'personal']);
     });
 
-    test('delete forever removes only the deleted vault it names', () async {
-      final work = await h.createVault('Work');
-      final spare = await h.createVault('Spare');
-      await actions().trash(work, passphrase);
-      await actions().trash(spare, passphrase);
-      await actions().deleteForever(id);
-      expect(names(), ['Personal']);
-      await actions().deleteForever(work);
-      expect([for (final v in h.app.deletedVaults) v.id], [spare]);
-      expect(h.app.store.blobs.keys, unorderedEquals([id, spare]));
-    });
+    test(
+      'delete forever removes only the archived vault it names, with its key',
+      () async {
+        final work = await h.createVault('Work');
+        await actions().enableBiometric();
+        final spare = await h.createVault('Spare');
+        await actions().enableBiometric();
+        await actions().archive(work);
+        await actions().archive(spare);
+        await actions().deleteForever(id);
+        expect(names(), ['Personal']);
+        await actions().deleteForever(work);
+        expect([for (final v in h.app.archivedVaults) v.id], [spare]);
+        expect(h.app.store.blobs.keys, unorderedEquals([id, spare]));
+        expect(h.keys.keys.keys, [spare]);
+      },
+    );
   });
 
   group('turning on biometric unlock', () {

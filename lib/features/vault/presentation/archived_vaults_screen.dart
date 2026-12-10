@@ -10,29 +10,29 @@ import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/pages.dart';
 import '../domain/vault.dart';
-import 'trashed_sheet.dart';
+import 'restorable_sheet.dart';
 
-const deletedVaultsPage = ShellPage('deleted-vaults', _build);
+const archivedVaultsPage = ShellPage('archived-vaults', _build);
 
-Widget _build(BuildContext context) => const DeletedVaultsScreen();
+Widget _build(BuildContext context) => const ArchivedVaultsScreen();
 
-/// Vaults moved here by Delete, still encrypted, until they are restored
-/// or deleted forever, one at a time. Opened from Settings.
-class DeletedVaultsScreen extends StatelessWidget {
-  const DeletedVaultsScreen({super.key});
+/// Vaults moved here by Archive vault, still encrypted, until they are
+/// restored or deleted forever, one at a time. Opened from Settings.
+class ArchivedVaultsScreen extends StatelessWidget {
+  const ArchivedVaultsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final vaults = AppScope.appOf(context).deletedVaults;
+    final vaults = AppScope.appOf(context).archivedVaults;
     return BackPage(
-      title: 'Deleted vaults',
+      title: 'Archived vaults',
       subtitle: 'Kept until you delete them forever',
       child: vaults.isEmpty
           ? const EmptyState(
-              icon: AppIcon.trash,
-              title: 'No deleted vaults',
+              icon: AppIcon.archived,
+              title: 'No archived vaults',
               message:
-                  'Vaults you delete wait here until you restore them or '
+                  'Vaults you archive wait here until you restore them or '
                   'delete them forever.',
             )
           : ListView(
@@ -43,11 +43,12 @@ class DeletedVaultsScreen extends StatelessWidget {
                     spacing: Space.md,
                     children: [
                       Text(
-                        'Deleted vaults stay encrypted. Restore puts a vault '
-                        'back in your list with the same passphrase.',
+                        'Archived vaults stay encrypted. Restore puts a vault '
+                        'back in your list as it was, with the same '
+                        'passphrase.',
                         style: context.theme.caption,
                       ),
-                      for (final vault in vaults) _DeletedVaultRow(vault),
+                      for (final vault in vaults) _ArchivedVaultRow(vault),
                     ],
                   ),
                 ),
@@ -57,8 +58,8 @@ class DeletedVaultsScreen extends StatelessWidget {
   }
 }
 
-class _DeletedVaultRow extends StatelessWidget {
-  const _DeletedVaultRow(this.vault);
+class _ArchivedVaultRow extends StatelessWidget {
+  const _ArchivedVaultRow(this.vault);
 
   final VaultRecord vault;
 
@@ -66,10 +67,11 @@ class _DeletedVaultRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.appOf(context);
     final backedUp = vault.backedUpAt;
-    final TrashedItem item = (
+    final archivedAt = vault.archivedAt ?? app.now();
+    final RestorableItem item = (
       name: vault.name,
       color: vaultColor(vault.id),
-      deletedAt: vault.deletedAt ?? app.now(),
+      status: 'Archived ${relativeTime(context, archivedAt, app.now())}',
       facts: [
         ('Created', shortDate(context, vault.createdAt)),
         (
@@ -83,12 +85,15 @@ class _DeletedVaultRow extends StatelessWidget {
           'Restore puts ${vault.name} back in your vault list. It opens with '
           'the same passphrase.',
     );
-    return TrashedRow(
+    return RestorableRow(
       item: item,
-      onTap: () => showTrashedSheet(
+      onTap: () => showRestorableSheet(
         context,
         item: item,
-        forgetWarning: 'The vault and all its accounts will be gone for good.',
+        forgetWarning: vault.biometric
+            ? 'The vault, all its accounts and its biometric unlock on this '
+                  'device will be gone for good.'
+            : 'The vault and all its accounts will be gone for good.',
         restore: () => app.vaultActions.restore(vault.id),
         deleteForever: () => app.vaultActions.deleteForever(vault.id),
       ),

@@ -7,8 +7,8 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Several vaults.** Each vault has its own name, passphrase and color. The vault list (a rail on wide screens) shows which vault is open.
 - **Create vault.** Name, passphrase, a checklist of the rule that ticks as you type, a strength meter and a reminder that a lost passphrase can't be recovered, plus a biometric unlock switch where the device supports it. You always choose the passphrase; the app never generates one, and you type it once (**Show** lets you check it). It needs at least 8 characters with a letter, a number and a symbol: any letter counts, in any case or script. The strength meter only advises. Done or Enter in a field only closes the keyboard: the **Create vault** button is the only way to create the vault.
 - **First run.** The vault seal, a one-line introduction, the Create vault form and a **Restore from backup** link. On wide windows the introduction sits on the left with three short facts (encryption, the passphrase, backups) and the form in a card on the right.
-- **Rename and Delete.** In Settings, or from a vault's menu (right-click or long-press).
-- **Deleted vaults.** Deleting a vault asks for its passphrase, then moves it to **Deleted vaults**, with **Undo** right after. The vault stays encrypted and nothing in it is lost. Deleted vaults opens only from Settings (in Backup). Tapping a vault there shows when it was created and last backed up, with **Restore**, which puts it back, and **Delete forever**, which removes it for good after a confirmation. Vaults are deleted forever one at a time; there is no button to empty them all. Nothing is ever deleted automatically.
+- **Rename and Archive vault.** In Settings, or from a vault's menu (right-click or long-press).
+- **Archived vaults.** **Archive vault** asks for confirmation, then moves the vault to **Archived vaults**, with **Undo** right after. The vault stays encrypted and nothing in it is lost, its biometric unlock included. Archived vaults opens only from Settings (in Backup). Tapping a vault there shows when it was created and last backed up, with **Restore**, which puts it back, and **Delete forever**, which asks a final confirmation, then removes the vault and its biometric key for good. Vaults are deleted forever one at a time; there is no button to empty them all. Nothing is ever deleted automatically.
 
 ## Unlock and auto-lock
 
@@ -16,7 +16,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Wrong passphrases.** Each wrong passphrase makes that vault wait before the next try: 1 second, then twice as long each time, up to 32 seconds. The wait belongs to the vault, so leaving the screen doesn't reset it.
 - **Lock button.** The header shows the time left before auto-lock, such as "1:42". Selecting it locks the vault.
 - **Auto-lock.** The open vault locks after 30 seconds, 1, 2 or 5 minutes without input or in the background. The default is 2 minutes. **Lock when leaving the app** locks as soon as you switch away.
-- **Biometric unlock** (Android 9 and later, iOS and macOS). The vault key is kept in the system's secure storage after you agree. Turning it on asks for one biometric check. At vault creation, the vault is created only once the check passes; if it doesn't finish, the form stays open with the error. In Settings, it stays off and the app says so. If the saved key is gone, such as after the device's biometrics change, it turns off and the app says so. The passphrase is never stored. While it is on, every prompt for that vault's passphrase also offers **Use biometrics**: Delete vault, Change passphrase, Move or copy into it, the access re-check and restoring into it or from its backup. Turning it off asks for the passphrase.
+- **Biometric unlock** (Android 9 and later, iOS and macOS). The vault key is kept in the system's secure storage after you agree. Turning it on asks for one biometric check. At vault creation, the vault is created only once the check passes; if it doesn't finish, the form stays open with the error. In Settings, it stays off and the app says so. If the saved key is gone, such as after the device's biometrics change, it turns off and the app says so. The passphrase is never stored. While it is on, every prompt for that vault's passphrase also offers **Use biometrics**: Change passphrase, Move or copy into it, the access re-check and restoring into it or from its backup. Turning it off asks for the passphrase.
 - **Access re-check.** Revealing or copying a setup key and exporting accounts ask for biometrics or the passphrase, unless you proved access in the last minute. Locking ends that minute.
 
 ## Accounts and codes
@@ -30,7 +30,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Pin.** Pinned accounts come first.
 - **Search.** Matches word starts, then any part of a name, then near misses, so "gihtub" still finds GitHub. Enter copies the code when the top result matches what you typed, or when only one result is left.
 - **Move or copy** an account to another vault, after entering that vault's passphrase or, when its biometric unlock is on, a biometric check.
-- **Trash.** Deleting an account moves it to that vault's **Trash**, with **Undo** right after. Tapping an account there shows its details, with **Restore** and **Delete forever**, as in Deleted vaults. **Empty trash** removes every account in it for good after a confirmation.
+- **Trash.** Deleting an account moves it to that vault's **Trash**, with **Undo** right after. Tapping an account there shows its details, with **Restore** and **Delete forever**, as in Archived vaults. **Empty trash** removes every account in it for good after a confirmation.
 
 ## Adding accounts
 
@@ -62,13 +62,13 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 
 ## Settings
 
-- **This vault:** Lock now, Rename, Change passphrase, Biometric unlock, Back up, Export accounts, Trash and Delete vault. Shown only when Settings is opened from an open vault; from the vault list, Settings holds only the sections below.
+- **This vault:** Lock now, Rename, Change passphrase, Biometric unlock, Back up, Export accounts, Trash and Archive vault. Shown only when Settings is opened from an open vault; from the vault list, Settings holds only the sections below.
 - **Security:** auto-lock time and Lock when leaving the app.
 - **Appearance:** System, Light or Dark theme.
-- **Backup:** Back up all vaults, Restore from backup and Deleted vaults.
+- **Backup:** Back up all vaults, Restore from backup and Archived vaults.
 - **About:** the version, the source code and the licenses.
 
-With no vault in use, as on first run, Settings opens from the button at the top right of the first-run page and holds only Appearance, Restore from backup, Deleted vaults and About.
+With no vault in use, as on first run, Settings opens from the button at the top right of the first-run page and holds only Appearance, Restore from backup, Archived vaults and About.
 
 Settings are kept with the vault list and survive a restart.
 

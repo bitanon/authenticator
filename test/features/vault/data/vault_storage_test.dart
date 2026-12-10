@@ -23,7 +23,7 @@ void main() {
     id: 'old',
     name: 'Old',
     createdAt: created,
-  ).withDeletedAt(created);
+  ).withArchivedAt(created);
   const settings = AppSettings(
     theme: ThemeMode.dark,
     lockAfter: Duration(seconds: 30),
@@ -46,7 +46,7 @@ void main() {
       expect(read.activeVaults, [work, home]);
     });
 
-    test('never picks a deleted or unknown vault as the last one', () {
+    test('never picks an archived or unknown vault as the last one', () {
       CatalogState read(String? activeId, List<VaultRecord> vaults) =>
           CatalogState.fromJson(
             CatalogState(vaults: vaults, activeId: activeId).toJson(),
@@ -88,7 +88,7 @@ void main() {
     );
     const blobs = {'work': 'sealed work', 'old': 'sealed old'};
 
-    test('round-trips, deleted vaults included', () {
+    test('round-trips, archived vaults included', () {
       final text = VaultRevision(7, catalog, blobs).encode();
       final read = VaultRevision.decode(text);
       expect(read.number, 7);

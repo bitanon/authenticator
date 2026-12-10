@@ -10,17 +10,19 @@ The app had never been released when it was redesigned, so every stored format (
 
 ## Nothing is deleted automatically
 
-A deleted account goes to its vault's Trash and a deleted vault to Deleted vaults. Both stay, encrypted, until the user chooses Delete forever (or Empty trash, for accounts). There is no purge after a number of days. A setup key lost by mistake can lock someone out of an account for good, while a full trash only costs a little space. Deleted vaults has no Empty: a vault holds many accounts, so it is deleted forever one at a time, and the page opens only from Settings, out of the daily path.
+A deleted account goes to its vault's Trash and an archived vault to Archived vaults. Both stay, encrypted, until the user chooses Delete forever (or Empty trash, for accounts). There is no purge after a number of days. A setup key lost by mistake can lock someone out of an account for good, while a full trash only costs a little space. Archived vaults has no Empty: a vault holds many accounts, so it is deleted forever one at a time, and the page opens only from Settings, out of the daily path.
 
 **Revisit if** stored trash grows large enough to matter on real devices; even then, ask before deleting.
 
-## A passphrase to delete a vault, confirmation to delete forever
+## Archiving a vault, and deleting it forever, ask only for confirmation
 
-Moving a vault to Deleted vaults asks for its passphrase every time, with no grace period, so someone holding an unlocked device can't remove a vault. Where the vault's biometric unlock is on, a biometric check can stand in for the passphrase, here and in every other passphrase prompt: the system releases the vault's key only to strong biometrics enrolled on the device (no device PIN), which proves the same person is there. Delete forever, Empty trash and Restore inside a trash ask only for confirmation: the vault is already out of use, and asking twice adds little.
+A vault is never deleted in one step. **Archive vault** moves it to Archived vaults, where it stays encrypted, with its data and its cached biometric key, until the user restores it or deletes it forever. Archiving loses nothing, so it asks only for confirmation and offers Undo. Keeping the biometric key means a restored vault opens with biometrics again, with nothing to set up.
 
-Turning biometric unlock off asks for the passphrase itself, never biometrics, so it can't be switched off with only the device and a finger.
+**Delete forever** asks a final confirmation, then removes the vault, its data and its cached biometric key. It asks for no passphrase or biometric check. The user chose this knowing that someone holding an unlocked device could archive a vault and delete it forever with two confirmations; a backup is the protection against that.
 
-**Revisit if** deleted vaults become reachable without first passing the passphrase or biometric check, or the key store starts accepting the device PIN.
+Where a vault's biometric unlock is on, a biometric check can stand in for its passphrase in every passphrase prompt: the system releases the vault's key only to strong biometrics enrolled on the device (no device PIN), which proves the same person is there. Turning biometric unlock off asks for the passphrase itself, never biometrics, so it can't be switched off with only the device and a finger.
+
+**Revisit if** Delete forever should be harder to reach on a shared or lost device, or the key store starts accepting the device PIN.
 
 ## The user always chooses the passphrase
 
@@ -54,7 +56,7 @@ A time-based code depends on the clock, and a device clock a minute off gives co
 
 ## Vault metadata isn't encrypted
 
-Vault names and the times a vault was changed, backed up or deleted are stored unencrypted, so the locked vault list, the backup reminder and Deleted vaults can show them without a passphrase. Codes, setup keys and account names stay encrypted.
+Vault names and the times a vault was changed, backed up or archived are stored unencrypted, so the locked vault list, the backup reminder and Archived vaults can show them without a passphrase. Codes, setup keys and account names stay encrypted.
 
 **Revisit if** vault names become sensitive for users, for example by naming the services inside.
 

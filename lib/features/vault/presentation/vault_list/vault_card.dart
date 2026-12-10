@@ -9,7 +9,7 @@ import '../../domain/vault.dart';
 import 'vault_menu.dart';
 
 /// An engraved card for one vault: its emblem, name and lock state. A tap
-/// chooses it, and a right-click or long press opens Rename and Delete.
+/// chooses it, and a right-click or long press opens Rename and Archive vault.
 class VaultCard extends StatelessWidget {
   const VaultCard({
     super.key,

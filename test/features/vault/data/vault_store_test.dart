@@ -76,7 +76,7 @@ void main() {
     expect(mine.revision.number, 2);
   });
 
-  test('a vault that is gone or deleted is not active', () async {
+  test('a vault that is gone or archived is not active', () async {
     final store = newStore();
     await store.load();
     expect(

@@ -12,6 +12,8 @@ enum AppIcon {
   restore(Icons.undo_rounded),
   trash(Icons.auto_delete_rounded),
   emptyTrash(Icons.delete_sweep_rounded),
+  archive(Icons.archive_rounded),
+  archived(Icons.inventory_2_rounded),
   lock(Icons.lock_rounded),
   lockTimer(Icons.lock_clock_rounded),
   unlocked(Icons.lock_open_rounded),

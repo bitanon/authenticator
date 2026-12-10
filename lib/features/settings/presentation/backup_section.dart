@@ -5,7 +5,7 @@ import '../../../app/app_scope.dart';
 import '../../../shared/format.dart';
 import '../../backup/presentation/backup_actions.dart';
 import '../../backup/presentation/restore/restore_wizard.dart';
-import '../../vault/presentation/deleted_vaults_screen.dart';
+import '../../vault/presentation/archived_vaults_screen.dart';
 import 'settings_screen.dart';
 
 /// Backing up every vault, when there are any, restoring, and Deleted
@@ -35,15 +35,14 @@ class BackupSection extends StatelessWidget {
           onTap: () => AppScope.shellOf(context).open(restorePage),
         ),
         ListTile(
-          leading: Icon(AppActions.deletedVaults.icon.data),
-          title: Text(AppActions.deletedVaults.label),
+          leading: Icon(AppActions.archivedVaults.icon.data),
+          title: Text(AppActions.archivedVaults.label),
           subtitle: Text(
-            app.deletedVaults.isEmpty
+            app.archivedVaults.isEmpty
                 ? 'None'
-                : '${countLabel(app.deletedVaults.length, 'vault')}, kept '
-                      'until you delete them forever',
+                : countLabel(app.archivedVaults.length, 'vault'),
           ),
-          onTap: () => AppScope.shellOf(context).open(deletedVaultsPage),
+          onTap: () => AppScope.shellOf(context).open(archivedVaultsPage),
         ),
       ],
     );

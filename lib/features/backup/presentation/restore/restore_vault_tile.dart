@@ -59,7 +59,7 @@ class RestoreVaultTile extends StatelessWidget {
                     Text(
                       switch (local) {
                         null => 'Not on this device',
-                        _ when local.isDeleted => 'In Deleted vaults here',
+                        _ when local.isArchived => 'In Archived vaults here',
                         _ => 'Also on this device as ${local.name}',
                       },
                       style: theme.secondary,

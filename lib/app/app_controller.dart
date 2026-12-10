@@ -44,9 +44,9 @@ class AppController extends ChangeNotifier {
 
   /// The vaults in use.
   List<VaultRecord> get vaults => store.catalog.activeVaults;
-  List<VaultRecord> get deletedVaults => [
+  List<VaultRecord> get archivedVaults => [
     for (final vault in store.records)
-      if (vault.isDeleted) vault,
+      if (vault.isArchived) vault,
   ];
   bool get hasVaults => vaults.isNotEmpty;
   VaultRecord? vaultById(String id) => store.record(id);

@@ -14,7 +14,7 @@ class VaultRecord {
     this.changedAt,
     this.backedUpAt,
     this.reminderDismissedAt,
-    this.deletedAt,
+    this.archivedAt,
   });
 
   final String id;
@@ -33,10 +33,10 @@ class VaultRecord {
   /// When the backup reminder was last dismissed.
   final DateTime? reminderDismissedAt;
 
-  /// When this vault moved to Deleted vaults, or null while it's in use.
-  final DateTime? deletedAt;
+  /// When this vault moved to Archived vaults, or null while it's in use.
+  final DateTime? archivedAt;
 
-  bool get isDeleted => deletedAt != null;
+  bool get isArchived => archivedAt != null;
 
   /// Whether accounts changed since the last backup, and since the backup
   /// reminder was last dismissed.
@@ -60,12 +60,12 @@ class VaultRecord {
     changedAt: changedAt ?? this.changedAt,
     backedUpAt: backedUpAt ?? this.backedUpAt,
     reminderDismissedAt: reminderDismissedAt ?? this.reminderDismissedAt,
-    deletedAt: deletedAt,
+    archivedAt: archivedAt,
   );
 
-  /// This record moved to Deleted vaults at [time], or back in use when
+  /// This record moved to Archived vaults at [time], or back in use when
   /// [time] is null.
-  VaultRecord withDeletedAt(DateTime? time) => VaultRecord(
+  VaultRecord withArchivedAt(DateTime? time) => VaultRecord(
     id: id,
     name: name,
     createdAt: createdAt,
@@ -73,7 +73,7 @@ class VaultRecord {
     changedAt: changedAt,
     backedUpAt: backedUpAt,
     reminderDismissedAt: reminderDismissedAt,
-    deletedAt: time,
+    archivedAt: time,
   );
 
   Map<String, Object?> toJson() => {
@@ -84,7 +84,7 @@ class VaultRecord {
     'changedAt': changedAt?.millisecondsSinceEpoch,
     'backedUpAt': backedUpAt?.millisecondsSinceEpoch,
     'reminderDismissedAt': reminderDismissedAt?.millisecondsSinceEpoch,
-    'deletedAt': deletedAt?.millisecondsSinceEpoch,
+    'archivedAt': archivedAt?.millisecondsSinceEpoch,
   };
 
   /// Reads a stored record, or returns null when a required field is missing
@@ -110,7 +110,7 @@ class VaultRecord {
       changedAt: _time(json['changedAt']),
       backedUpAt: _time(json['backedUpAt']),
       reminderDismissedAt: _time(json['reminderDismissedAt']),
-      deletedAt: _time(json['deletedAt']),
+      archivedAt: _time(json['archivedAt']),
     );
   }
 
@@ -129,7 +129,7 @@ class VaultRecord {
       other.changedAt == changedAt &&
       other.backedUpAt == backedUpAt &&
       other.reminderDismissedAt == reminderDismissedAt &&
-      other.deletedAt == deletedAt;
+      other.archivedAt == archivedAt;
 
   @override
   int get hashCode => Object.hash(
@@ -140,7 +140,7 @@ class VaultRecord {
     changedAt,
     backedUpAt,
     reminderDismissedAt,
-    deletedAt,
+    archivedAt,
   );
 }
 

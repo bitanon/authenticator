@@ -12,8 +12,8 @@ import '../../../settings/presentation/settings_screen.dart';
 import '../../../unlock/presentation/create_vault.dart';
 import 'vault_card.dart';
 
-/// The start screen on phones and mid-size windows: every vault, then
-/// Deleted vaults, New vault and Restore.
+/// The start screen on phones and mid-size windows: every vault in use,
+/// then New vault and Restore.
 class VaultsScreen extends StatelessWidget {
   const VaultsScreen({super.key});
 

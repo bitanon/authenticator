@@ -8,10 +8,9 @@ import '../../../../shared/app_icons.dart';
 import '../../../../shared/forms.dart';
 import '../../../../shared/overlays.dart';
 import '../../../../shared/theme/tokens.dart';
-import '../../../unlock/presentation/credential_prompt.dart';
 import '../../domain/vault.dart';
 
-/// Gives a vault card its Rename and Delete menu, also offered to screen
+/// Gives a vault card its Rename and Archive vault menu, also offered to screen
 /// readers as actions. The card reads as one button.
 class VaultMenu extends StatefulWidget {
   const VaultMenu({super.key, required this.vault, required this.builder});
@@ -37,19 +36,19 @@ class _VaultMenuState extends State<VaultMenu> {
   Widget build(BuildContext context) {
     final vault = widget.vault;
     void rename() => renameVault(context, vault);
-    void delete() => deleteVault(context, vault);
+    void archive() => archiveVault(context, vault);
     return MergeSemantics(
       child: Semantics(
         button: true,
         customSemanticsActions: {
           const CustomSemanticsAction(label: 'Rename'): rename,
-          const CustomSemanticsAction(label: 'Delete'): delete,
+          CustomSemanticsAction(label: AppActions.archiveVault.label): archive,
         },
         child: MenuAnchor(
           controller: _menu,
           menuChildren: [
             actionMenuItem(AppActions.rename, rename),
-            actionMenuItem(AppActions.delete, delete),
+            actionMenuItem(AppActions.archiveVault, archive),
           ],
           child: widget.builder(context, ([at]) => _menu.open(position: at)),
         ),
@@ -130,28 +129,28 @@ class _RenameFormState extends State<_RenameForm> {
   );
 }
 
-/// Moves [vault] to Deleted vaults once its passphrase is entered, or a
-/// biometric check passes when its biometric unlock is on, and offers
-/// Undo.
-Future<void> deleteVault(BuildContext context, VaultRecord vault) async {
+/// Moves [vault] to Archived vaults once confirmed, and offers Undo.
+Future<void> archiveVault(BuildContext context, VaultRecord vault) async {
   final app = AppScope.appOf(context);
   final root = Navigator.of(context, rootNavigator: true).context;
-  final deleted = await askPassphrase(
+  final confirmed = await confirm(
     context,
-    title: 'Delete ${vault.name}?',
+    title: 'Archive ${vault.name}?',
     message:
-        'It moves to Deleted vaults with all its accounts, still encrypted. '
-        'Enter its passphrase to continue.',
-    action: 'Delete',
-    icon: AppIcon.delete,
-    onSubmit: (passphrase) => app.vaultActions.trash(vault.id, passphrase),
-    biometricVault: vault.id,
-    onBiometric: () => app.vaultActions.trash(vault.id, null),
+        'It moves to Archived vaults with all its accounts, still encrypted, '
+        'until you restore it or delete it forever. Archived vaults is in '
+        'Settings.',
+    action: AppActions.archiveVault.label,
   );
-  if (!deleted || !root.mounted) return;
+  if (!confirmed || !root.mounted) return;
+  final archived = await runAction(
+    root,
+    () => app.vaultActions.archive(vault.id),
+  );
+  if (!archived || !root.mounted) return;
   showSnack(
     root,
-    '${vault.name} moved to Deleted vaults',
+    '${vault.name} archived',
     onAction: () => runAction(root, () => app.vaultActions.restore(vault.id)),
   );
 }

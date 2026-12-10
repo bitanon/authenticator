@@ -143,8 +143,8 @@ void main() {
     },
   );
 
-  test('a vault in Deleted vaults only comes back as a copy', () async {
-    await h.app.vaultActions.trash(work, otherPassphrase);
+  test('a vault in Archived vaults only comes back as a copy', () async {
+    await h.app.vaultActions.archive(work);
     final opened = await restores().openBackup(
       backup,
       password: backupPassword,
@@ -164,7 +164,7 @@ void main() {
     });
     final copy = h.app.vaults.firstWhere((v) => v.id != personal);
     expect((copy.id, copy.name), ('vault-3', 'Work'));
-    expect(h.app.deletedVaults.single.id, work);
+    expect(h.app.archivedVaults.single.id, work);
     expect(await h.app.session.unlock(copy.id, otherPassphrase), isTrue);
     expect(issuers(), ['Issuer 9']);
   });

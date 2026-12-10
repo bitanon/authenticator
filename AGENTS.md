@@ -38,7 +38,7 @@ Put new code in the feature that owns the behavior, in `presentation`, `applicat
 ## Wording
 
 - A vault has a **passphrase**; a backup or import file has a **password**. Say **account**, not entry or token, and **code**, not OTP.
-- The account trash is **Trash**; the vault trash is **Deleted vaults**. **Delete** moves to the trash; **Delete forever** and **Empty trash** remove for good. Deleted vaults has no Empty and opens only from Settings.
+- The account trash is **Trash**. **Delete** moves an account to it. A vault is never deleted in one step: **Archive vault** moves it to **Archived vaults**. **Delete forever** and **Empty trash** remove for good. Archived vaults has no Empty and opens only from Settings.
 - Name buttons after their action, in sentence case. Never OK, Yes or Submit.
 - Messages read like "GitHub copied", "GitHub moved to Trash" with Undo, or "Backup checked and saved".
 - An error says what happened and what to do next, with no codes and no secrets.
@@ -51,7 +51,7 @@ Put new code in the feature that owns the behavior, in `presentation`, `applicat
 - Route vault changes through the write queue and save each as one revision. Check every vault passphrase through `SessionController.checkPassphrase`, so the wrong-passphrase wait applies everywhere, or through `checkCredential` where a biometric check may stand in for it.
 - Never generate a passphrase. The user always types their own.
 - Type passphrases and passwords only in `PassphraseField`, which keeps password managers, autofill, keyboard learning and the clipboard out. Never wrap a form in an `AutofillGroup`. `web/no-autofill.js` asks browser extensions to skip every field.
-- Nothing is deleted automatically. A deleted account goes to its vault's Trash and a deleted vault to Deleted vaults; only Delete forever or Empty trash removes data. Moving a vault to Deleted vaults always asks for its passphrase; the trash actions only ask for confirmation.
+- Nothing is deleted automatically. A deleted account goes to its vault's Trash and an archived vault to Archived vaults; only Delete forever or Empty trash removes data. Archive vault, Delete forever and Empty trash ask only for confirmation. Archiving keeps the vault's cached biometric key; Delete forever removes it.
 - Every prompt for a vault's passphrase offers **Use biometrics** (`BiometricOption`) while that vault's biometric unlock is on. Turning biometric unlock off is the exception: it asks for the passphrase only.
 - Restores never bring back deleted accounts. Accounts merge by ID, the newer edit wins and a tie keeps this device's copy. Update [restore and trash](docs/restore.md) when restore or merge behavior changes.
 - Codes read the time from `CodeTime.now()`, never `DateTime.now()`, so they follow network time. `TimeSync` measures the offset; it asks cloudflare.com only when the system has no network time, at most once an hour. Add no other request to another site.

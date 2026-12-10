@@ -30,10 +30,10 @@ typedef RestoreChoice = ({RestoreMode mode, Set<String>? accountIds});
 typedef RestoreResult = ({int vaults, int duplicates});
 
 /// The modes offered for a backup vault, given this device's vault with the
-/// same ID. A vault in Deleted vaults can't be merged into.
+/// same ID. A vault in Archived vaults can't be merged into.
 List<RestoreMode> restoreModes(VaultRecord? local) => switch (local) {
   null => const [RestoreMode.add, RestoreMode.skip],
-  _ when local.isDeleted => const [RestoreMode.copy, RestoreMode.skip],
+  _ when local.isArchived => const [RestoreMode.copy, RestoreMode.skip],
   _ => const [RestoreMode.merge, RestoreMode.copy, RestoreMode.skip],
 };
 
@@ -44,7 +44,7 @@ class RestoreEntry {
 
   final BackupVault source;
 
-  /// This device's vault with the same ID, in use or deleted, when the
+  /// This device's vault with the same ID, in use or archived, when the
   /// backup was opened.
   final VaultRecord? local;
 

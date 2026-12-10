@@ -169,7 +169,7 @@ class _Introduction extends StatelessWidget {
 }
 
 /// The brand, and Settings: with no vaults in use, this page is the only
-/// way to the theme, restoring and Deleted vaults.
+/// way to the theme, restoring and Archived vaults.
 class _Brand extends StatelessWidget {
   const _Brand();
 

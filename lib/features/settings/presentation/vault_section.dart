@@ -5,7 +5,6 @@ import '../../../app/app_scope.dart';
 import '../../../shared/actions.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/overlays.dart';
-import '../../../shared/theme/app_theme.dart';
 import '../../accounts/presentation/export_screen.dart';
 import '../../backup/presentation/backup_actions.dart';
 import '../../unlock/data/secure_key_store.dart';
@@ -26,7 +25,6 @@ class VaultSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.appOf(context);
     final shell = AppScope.shellOf(context);
-    final theme = context.theme;
     ListTile row(AppAction action, VoidCallback onTap, {String? detail}) =>
         ListTile(
           leading: Icon(action.icon.data),
@@ -79,14 +77,10 @@ class VaultSection extends StatelessWidget {
           () => shell.open(trashPage),
           detail: app.trash.isEmpty ? 'Empty' : '${app.trash.length} deleted',
         ),
-        ListTile(
-          leading: Icon(AppActions.delete.icon.data, color: theme.danger),
-          title: Text(
-            'Delete vault',
-            style: TextStyle(color: theme.danger),
-          ),
-          subtitle: const Text('Moves it to Deleted vaults'),
-          onTap: () => deleteVault(context, vault),
+        row(
+          AppActions.archiveVault,
+          () => archiveVault(context, vault),
+          detail: 'Moves it to Archived vaults until you restore it',
         ),
       ],
     );

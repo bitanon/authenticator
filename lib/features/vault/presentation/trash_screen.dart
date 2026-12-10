@@ -15,7 +15,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/pages.dart';
 import '../../accounts/presentation/detail/account_details_table.dart';
 import '../data/vault_codec.dart';
-import 'trashed_sheet.dart';
+import 'restorable_sheet.dart';
 
 const trashPage = ShellPage('trash', _build, ofVault: true);
 
@@ -98,10 +98,10 @@ class _TrashRow extends StatelessWidget {
     final account = trashed.account;
     final name = account.issuer.isEmpty ? account.label : account.issuer;
     final vault = app.session.record?.name ?? 'this vault';
-    final TrashedItem item = (
+    final RestorableItem item = (
       name: name,
       color: account.color,
-      deletedAt: trashed.deletedAt,
+      status: 'Deleted ${relativeTime(context, trashed.deletedAt, app.now())}',
       facts: [
         if (account.issuer.isNotEmpty && account.label.isNotEmpty)
           ('Account', account.label),
@@ -109,9 +109,9 @@ class _TrashRow extends StatelessWidget {
       ],
       restoreNote: 'Restore puts $name back in $vault.',
     );
-    return TrashedRow(
+    return RestorableRow(
       item: item,
-      onTap: () => showTrashedSheet(
+      onTap: () => showRestorableSheet(
         context,
         item: item,
         forgetWarning: 'The account and its setup key will be gone for good.',

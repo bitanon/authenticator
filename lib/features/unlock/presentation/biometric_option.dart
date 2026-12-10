@@ -10,7 +10,7 @@ import '../data/secure_key_store.dart';
 bool biometricsReady(BuildContext context, String? id) {
   if (id == null || !SecureKeyStore.supportsBiometricCache) return false;
   final vault = AppScope.appOf(context).vaultById(id);
-  return vault != null && vault.biometric && !vault.isDeleted;
+  return vault != null && vault.biometric && !vault.isArchived;
 }
 
 /// Use biometrics, under a passphrase field: runs [onPassed] as the form's

@@ -1,20 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_actions.dart';
-import '../../../app/app_scope.dart';
 import '../../../shared/actions.dart';
 import '../../../shared/app_icons.dart';
-import '../../../shared/format.dart';
 import '../../../shared/overlays.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
 
-/// A vault or account waiting in a trash, as its row and its sheet show it.
-typedef TrashedItem = ({
+/// An archived vault or an account in the Trash, as its row and its sheet
+/// show it.
+typedef RestorableItem = ({
   String name,
   Color color,
-  DateTime deletedAt,
+
+  /// Where it is and since when, such as "Archived 2 days ago".
+  String status,
 
   /// Labelled details for the sheet, such as when a vault was created.
   List<(String, String)> facts,
@@ -23,25 +24,22 @@ typedef TrashedItem = ({
   String restoreNote,
 });
 
-/// A card in a trash: the item's tile, its name and when it was deleted.
-/// Tapping it calls [onTap], which opens [showTrashedSheet].
-class TrashedRow extends StatelessWidget {
-  const TrashedRow({super.key, required this.item, required this.onTap});
+/// A card for [item]: its tile, its name and its status. Tapping it calls
+/// [onTap], which opens [showRestorableSheet].
+class RestorableRow extends StatelessWidget {
+  const RestorableRow({super.key, required this.item, required this.onTap});
 
-  final TrashedItem item;
+  final RestorableItem item;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.appOf(context);
     return Panel(
       padding: const EdgeInsets.symmetric(vertical: Space.xs),
       child: ListTile(
         leading: MonogramTile(text: item.name, color: item.color),
         title: Text(item.name),
-        subtitle: Text(
-          'Deleted ${relativeTime(context, item.deletedAt, app.now())}',
-        ),
+        subtitle: Text(item.status),
         trailing: Icon(AppIcon.forward.data),
         onTap: onTap,
       ),
@@ -51,21 +49,20 @@ class TrashedRow extends StatelessWidget {
 
 /// Shows [item] with its details, Restore and Delete forever. Calls
 /// [restore] or [deleteForever] once the sheet has closed; Delete forever
-/// asks first, with [forgetWarning].
-Future<void> showTrashedSheet(
+/// asks a final time first, with [forgetWarning].
+Future<void> showRestorableSheet(
   BuildContext context, {
-  required TrashedItem item,
+  required RestorableItem item,
   required String forgetWarning,
   required Future<void> Function() restore,
   required Future<void> Function() deleteForever,
 }) async {
-  final app = AppScope.appOf(context);
   final choice = await showAdaptive<AppAction>(
     context,
     title: item.name,
-    subtitle: 'Deleted ${relativeTime(context, item.deletedAt, app.now())}',
+    subtitle: item.status,
     leading: MonogramTile(text: item.name, color: item.color, size: 48),
-    builder: (context) => _TrashedBody(item),
+    builder: (context) => _Body(item),
   );
   if (!context.mounted) return;
   if (choice == AppActions.restore) {
@@ -82,10 +79,10 @@ Future<void> showTrashedSheet(
   }
 }
 
-class _TrashedBody extends StatelessWidget {
-  const _TrashedBody(this.item);
+class _Body extends StatelessWidget {
+  const _Body(this.item);
 
-  final TrashedItem item;
+  final RestorableItem item;
 
   @override
   Widget build(BuildContext context) {

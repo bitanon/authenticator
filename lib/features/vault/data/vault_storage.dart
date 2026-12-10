@@ -8,7 +8,7 @@ export 'vault_repository_native.dart'
     if (dart.library.js_interop) 'vault_repository_web.dart';
 
 /// One complete, numbered snapshot of the catalog and every encrypted vault,
-/// deleted vaults included. Storage replaces the whole snapshot at once and
+/// archived vaults included. Storage replaces the whole snapshot at once and
 /// only accepts the direct successor of the stored one.
 class VaultRevision {
   const VaultRevision(this.number, this.catalog, this.blobs);
@@ -68,17 +68,17 @@ class CatalogState {
   static const version = 1;
   static const empty = CatalogState();
 
-  /// All records, including vaults in Deleted vaults.
+  /// All records, including vaults in Archived vaults.
   final List<VaultRecord> vaults;
 
-  /// The vault opened last. Never a deleted vault.
+  /// The vault opened last. Never an archived vault.
   final String? activeId;
   final AppSettings settings;
 
-  /// The vaults in use, without those in Deleted vaults.
+  /// The vaults in use, without those in Archived vaults.
   List<VaultRecord> get activeVaults => [
     for (final vault in vaults)
-      if (!vault.isDeleted) vault,
+      if (!vault.isArchived) vault,
   ];
 
   Map<String, Object?> toJson() => {
@@ -89,7 +89,7 @@ class CatalogState {
   };
 
   /// A copy with the given parts replaced. When the last-used vault is
-  /// missing or deleted, the first vault in use takes its place.
+  /// missing or archived, the first vault in use takes its place.
   CatalogState copyWith({
     List<VaultRecord>? vaults,
     String? activeId,
@@ -99,7 +99,7 @@ class CatalogState {
     final wanted = activeId ?? this.activeId;
     final inUse = [
       for (final vault in records)
-        if (!vault.isDeleted) vault.id,
+        if (!vault.isArchived) vault.id,
     ];
     return CatalogState(
       vaults: records,
@@ -116,7 +116,7 @@ class CatalogState {
   );
 
   /// Skips invalid records and repeated IDs. When the last-used vault is
-  /// missing, unknown or deleted, the first vault in use takes its place.
+  /// missing, unknown or archived, the first vault in use takes its place.
   /// Throws [AppError.unsupportedFile] for an unknown version.
   static CatalogState fromJson(Object? json) {
     if (json is! Map<String, Object?> || json['version'] != version) {

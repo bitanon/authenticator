@@ -10,7 +10,6 @@ void main() {
   late Harness h;
   late String id;
   VaultActions actions() => h.app.vaultActions;
-  List<String> names() => [for (final v in h.app.vaults) v.name];
 
   setUp(() async {
     h = await Harness.create();
@@ -20,48 +19,46 @@ void main() {
 
   tearDown(() => h.dispose());
 
-  group('in place of the passphrase', () {
-    test('deletes a vault after the check', () async {
-      await actions().enableBiometric();
-      await actions().trash(id, null);
-      expect(names(), isEmpty);
-      expect(h.app.deletedVaults.single.id, id);
-      expect(h.keys.keys, isEmpty);
-    });
+  Future<void> changeWithBiometrics() =>
+      actions().changePassphrase(current: null, next: otherPassphrase);
 
+  group('in place of the passphrase', () {
     test('a failed check changes nothing', () async {
       await actions().enableBiometric();
+      final blob = h.app.store.blob(id);
       h.keys.failReads = true;
       await expectLater(
-        actions().trash(id, null),
+        changeWithBiometrics(),
         throwsA(AppError.biometricNotPassed),
       );
-      expect(names(), ['Personal']);
+      expect(h.app.store.blob(id), blob);
       expect(h.app.vaultById(id)!.biometric, isTrue);
     });
 
     test('a key that is gone turns it off and says so', () async {
       await actions().enableBiometric();
+      final blob = h.app.store.blob(id);
       h.keys.keys.remove(id);
       await expectLater(
-        actions().trash(id, null),
+        changeWithBiometrics(),
         throwsA(AppError.biometricStopped),
       );
-      expect(names(), ['Personal']);
+      expect(h.app.store.blob(id), blob);
       expect(h.app.vaultById(id)!.biometric, isFalse);
     });
 
     test('is refused when biometric unlock is off', () async {
+      final blob = h.app.store.blob(id);
       await expectLater(
-        actions().trash(id, null),
+        changeWithBiometrics(),
         throwsA(AppError.biometricNotPassed),
       );
-      expect(names(), ['Personal']);
+      expect(h.app.store.blob(id), blob);
     });
 
     test('changes the passphrase after the check', () async {
       await actions().enableBiometric();
-      await actions().changePassphrase(current: null, next: otherPassphrase);
+      await changeWithBiometrics();
       h.app.session.lock();
       await h.app.session.unlock(id, otherPassphrase);
       expect(h.app.accounts, hasLength(1));

@@ -53,7 +53,7 @@ class BackupActions {
     final time = now();
     var catalog = store.catalog;
     for (final id in ids) {
-      if (store.record(id) case final record? when !record.isDeleted) {
+      if (store.record(id) case final record? when !record.isArchived) {
         catalog = catalog.withRecord(record.copyWith(backedUpAt: time));
       }
     }

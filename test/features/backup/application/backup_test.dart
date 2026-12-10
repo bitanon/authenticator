@@ -21,7 +21,7 @@ void main() {
   tearDown(() => h.dispose());
 
   test('a full backup holds the vaults in use, each as stored', () async {
-    await h.app.vaultActions.trash(work, passphrase);
+    await h.app.vaultActions.archive(work);
     final backup = await h.app.backups.exportAll(backupPassword);
     expect(backup.vaultIds, [personal]);
     final vaults = await BackupBundle.open(backup.text, backupPassword);

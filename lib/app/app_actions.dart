@@ -44,7 +44,11 @@ abstract final class AppActions {
   );
   static const emptyTrash = AppAction('Empty trash', AppIcon.emptyTrash);
   static const trash = AppAction('Trash', AppIcon.trash);
-  static const deletedVaults = AppAction('Deleted vaults', AppIcon.trash);
+  static const archiveVault = AppAction('Archive vault', AppIcon.archive);
+  static const archivedVaults = AppAction(
+    'Archived vaults',
+    AppIcon.archived,
+  );
   static const backUp = AppAction('Back up', AppIcon.backup);
   static const backUpAll = AppAction('Back up all vaults', AppIcon.backup);
   static const restoreBackup = AppAction(

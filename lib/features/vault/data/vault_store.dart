@@ -20,16 +20,16 @@ class VaultStore {
   CatalogState get catalog => _revision.catalog;
   Map<String, String> get blobs => _revision.blobs;
 
-  /// Every vault record, those in Deleted vaults included.
+  /// Every vault record, those in Archived vaults included.
   List<VaultRecord> get records => catalog.vaults;
 
   VaultRecord? record(String id) =>
       records.where((vault) => vault.id == id).firstOrNull;
 
   /// The record of vault [id] while it is in use. Throws
-  /// [AppError.staleRevision] when it is gone or in Deleted vaults.
+  /// [AppError.staleRevision] when it is gone or in Archived vaults.
   VaultRecord activeRecord(String id) => switch (record(id)) {
-    final vault? when !vault.isDeleted => vault,
+    final vault? when !vault.isArchived => vault,
     _ => throw AppError.staleRevision,
   };
 

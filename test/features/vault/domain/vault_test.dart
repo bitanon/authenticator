@@ -31,7 +31,7 @@ void main() {
         changedAt: t2,
         backedUpAt: t1,
         reminderDismissedAt: t2,
-        deletedAt: t3,
+        archivedAt: t3,
       );
       for (final value in [full, record()]) {
         expect(VaultRecord.fromJson(jsonDecode(jsonEncode(value))), value);
@@ -69,11 +69,11 @@ void main() {
       );
     });
 
-    test('moves to and from Deleted vaults', () {
-      final deleted = record().withDeletedAt(t2);
-      expect(deleted.isDeleted, isTrue);
-      expect(deleted.copyWith(name: 'Renamed').deletedAt, t2);
-      expect(deleted.withDeletedAt(null), record());
+    test('moves to and from Archived vaults', () {
+      final archived = record().withArchivedAt(t2);
+      expect(archived.isArchived, isTrue);
+      expect(archived.copyWith(name: 'Renamed').archivedAt, t2);
+      expect(archived.withArchivedAt(null), record());
     });
   });
 
