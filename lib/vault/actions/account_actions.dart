@@ -1,10 +1,12 @@
 import 'dart:math' show max, min;
 
-import '../../shared/errors.dart';
-import '../model/account.dart';
-import '../model/account_merge.dart';
-import '../model/otp_rules.dart';
-import '../model/vault_data.dart';
+import '../../models/account.dart';
+import '../../models/account_credential.dart';
+import '../../models/app_error.dart';
+import '../../models/otp_rules.dart';
+import '../../models/vault_data.dart';
+import '../rules/account_merge.dart';
+import '../rules/account_rules.dart';
 import '../session/session_controller.dart';
 import '../session/vault_session.dart';
 
@@ -77,9 +79,9 @@ class AccountActions {
         : account.copyWith(counter: account.counter + 1),
   );
 
-  /// Moves account [id] to the trash and records its deletion, so restoring
+  /// Moves account [id] to Archived accounts and records it, so restoring
   /// a backup never brings it back.
-  Future<void> delete(String vaultId, String id) =>
+  Future<void> archive(String vaultId, String id) =>
       _withVault(vaultId, (open, vault) async {
         final held = vault.contents;
         final account = _find(held.accounts, id);
@@ -88,24 +90,26 @@ class AccountActions {
         await _save(open, [
           vault.withContents(
             next.copyWith(
-              trash: [
-                ...held.trashWithout(id),
-                (account: account, deletedAt: now()),
+              archived: [
+                ...held.archivedWithout(id),
+                (account: account, archivedAt: now()),
               ],
             ),
           ),
         ]);
       });
 
-  /// Brings account [id] back from the trash and clears its deletion
-  /// record. Returns false when the vault holds it again already, and drops
-  /// it from the trash then.
+  /// Brings account [id] back from Archived accounts and clears its
+  /// deletion record. Returns false when the vault holds it again already,
+  /// and drops it from Archived accounts then.
   Future<bool> restore(String vaultId, String id) => _withVault(vaultId, (
     open,
     vault,
   ) async {
     final held = vault.contents;
-    final item = held.trash.where((item) => item.account.id == id).firstOrNull;
+    final item = held.archived
+        .where((item) => item.account.id == id)
+        .firstOrNull;
     if (item == null) return false;
     final back = newAccounts(held.accounts, [item.account]);
     // Restoring is a deliberate choice, so the record goes even when the
@@ -116,35 +120,35 @@ class AccountActions {
           deleted: held.deleted.difference({
             accountCredentialFingerprint(item.account),
           }),
-          trash: held.trashWithout(id),
+          archived: held.archivedWithout(id),
         );
     await _save(open, [vault.withContents(next)]);
     return back.isNotEmpty;
   });
 
-  /// Removes account [id] from the trash for good. Its deletion record
-  /// stays.
+  /// Removes account [id] from Archived accounts for good. Its deletion
+  /// record stays.
   Future<void> deleteForever(String vaultId, String id) =>
       _withVault(vaultId, (open, vault) async {
         final held = vault.contents;
-        if (!held.trash.any((item) => item.account.id == id)) return;
+        if (!held.archived.any((item) => item.account.id == id)) return;
         await _save(open, [
-          vault.withContents(held.copyWith(trash: held.trashWithout(id))),
+          vault.withContents(held.copyWith(archived: held.archivedWithout(id))),
         ]);
       });
 
-  /// Removes everything in the trash for good. The deletion records stay.
-  Future<void> emptyTrash(String vaultId) =>
+  /// Removes every archived account for good. The deletion records stay.
+  Future<void> deleteAllForever(String vaultId) =>
       _withVault(vaultId, (open, vault) async {
-        if (vault.contents.trash.isEmpty) return;
+        if (vault.contents.archived.isEmpty) return;
         await _save(open, [
-          vault.withContents(vault.contents.copyWith(trash: const [])),
+          vault.withContents(vault.contents.copyWith(archived: const [])),
         ]);
       });
 
   /// Copies account [id] from vault [vaultId] into vault [targetId], or
   /// moves it there with [move]. Both vaults are saved as one revision. A
-  /// move records the deletion in the first vault without using its trash.
+  /// move records the deletion in the first vault without archiving it.
   /// Returns false when the target already holds the account.
   Future<bool> transfer(
     String vaultId,

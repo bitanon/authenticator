@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'errors.dart';
+import '../models/app_error.dart';
 import 'layout.dart';
 import 'theme/app_theme.dart';
 import 'theme/tokens.dart';

@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
-import '../../shared/errors.dart';
-import '../model/lock_state.dart';
-import '../model/passphrase.dart';
-import '../model/vault.dart';
-import '../model/vault_data.dart';
-import '../model/vault_name.dart';
+import '../../models/app_error.dart';
+import '../../models/lock_state.dart';
+import '../../models/vault_data.dart';
+import '../../models/vault_record.dart';
+import '../rules/passphrase_rules.dart';
+import '../rules/vault_rules.dart';
 import '../session/biometric_key.dart';
 import '../session/session_controller.dart';
 import '../session/vault_session.dart';
@@ -67,6 +67,14 @@ class PassphraseActions {
         await _biometric.forget(endWait: true);
       });
 
+  /// Throws [AppError.biometricUnavailable] unless this device can keep the
+  /// key behind a biometric check.
+  Future<void> requireBiometric() async {
+    if (!await _biometric.keys.biometricAvailable()) {
+      throw AppError.biometricUnavailable;
+    }
+  }
+
   /// Offers biometric unlock, once [requestConsent] agrees.
   Future<void> enrollBiometric(Future<bool> Function() requestConsent) async {
     final open = session.current;
@@ -79,8 +87,9 @@ class PassphraseActions {
   /// [current] is checked. No biometric check stands in for [current].
   /// [biometric] turns biometric unlock on or off, or when null keeps it.
   /// The vaults count as changed, so the backup reminder shows: older
-  /// backups open only with [current].
-  Future<void> changePassphrase({
+  /// backups open only with [current]. Returns whether biometric unlock is
+  /// on afterwards: off when turning it on was cancelled.
+  Future<bool> changePassphrase({
     required String current,
     required String next,
     bool? biometric,
@@ -108,6 +117,7 @@ class PassphraseActions {
       if (had && want) await _biometric.replace(key);
       if (had && !want) await _biometric.forget();
     });
+    return _biometric.enabled;
   });
 
   Future<bool> _tryEnroll(Uint8List key) async {

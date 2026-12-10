@@ -1,4 +1,4 @@
-import 'package:authenticator/vault/model/lock_state.dart';
+import 'package:authenticator/models/lock_state.dart';
 import 'package:authenticator/vault/session/passphrase_wait.dart';
 import 'package:flutter_test/flutter_test.dart';
 

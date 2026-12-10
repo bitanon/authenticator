@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
+import '../../models/lock_state.dart';
 import '../crypto/vault_crypto.dart';
-import '../model/lock_state.dart';
 import '../storage/secure_key_store.dart';
 import '../storage/vault_store.dart';
 import 'vault_session.dart';

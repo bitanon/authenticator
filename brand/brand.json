@@ -1,0 +1,6 @@
+{
+  "product": "Authenticator",
+  "tagline": "Your codes, sealed under one passphrase.",
+  "fonts": "../assets/fonts",
+  "outputs": ["logo", "stores", "banners", "flutter"]
+}

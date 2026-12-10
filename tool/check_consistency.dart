@@ -27,12 +27,12 @@ const binaryTypes = {
   'woff', 'woff2', 'jar', 'wasm', 'zip', 'jks', 'keystore',
 };
 
-/// Shared UI code outside the presentation folders.
-const sharedUi = {
-  'lib/shared/overlays.dart',
-  'lib/shared/command_palette.dart',
-  'lib/shared/forms.dart',
-};
+/// The folders that hold UI code.
+const uiFolders = ['lib/app/', 'lib/screens/', 'lib/shared/'];
+
+/// Raw colors outside the theme: the palette stored account colors come
+/// from.
+const colorFiles = {'lib/models/account_colors.dart'};
 
 final _icons = RegExp(r'\bIcons\.');
 final _colors = RegExp(r'\bColor\(0x');
@@ -57,7 +57,6 @@ void main() {
     _checkText(path, text);
     if (path.endsWith('.dart')) _checkDart(path, text);
   }
-  _checkVersion();
   for (final problem in problems) {
     stdout.writeln(problem);
   }
@@ -66,24 +65,6 @@ void main() {
   } else {
     stdout.writeln('${problems.length} problems found.');
     exitCode = 1;
-  }
-}
-
-/// The version About shows must be the one pubspec.yaml builds.
-void _checkVersion() {
-  final pubspec = RegExp(
-    r'^version:\s*([^+\s]+)',
-    multiLine: true,
-  ).firstMatch(File('pubspec.yaml').readAsStringSync())?.group(1);
-  const versionFile = 'lib/app/app_version.dart';
-  final app = RegExp(
-    r"appVersion = '([^']+)'",
-  ).firstMatch(File(versionFile).readAsStringSync())?.group(1);
-  if (pubspec == null || pubspec != app) {
-    problems.add(
-      '$versionFile: appVersion is $app but pubspec.yaml builds $pubspec. '
-      'Run dart run tool/bump_version.dart to change both.',
-    );
   }
 }
 
@@ -146,11 +127,7 @@ void _checkDart(String path, String text) {
     (m) => ' ' * m[0]!.length,
   );
   final theme = path.startsWith('lib/shared/theme/');
-  final ui =
-      path.contains('/presentation/') ||
-      path.startsWith('lib/app/shell/') ||
-      path.startsWith('lib/shared/widgets/') ||
-      sharedUi.contains(path);
+  final ui = !theme && uiFolders.any(path.startsWith);
   void find(RegExp pattern, String message) {
     for (final match in pattern.allMatches(code)) {
       _report(path, _lineOf(code, match.start), message);
@@ -163,7 +140,7 @@ void _checkDart(String path, String text) {
       'Uses Icons directly. Use AppIcon from shared/app_icons.dart.',
     );
   }
-  if (!theme) {
+  if (!theme && !colorFiles.contains(path)) {
     find(_colors, 'Uses a raw color. Use a color from context.theme.');
   }
   if (ui) {

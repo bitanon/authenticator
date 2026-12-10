@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import '../../shared/errors.dart';
-import '../model/account.dart';
-import '../model/vault.dart';
-import '../model/vault_data.dart';
+import '../../models/account.dart';
+import '../../models/app_error.dart';
+import '../../models/vault_data.dart';
+import '../../models/vault_record.dart';
 
 /// The JSON documents inside the app's envelope and a backup's: every
-/// vault with its record, accounts, deletion records and trash.
+/// vault with its record, accounts, deletion records and archived accounts.
 abstract final class VaultCodec {
   static const version = 1;
 
@@ -59,11 +59,11 @@ abstract final class VaultCodec {
       for (final account in vault.contents.accounts) account.toJson(),
     ],
     'deleted': vault.contents.deleted.toList(),
-    'trash': [
-      for (final item in vault.contents.trash)
+    'archived': [
+      for (final item in vault.contents.archived)
         {
           'account': item.account.toJson(),
-          'deletedAt': item.deletedAt.millisecondsSinceEpoch,
+          'archivedAt': item.archivedAt.millisecondsSinceEpoch,
         },
     ],
   };
@@ -82,14 +82,16 @@ abstract final class VaultCodec {
     if (json case {
       'accounts': final List<Object?> accounts,
       'deleted': final List<Object?> deleted,
-      'trash': final List<Object?> trash,
+      'archived': final List<Object?> archived,
     }) {
       final accountIds = <String>{};
-      final trashIds = <String>{};
+      final archivedIds = <String>{};
       return Vault(record, (
         accounts: [for (final item in accounts) _account(item, accountIds)],
         deleted: _fingerprints(deleted),
-        trash: [for (final item in trash) _trashed(item, trashIds)],
+        archived: [
+          for (final item in archived) _archivedItem(item, archivedIds),
+        ],
       ));
     }
     throw AppError.unsupportedFile;
@@ -114,15 +116,15 @@ abstract final class VaultCodec {
     return result;
   }
 
-  static TrashedAccount _trashed(Object? json, Set<String> ids) {
+  static ArchivedAccount _archivedItem(Object? json, Set<String> ids) {
     if (json
         case {
           'account': final Object? account,
-          'deletedAt': final int deletedAt,
+          'archivedAt': final int archivedAt,
         }
-        when deletedAt >= 0) {
-      if (storedTime(deletedAt) case final time?) {
-        return (account: _account(account, ids), deletedAt: time);
+        when archivedAt >= 0) {
+      if (storedTime(archivedAt) case final time?) {
+        return (account: _account(account, ids), archivedAt: time);
       }
     }
     throw AppError.unsupportedFile;

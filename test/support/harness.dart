@@ -1,14 +1,14 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:authenticator/app/app_controller.dart';
-import 'package:authenticator/features/accounts/domain/otpauth.dart';
-import 'package:authenticator/shared/errors.dart';
-import 'package:authenticator/vault/model/account.dart';
-import 'package:authenticator/vault/model/vault.dart';
-import 'package:authenticator/vault/model/vault_data.dart';
+import 'package:authenticator/logic/accounts/otpauth.dart';
+import 'package:authenticator/logic/state/app_controller.dart';
+import 'package:authenticator/models/account.dart';
+import 'package:authenticator/models/app_error.dart';
+import 'package:authenticator/models/vault_data.dart';
+import 'package:authenticator/models/vault_record.dart';
 import 'package:authenticator/vault/storage/secure_key_store.dart';
-import 'package:authenticator/vault/storage/vault_storage.dart';
+import 'package:authenticator/vault/storage/vault_revision.dart';
 
 const passphrase = 'Correct horse 1!';
 const otherPassphrase = 'Battery staple 2?';
@@ -28,6 +28,17 @@ class MemoryKeyStore implements SecureKeyStore {
 
   /// How many biometric checks turning it on asked for.
   int checks = 0;
+
+  /// Whether the platform can keep a key behind biometrics. Off by default,
+  /// as on the desktop the widget tests run on.
+  @override
+  bool supportsBiometric = false;
+
+  /// Whether the device has biometrics set up.
+  bool hasBiometrics = true;
+
+  @override
+  Future<bool> biometricAvailable() async => supportsBiometric && hasBiometrics;
 
   @override
   Future<void> enroll(Uint8List key) async {
@@ -62,28 +73,50 @@ class FakeClock {
   void advance(Duration duration) => time = time.add(duration);
 }
 
+/// Backup files kept in memory instead of saved through a dialog.
+class MemorySaver {
+  /// The saved files' text, by file name.
+  final files = <String, String>{};
+
+  /// Makes every save cancelled, as when the user closes the dialog.
+  bool cancel = false;
+
+  /// Runs while the dialog shows, as when the app leaves the screen.
+  void Function()? onSave;
+
+  Future<bool> save(String text, {required String fileName}) async {
+    onSave?.call();
+    if (cancel) return false;
+    files[fileName] = text;
+    return true;
+  }
+}
+
 /// An app on its own temporary folder, as on a fresh device.
 class Harness {
-  Harness._(this.directory, this.keys, this.clock, this.app);
+  Harness._(this.directory, this.keys, this.clock, this.saver, this.app);
 
   final Directory directory;
   final MemoryKeyStore keys;
   final FakeClock clock;
+  final MemorySaver saver;
   final AppController app;
 
   static Future<Harness> create() async {
     final directory = await Directory.systemTemp.createTemp('bitanon-test-');
     final keys = MemoryKeyStore();
     final clock = FakeClock();
+    final saver = MemorySaver();
     var ids = 0;
     final app = AppController(
       repository: VaultRepository(directory: directory),
       keys: keys,
       now: clock.now,
       newId: () => 'vault-${++ids}',
+      saveBackupFile: saver.save,
     );
     await app.init();
-    return Harness._(directory, keys, clock, app);
+    return Harness._(directory, keys, clock, saver, app);
   }
 
   /// A second app on the same folder, like another window.
@@ -134,7 +167,7 @@ Vault testVault(
   int? color,
   List<Account> accounts = const [],
   Set<String> deleted = const {},
-  List<TrashedAccount> trash = const [],
+  List<ArchivedAccount> archivedAccounts = const [],
 }) => Vault(
   VaultRecord(
     id: id,
@@ -143,7 +176,7 @@ Vault testVault(
     archivedAt: archivedAt,
     color: color,
   ),
-  (accounts: accounts, deleted: deleted, trash: trash),
+  (accounts: accounts, deleted: deleted, archived: archivedAccounts),
 );
 
 /// Account [n], with a secret of its own. [n] is below 1024.

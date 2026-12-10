@@ -1,9 +1,10 @@
-import 'package:authenticator/shared/errors.dart';
+import 'package:authenticator/models/account.dart';
+import 'package:authenticator/models/account_credential.dart';
+import 'package:authenticator/models/app_error.dart';
+import 'package:authenticator/models/otp_rules.dart';
+import 'package:authenticator/models/vault_data.dart';
 import 'package:authenticator/vault/actions/account_actions.dart';
-import 'package:authenticator/vault/model/account.dart';
-import 'package:authenticator/vault/model/account_merge.dart';
-import 'package:authenticator/vault/model/otp_rules.dart';
-import 'package:authenticator/vault/model/vault_data.dart';
+import 'package:authenticator/vault/rules/account_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/harness.dart';
@@ -79,58 +80,58 @@ void main() {
     expect(find(hotp.id).counter, 1);
   });
 
-  group('trash', () {
-    test('delete moves to the trash and records the deletion', () async {
-      await actions().delete(id, one.id);
+  group('archived accounts', () {
+    test('archive moves it to Archived accounts and records it', () async {
+      await actions().archive(id, one.id);
       expect(issuers(), ['Issuer 2']);
-      expect(held().trash.single.account.id, one.id);
-      expect(held().trash.single.deletedAt, h.clock.now());
+      expect(held().archived.single.account.id, one.id);
+      expect(held().archived.single.archivedAt, h.clock.now());
       expect(held().deleted, {accountCredentialFingerprint(one)});
     });
 
     test('restore brings it back and clears the record', () async {
-      await actions().delete(id, one.id);
+      await actions().archive(id, one.id);
       expect(await actions().restore(id, one.id), isTrue);
       expect(issuers(), containsAll(['Issuer 1', 'Issuer 2']));
-      expect(held().trash, isEmpty);
+      expect(held().archived, isEmpty);
       expect(held().deleted, isEmpty);
     });
 
     test('restore of an account added again only empties its slot', () async {
-      await actions().delete(id, one.id);
+      await actions().archive(id, one.id);
       expect(await actions().add(id, one), isTrue);
       expect(held().deleted, isEmpty);
       expect(await actions().restore(id, one.id), isFalse);
-      expect(held().trash, isEmpty);
+      expect(held().archived, isEmpty);
       expect(held().accounts, hasLength(2));
     });
 
-    test('deleting the same account twice keeps one trash item', () async {
-      await actions().delete(id, one.id);
+    test('archiving the same account twice keeps one item', () async {
+      await actions().archive(id, one.id);
       await actions().add(id, one);
       h.clock.advance(const Duration(hours: 1));
-      await actions().delete(id, one.id);
+      await actions().archive(id, one.id);
       await reopen();
-      expect(held().trash.single.deletedAt, h.clock.now());
+      expect(held().archived.single.archivedAt, h.clock.now());
     });
 
     test('delete forever and empty keep the deletion records', () async {
-      await actions().delete(id, one.id);
-      await actions().delete(id, two.id);
+      await actions().archive(id, one.id);
+      await actions().archive(id, two.id);
       await actions().deleteForever(id, one.id);
-      expect([for (final t in held().trash) t.account.id], [two.id]);
-      await actions().emptyTrash(id);
+      expect([for (final t in held().archived) t.account.id], [two.id]);
+      await actions().deleteAllForever(id);
       await reopen();
-      expect(held().trash, isEmpty);
+      expect(held().archived, isEmpty);
       expect(held().deleted, hasLength(2));
     });
 
-    test('each vault keeps its own trash', () async {
+    test('each vault keeps its own archived accounts', () async {
       final work = await h.createVault('Work');
       await actions().add(work, testAccount(3));
-      await actions().delete(work, testAccount(3).id);
-      expect(held().trash, isEmpty);
-      expect(held(work).trash, hasLength(1));
+      await actions().archive(work, testAccount(3).id);
+      expect(held().archived, isEmpty);
+      expect(held(work).archived, hasLength(1));
     });
   });
 
@@ -149,11 +150,11 @@ void main() {
       expect(issuers(target), ['Issuer 9', 'Issuer 1']);
     });
 
-    test('a move records the deletion here, without the trash', () async {
+    test('a move records the deletion here, without archiving', () async {
       h.clock.advance(const Duration(minutes: 1));
       await actions().transfer(id, one.id, targetId: target, move: true);
       expect(issuers(), ['Issuer 2']);
-      expect(held().trash, isEmpty);
+      expect(held().archived, isEmpty);
       expect(held().deleted, {accountCredentialFingerprint(one)});
       expect(h.app.data.changedAt, h.clock.now());
       await reopen();

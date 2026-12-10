@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/unlock/presentation/first_run.dart';
-import '../../features/unlock/presentation/unlock_screen.dart';
-import '../app_scope.dart';
+import '../../logic/state/app_scope.dart';
+import '../../logic/state/shell_state.dart';
+import '../../screens/first_run/first_run_screen.dart';
+import '../../screens/unlock/unlock_screen.dart';
 import 'shell.dart';
-import 'shell_state.dart';
+import 'shell_pages.dart';
 
 /// The app while it is locked, at every window size: first run until the
 /// passphrase is set, then the unlock screen. Settings, and on first run
@@ -22,7 +23,7 @@ class LockedLayout extends StatelessWidget {
       pages: [
         shellPage(
           ShellState.rootPage,
-          app.hasPassphrase ? const UnlockScreen() : const FirstRun(),
+          app.hasPassphrase ? const UnlockScreen() : const FirstRunScreen(),
           engraved: true,
         ),
         ...openPages(AppScope.shellOf(context)),

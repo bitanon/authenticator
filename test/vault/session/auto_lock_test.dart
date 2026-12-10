@@ -1,4 +1,4 @@
-import 'package:authenticator/vault/model/app_settings.dart';
+import 'package:authenticator/models/app_settings.dart';
 import 'package:authenticator/vault/session/auto_lock.dart';
 import 'package:flutter_test/flutter_test.dart';
 

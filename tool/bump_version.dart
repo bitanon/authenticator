@@ -1,5 +1,6 @@
-// Sets the app version in pubspec.yaml and appVersion together, and raises
-// the build number by one, since the stores refuse a build number twice.
+// Sets the app version in pubspec.yaml, which flutter build compiles into
+// the app as appBuildName, and raises the build number by one, since the
+// stores refuse a build number twice.
 //
 // Run it from the project root with one of:
 //   dart run tool/bump_version.dart patch   1.2.3 to 1.2.4
@@ -9,18 +10,15 @@
 //   dart run tool/bump_version.dart 1.4.0
 import 'dart:io';
 
-const _versionFile = 'lib/app/app_version.dart';
 final _pubspecVersion = RegExp(
-  r'^version:\s*(\d+)\.(\d+)\.(\d+)\+(\d+)\s*$',
+  r'^version:[ \t]*(\d+)\.(\d+)\.(\d+)\+(\d+)[ \t]*$',
   multiLine: true,
 );
-final _appVersion = RegExp(r"appVersion = '[^']*'");
 final _plain = RegExp(r'^\d+\.\d+\.\d+$');
 
 void main(List<String> args) {
   if (args.length != 1) return _usage();
   final pubspec = File('pubspec.yaml');
-  final versionFile = File(_versionFile);
   final pubspecText = pubspec.readAsStringSync();
   final match = _pubspecVersion.firstMatch(pubspecText);
   if (match == null) {
@@ -43,12 +41,6 @@ void main(List<String> args) {
   final full = '$next+${build + 1}';
   pubspec.writeAsStringSync(
     pubspecText.replaceFirst(_pubspecVersion, 'version: $full'),
-  );
-  versionFile.writeAsStringSync(
-    versionFile.readAsStringSync().replaceFirst(
-      _appVersion,
-      "appVersion = '$next'",
-    ),
   );
   stdout.writeln('Version $full. Tag the release v$next.');
 }

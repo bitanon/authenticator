@@ -1,6 +1,6 @@
-import '../../shared/errors.dart';
+import '../../models/app_error.dart';
+import '../../models/lock_state.dart';
 import '../crypto/vault_crypto.dart';
-import '../model/lock_state.dart';
 import '../storage/vault_store.dart';
 import 'biometric_key.dart';
 import 'passphrase_wait.dart';
@@ -24,17 +24,23 @@ class VaultCredentials {
   /// Opens the stored vaults with the cached key, after the biometric check
   /// that reading it asks for. Null when biometric unlock is off or the
   /// check fails. A key that is gone, or no longer opens the vaults, is
-  /// forgotten, which turns biometric unlock off.
+  /// forgotten, which turns biometric unlock off, and throws
+  /// [AppError.biometricStopped].
   Future<OpenedEnvelope?> openWithCachedKey() async {
+    if (!biometric.enabled) return null;
     final key = await biometric.read();
-    if (key == null) return null;
+    if (key == null) {
+      // Reading forgets a key that is gone, which turns biometric unlock off.
+      if (!biometric.enabled) throw AppError.biometricStopped;
+      return null;
+    }
     try {
       return VaultCrypto.open(_data, key, expectedId: VaultCrypto.dataId);
     } on AppError catch (error) {
       wipeKey(key);
       if (!identical(error, AppError.wrongCredential)) rethrow;
       await biometric.forget();
-      return null;
+      throw AppError.biometricStopped;
     }
   }
 

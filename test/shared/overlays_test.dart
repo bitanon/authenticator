@@ -23,9 +23,9 @@ void main() {
     );
     final answer = confirm(
       context,
-      title: 'Empty trash?',
+      title: 'Delete all forever?',
       message: "These accounts can't be recovered.",
-      action: 'Empty trash',
+      action: 'Delete all forever',
       destructive: true,
     );
     await tester.pumpAndSettle();
@@ -36,7 +36,7 @@ void main() {
     final answer = await askToEmpty(tester, phone);
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
-    await tester.tap(find.text('Empty trash'));
+    await tester.tap(find.text('Delete all forever'));
     await tester.pumpAndSettle();
     expect(await answer, isTrue);
   });
@@ -54,7 +54,10 @@ void main() {
     tester,
   ) async {
     await askToEmpty(tester, phone);
-    expect(find.widgetWithText(FilledButton, 'Empty trash'), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, 'Delete all forever'),
+      findsOneWidget,
+    );
     expect(find.text('OK'), findsNothing);
     expect(find.text('Yes'), findsNothing);
   });

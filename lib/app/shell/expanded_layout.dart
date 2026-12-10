@@ -1,16 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/vault/presentation/accounts/vault_screen.dart';
-import '../../features/vault/presentation/vault_list/vault_rail.dart';
+import '../../logic/state/app_scope.dart';
+import '../../logic/state/shell_state.dart';
+import '../../screens/accounts/accounts_screen.dart';
+import '../../screens/vault_list/vault_list_screen.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/theme/app_theme.dart';
 import '../../shared/theme/tokens.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/pages.dart';
-import '../app_scope.dart';
 import 'medium_layout.dart';
 import 'shell.dart';
-import 'shell_state.dart';
+import 'shell_pages.dart';
 
 /// Desktops and wide windows: the vault rail, then the accounts and the
 /// detail. Pages open in the main area beside the rail.

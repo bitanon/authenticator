@@ -1,31 +1,23 @@
 # Bitanon brand kit
 
-Bitanon Authenticator is the first Bitanon product, so its icon sets the brand's style. Everything here is drawn in code by [tools/build.py](tools/build.py) from the masters in [source/](source/).
+Bitanon Authenticator is the first Bitanon product, so its icon set the brand's style. Every image here is drawn in code by the shared [brand-assets skill](https://github.com/bitanon/agent-skills/tree/main/plugins/brand/skills/brand-assets), which holds the identity, the colors, the type and the scripts. [brand.json](brand.json) sets this product's name, tagline and outputs, and [source/](source/) holds the SVG masters built from it.
 
 ## The identity
 
 - **The b.** A 1 (the stem, with its flag) fused to a 0 (the ring): bits, and the first letter of Bitanon. It is the brand's mark; each product puts its own glyph in the 0.
 - **The seal.** The app icon: a guilloche bezel with the unlock screen's index, the code ring, and the b stamped on an amber disc. Below 48 px the disc and b stand alone.
 - **Guilloche.** Fine woven linework, as on banknotes and passports. It grows out of the engraved curves the app already draws.
-- **Type.** Geist from `assets/fonts`. The logo lockups use SemiBold, with the product line in capitals tracked 18%. The banners set the name in Medium, the product line in SemiBold amber capitals tracked 22%, and the tagline in Regular at 60% ink.
 - **Tagline.** Your codes, sealed under one passphrase.
 - **Banners.** The engraving stays faint and clears behind the words, so the text always reads first.
 
-| Color | Hex | Use |
-| --- | --- | --- |
-| Ground | `#0A0B0E` | Backgrounds |
-| Surface | `#15171D` | The seal's face |
-| Amber | `#F59E0B` | The mark, rings and engraving |
-| Amber light | `#F8B648` | Top of the amber gradient |
-| Ink | `#F4F4F2` | Text on dark |
-| Ink on light | `#16181D` | Text on light |
-| Amber on light | `#A15C07` | The product line on light |
+The colors and the type are in the skill.
 
 ## What is where
 
-| Folder | Files |
+| Path | Holds |
 | --- | --- |
-| `source/` | The SVG masters. Change them through `tools/`, not by hand. |
+| `brand.json` | The product's name and tagline, the fonts and the output groups. |
+| `source/` | The SVG masters. Change them through the skill's scripts or `brand.json`, not by hand. |
 | `logo/` | The icon, the small icon, the seal, the b in amber, black and white, and the lockup for dark and light grounds. |
 | `play-store/` | `icon-512.png` (512 px, 32-bit PNG, square corners) and `feature-graphic-1024x500.png` (24-bit PNG, no alpha). |
 | `app-store/` | `icon-1024.png` (1024 px, no alpha, square corners). |
@@ -38,13 +30,10 @@ Not included yet: store screenshots. They wait until the app's screens are final
 
 ## Rebuild
 
+With [agent-skills](https://github.com/bitanon/agent-skills) checked out beside this repository, from the repository root:
+
 ```sh
-python brand/tools/build.py
+python ../agent-skills/plugins/brand/skills/brand-assets/scripts/build.py brand
 ```
 
 It needs Python 3.10 or later, Pillow, and Microsoft Edge or Google Chrome, which renders the SVGs (set `BRAND_BROWSER` to use another Chromium browser). It rewrites `source/` and every image.
-
-- `tools/shapes.py` draws the b, the seal, the code ring and guilloche.
-- `tools/masters.py` lays out each asset.
-- `tools/glyphs.py` turns Geist text into paths, so the SVGs need no font.
-- `tools/build.py` renders the masters at twice their size and exports every file.

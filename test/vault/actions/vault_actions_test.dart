@@ -1,6 +1,6 @@
-import 'package:authenticator/shared/errors.dart';
+import 'package:authenticator/models/app_error.dart';
+import 'package:authenticator/models/vault_data.dart';
 import 'package:authenticator/vault/actions/vault_actions.dart';
-import 'package:authenticator/vault/model/vault_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/harness.dart';

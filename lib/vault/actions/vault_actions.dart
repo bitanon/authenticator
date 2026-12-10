@@ -1,7 +1,7 @@
-import '../../shared/errors.dart';
-import '../model/vault.dart';
-import '../model/vault_data.dart';
-import '../model/vault_name.dart';
+import '../../models/app_error.dart';
+import '../../models/vault_data.dart';
+import '../../models/vault_record.dart';
+import '../rules/vault_rules.dart';
 import '../session/session_controller.dart';
 import '../session/vault_session.dart';
 

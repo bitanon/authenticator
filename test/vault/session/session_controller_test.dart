@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:authenticator/shared/errors.dart';
+import 'package:authenticator/models/app_error.dart';
 import 'package:authenticator/vault/session/passphrase_wait.dart';
 import 'package:authenticator/vault/session/session_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,14 +140,20 @@ void main() {
     test('a key that is gone turns it off', () async {
       session().lock();
       h.keys.key = null;
-      expect(await session().unlockWithCachedKey(), isFalse);
+      await expectLater(
+        session().unlockWithCachedKey(),
+        throwsA(AppError.biometricStopped),
+      );
       expect(h.app.biometricEnabled, isFalse);
     });
 
     test('a key that no longer fits is forgotten', () async {
       session().lock();
       h.keys.key = Uint8List(32);
-      expect(await session().unlockWithCachedKey(), isFalse);
+      await expectLater(
+        session().unlockWithCachedKey(),
+        throwsA(AppError.biometricStopped),
+      );
       expect(h.keys.key, isNull);
       expect(h.app.biometricEnabled, isFalse);
     });

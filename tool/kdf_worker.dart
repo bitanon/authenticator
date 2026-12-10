@@ -1,6 +1,6 @@
 import 'dart:js_interop';
 
-import 'package:authenticator/shared/key_derivation.dart';
+import 'package:authenticator/utils/kdf/key_derivation.dart';
 
 // The web worker behind `background_kdf_web.dart`. Build it with
 // `dart compile js -O2 tool/kdf_worker.dart -o web/kdf-worker.js`.

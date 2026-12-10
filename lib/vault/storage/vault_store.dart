@@ -1,8 +1,8 @@
-import '../../shared/errors.dart';
-import '../model/app_settings.dart';
-import '../model/backup_marks.dart';
-import '../model/lock_state.dart';
-import 'vault_storage.dart';
+import '../../models/app_error.dart';
+import '../../models/app_settings.dart';
+import '../../models/backup_marks.dart';
+import '../../models/lock_state.dart';
+import 'vault_revision.dart';
 
 /// What the app stores: the latest revision, and one queue that saves each
 /// change as the next revision, so every change sees the one before it.

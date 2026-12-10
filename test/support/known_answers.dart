@@ -1,5 +1,5 @@
-import 'package:authenticator/vault/model/account.dart';
-import 'package:authenticator/vault/model/vault_data.dart';
+import 'package:authenticator/models/account.dart';
+import 'package:authenticator/models/vault_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The fixtures in test/fixtures/formats were sealed with Python's
@@ -28,7 +28,7 @@ void expectKnownVault(Vault vault) {
   expect(vault.record.createdAt.millisecondsSinceEpoch, 1700000000000);
   expect(vault.record.isArchived, isFalse);
   expect(vault.contents.deleted, isEmpty);
-  expect(vault.contents.trash, isEmpty);
+  expect(vault.contents.archived, isEmpty);
   final account = vault.contents.accounts.single;
   expect(account.id, 'a' * 64);
   expect((account.issuer, account.label), ('Example', 'alice@example.com'));

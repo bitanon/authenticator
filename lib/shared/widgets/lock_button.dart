@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../utils/app_ticker.dart';
+import '../../utils/format.dart';
 import '../app_icons.dart';
-import '../format.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
-import '../util.dart';
 
 /// Locks the app, and shows how long until it locks by itself.
 class LockButton extends StatelessWidget {

@@ -4,13 +4,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/accounts/application/time_sync.dart';
+import '../logic/state/app_controller.dart';
+import '../logic/state/app_scope.dart';
+import '../logic/state/shell_state.dart';
+import '../screens/startup/startup_screen.dart';
+import '../services/time/time_sync.dart';
 import '../shared/theme/app_theme.dart';
 import '../shared/theme/material_theme.dart';
-import 'app_controller.dart';
-import 'app_scope.dart';
-import 'bootstrap.dart';
-import 'shell/shell_state.dart';
+import '../vault/session/auto_lock.dart';
+import 'shell/shell.dart';
 
 final _darkTheme = AppTheme.darkTheme.material;
 final _lightTheme = AppTheme.lightTheme.material;
@@ -62,7 +64,7 @@ class _BitanonAppState extends State<BitanonApp> {
     );
     unawaited(_time.refresh());
     _clock = Timer.periodic(
-      const Duration(seconds: 1),
+      AutoLock.checkEvery,
       (_) => _app.session.autoLock.check(),
     );
   }
@@ -88,11 +90,8 @@ class _BitanonAppState extends State<BitanonApp> {
       _navigator.currentState?.popUntil((route) => route.isFirst);
       _messenger.currentState?.clearSnackBars();
     }
-    final chosen = _shell.vaultId;
-    if (_app.isUnlocked &&
-        chosen != null &&
-        !_app.vaults.any((vault) => vault.id == chosen)) {
-      _shell.selectVault(null);
+    if (_app.isUnlocked) {
+      _shell.keepVaultIn([for (final vault in _app.vaults) vault.id]);
     }
   }
 
@@ -121,7 +120,7 @@ class _BitanonAppState extends State<BitanonApp> {
         themeMode: _app.settings.theme,
         navigatorKey: _navigator,
         scaffoldMessengerKey: _messenger,
-        home: const Bootstrap(),
+        home: const StartupScreen(ready: Shell()),
         builder: (context, child) => Listener(
           // Any pointer use is activity: taps, drags, hovering, the scroll
           // wheel and trackpad gestures.

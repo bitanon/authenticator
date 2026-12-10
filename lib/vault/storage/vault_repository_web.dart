@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:js_interop';
 
-import '../../shared/errors.dart';
-import 'vault_storage.dart';
+import '../../models/app_error.dart';
+import 'vault_revision.dart';
 
 @JS('indexedDB.open')
 external _Request _open(String name, int version);

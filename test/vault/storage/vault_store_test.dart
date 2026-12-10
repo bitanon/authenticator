@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:authenticator/shared/errors.dart';
-import 'package:authenticator/vault/model/app_settings.dart';
-import 'package:authenticator/vault/model/lock_state.dart';
-import 'package:authenticator/vault/storage/vault_storage.dart';
+import 'package:authenticator/models/app_error.dart';
+import 'package:authenticator/models/app_settings.dart';
+import 'package:authenticator/models/lock_state.dart';
+import 'package:authenticator/vault/storage/vault_revision.dart';
 import 'package:authenticator/vault/storage/vault_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 

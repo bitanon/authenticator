@@ -4,8 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
-import '../../shared/errors.dart';
-import '../../shared/read_picked.dart';
+import '../../models/app_error.dart';
+import '../../services/picked_file.dart';
 import '../crypto/vault_crypto.dart';
 import 'save_options.dart' if (dart.library.js_interop) 'save_options_web.dart';
 

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
-import '../../shared/key_derivation.dart';
+import '../../utils/kdf/key_derivation.dart';
 
 /// The key derivation for a vault or backup sealed under [credential]:
 /// Argon2id with 64 MiB, 3 passes and 1 lane, giving a 32-byte key.

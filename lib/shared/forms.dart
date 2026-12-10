@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/app_error.dart';
 import 'app_icons.dart';
-import 'errors.dart';
 import 'overlays.dart';
 import 'theme/app_theme.dart';
 import 'theme/tokens.dart';

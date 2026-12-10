@@ -1,7 +1,7 @@
-import '../../shared/errors.dart';
+import '../../models/app_error.dart';
+import '../../models/lock_state.dart';
+import '../../models/vault_data.dart';
 import '../crypto/vault_crypto.dart';
-import '../model/lock_state.dart';
-import '../model/vault_data.dart';
 import '../storage/secure_key_store.dart';
 import '../storage/vault_store.dart';
 import 'auto_lock.dart';
@@ -126,8 +126,9 @@ class SessionController {
 
   /// Unlocks the app with the key cached for biometric unlock. Reading the
   /// key makes the system ask for biometrics. Returns false when the check
-  /// fails or there is no usable key. A key that is gone, or no longer
-  /// opens the vaults, is forgotten, which turns biometric unlock off.
+  /// fails. A key that is gone, or no longer opens the vaults, is
+  /// forgotten, which turns biometric unlock off, and throws
+  /// [AppError.biometricStopped].
   Future<bool> unlockWithCachedKey({bool Function()? stillRequested}) {
     final start = _epoch;
     return store.queue(() async {

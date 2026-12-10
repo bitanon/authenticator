@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:authenticator/features/accounts/domain/otpauth.dart';
-import 'package:authenticator/shared/errors.dart';
+import 'package:authenticator/logic/accounts/otpauth.dart';
+import 'package:authenticator/models/account.dart';
+import 'package:authenticator/models/account_credential.dart';
+import 'package:authenticator/models/app_error.dart';
+import 'package:authenticator/models/vault_data.dart';
 import 'package:authenticator/vault/crypto/vault_crypto.dart';
-import 'package:authenticator/vault/model/account.dart';
-import 'package:authenticator/vault/model/account_merge.dart';
-import 'package:authenticator/vault/model/vault_data.dart';
 import 'package:authenticator/vault/storage/vault_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,8 +26,8 @@ Account _account(String qr, {OtpKind kind = OtpKind.totp}) =>
 void main() {
   final totp = _account('a');
   final hotp = _account('b', kind: OtpKind.hotp);
-  final trashed = _account('c', kind: OtpKind.steam);
-  final fingerprint = accountCredentialFingerprint(trashed);
+  final archived = _account('c', kind: OtpKind.steam);
+  final fingerprint = accountCredentialFingerprint(archived);
   final t1 = DateTime.fromMillisecondsSinceEpoch(1700000000000);
   final t2 = DateTime.fromMillisecondsSinceEpoch(1700000500000);
   final work = testVault(
@@ -36,12 +36,12 @@ void main() {
     createdAt: t1,
     accounts: [totp, hotp],
     deleted: {fingerprint},
-    trash: [(account: trashed, deletedAt: t2)],
+    archivedAccounts: [(account: archived, archivedAt: t2)],
   );
   final home = testVault('home', name: 'Home', createdAt: t1, archivedAt: t2);
   final data = VaultData(vaults: [work, home], changedAt: t2);
 
-  test('round-trips vaults, accounts, deletion records and the trash', () {
+  test('round-trips vaults, accounts, deletion records and archived ones', () {
     final text = VaultCodec.encode(data);
     final read = VaultCodec.decode(text);
     expect(VaultCodec.encode(read), text);
@@ -49,8 +49,8 @@ void main() {
     final contents = read.vaults.first.contents;
     expect([for (final a in contents.accounts) a.id], [totp.id, hotp.id]);
     expect(contents.deleted, {fingerprint});
-    expect(contents.trash.single.account.id, trashed.id);
-    expect(contents.trash.single.deletedAt, t2);
+    expect(contents.archived.single.account.id, archived.id);
+    expect(contents.archived.single.archivedAt, t2);
     expect(read.changedAt, t2);
   });
 
@@ -77,7 +77,7 @@ void main() {
       final vault = work.withContents((
         accounts: accounts,
         deleted: const {},
-        trash: const [],
+        archived: const [],
       ));
       expect(
         () => VaultCodec.encode(VaultData(vaults: [vault])),
@@ -109,7 +109,7 @@ void main() {
     Map<String, Object?> vault() =>
         (json()['vaults']! as List<Object?>).first! as Map<String, Object?>;
     final account = totp.toJson();
-    final item = {'account': account, 'deletedAt': 0};
+    final item = {'account': account, 'archivedAt': 0};
     Map<String, Object?> withVault(Map<String, Object?> changed) => {
       ...json(),
       'vaults': [changed],
@@ -132,14 +132,14 @@ void main() {
         ],
       },
       'bad vault record': withVault({...vault(), 'id': 'Work'}),
-      'no trash': withVault(vault()..remove('trash')),
+      'no archived accounts': withVault(vault()..remove('archived')),
       'repeated account': withVault({
         ...vault(),
         'accounts': [account, account],
       }),
-      'repeated trash item': withVault({
+      'repeated archived account': withVault({
         ...vault(),
-        'trash': [item, item],
+        'archived': [item, item],
       }),
       'unusable account': withVault({
         ...vault(),
@@ -157,8 +157,8 @@ void main() {
       }),
       'negative time': withVault({
         ...vault(),
-        'trash': [
-          {...item, 'deletedAt': -1},
+        'archived': [
+          {...item, 'archivedAt': -1},
         ],
       }),
     };

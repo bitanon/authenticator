@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-import '../../shared/errors.dart';
-import 'vault_storage.dart';
+import '../../models/app_error.dart';
+import 'vault_revision.dart';
 
 /// Keeps the revision in one JSON file, plus a second copy of it. A write
 /// goes to a temporary file that replaces the old one, under a file lock

@@ -1,4 +1,4 @@
-import '../model/app_settings.dart';
+import '../../models/app_settings.dart';
 
 /// The auto-lock deadline. It runs while the app is unlocked, from [start] to
 /// [stop], and while anything else that holds decrypted data, such as the
@@ -6,6 +6,10 @@ import '../model/app_settings.dart';
 /// idle and background time alike.
 class AutoLock {
   AutoLock(this.settings, this.now, this.lock);
+
+  /// How often the app checks the deadline. Timers may stop in the
+  /// background, so the app also checks whenever it returns.
+  static const checkEvery = Duration(seconds: 1);
 
   final AppSettings Function() settings;
   final DateTime Function() now;

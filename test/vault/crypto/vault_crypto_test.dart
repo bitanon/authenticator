@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:authenticator/shared/errors.dart';
-import 'package:authenticator/shared/key_derivation.dart';
+import 'package:authenticator/models/app_error.dart';
+import 'package:authenticator/utils/kdf/key_derivation.dart';
 import 'package:authenticator/vault/crypto/derive_vault_key.dart';
 import 'package:authenticator/vault/crypto/vault_crypto.dart';
 import 'package:flutter_test/flutter_test.dart';

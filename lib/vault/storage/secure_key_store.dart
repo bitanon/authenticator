@@ -3,9 +3,9 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hashlib/codecs.dart';
-import 'package:local_auth/local_auth.dart';
 
-import '../../shared/errors.dart';
+import '../../models/app_error.dart';
+import '../../services/biometric.dart';
 
 /// Caches the app's derived key in the OS keystore or keychain so the app
 /// can be unlocked with biometrics. The OS releases the key only after a
@@ -61,8 +61,16 @@ class SecureKeyStore {
     }
   }
 
+  /// Whether this platform can keep the key behind a biometric check.
+  bool get supportsBiometric => _supported;
+
+  /// Whether the key can be kept behind a biometric check now: the platform
+  /// supports it and the device has biometrics set up.
+  Future<bool> biometricAvailable() async =>
+      _supported && await Biometric.instance.isAvailable();
+
   // Other platforms unlock with the passphrase only and need no OS keyring.
-  static bool get supportsBiometricCache =>
+  static bool get _supported =>
       !kIsWeb &&
       switch (defaultTargetPlatform) {
         TargetPlatform.android => _androidChecks,
@@ -94,7 +102,7 @@ class SecureKeyStore {
 
   /// Saves [key]. On Android this asks for biometrics.
   Future<void> saveKey(Uint8List key) async {
-    if (!supportsBiometricCache) {
+    if (!_supported) {
       throw UnsupportedError('Biometric key storage is unavailable');
     }
     try {
@@ -109,53 +117,13 @@ class SecureKeyStore {
   /// none, such as after the device's biometrics changed. Throws when the
   /// check fails or is cancelled.
   Future<Uint8List?> readKey() async {
-    if (!supportsBiometricCache) return null;
+    if (!_supported) return null;
     final value = await _storage.read(key: _keyName);
     return value == null ? null : tryFromBase64(value);
   }
 
   Future<void> clear() async {
-    if (!supportsBiometricCache) return;
+    if (!_supported) return;
     await _storage.delete(key: _keyName);
-  }
-}
-
-/// Thin wrapper over local_auth for biometric (Face ID or fingerprint)
-/// unlock.
-class Biometric {
-  Biometric._();
-  static final Biometric instance = Biometric._();
-
-  final LocalAuthentication _auth = LocalAuthentication();
-
-  /// True if the device has biometrics available.
-  Future<bool> isAvailable() async {
-    try {
-      final supported = await _auth.isDeviceSupported();
-      final canCheck = await _auth.canCheckBiometrics;
-      return supported && canCheck;
-    } on LocalAuthException {
-      return false;
-    } on PlatformException {
-      return false;
-    } on MissingPluginException {
-      return false;
-    }
-  }
-
-  /// Prompts for biometric auth. Returns true on success.
-  Future<bool> authenticate({String reason = 'Unlock Bitanon'}) async {
-    try {
-      return await _auth.authenticate(
-        localizedReason: reason,
-        biometricOnly: true,
-      );
-    } on LocalAuthException {
-      return false;
-    } on PlatformException {
-      return false;
-    } on MissingPluginException {
-      return false;
-    }
   }
 }

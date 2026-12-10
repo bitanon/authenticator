@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:cipherlib/cipherlib.dart' show AES;
 import 'package:hashlib/random.dart' show randomBytes;
 
-import '../../shared/background_kdf_native.dart'
-    if (dart.library.js_interop) '../../shared/background_kdf_web.dart';
-import '../../shared/errors.dart';
+import '../../models/app_error.dart';
+import '../../utils/kdf/background_kdf_native.dart'
+    if (dart.library.js_interop) '../../utils/kdf/background_kdf_web.dart';
 import 'derive_vault_key.dart';
 
 /// A decrypted envelope together with the key material that opened it.
@@ -76,8 +76,11 @@ abstract final class VaultCrypto {
   /// envelope has been opened.
   static String envelopeId(String blob) => _header(blob, null).id;
 
-  /// The salt named by [blob]'s header, read without opening it.
-  static Uint8List saltOf(String blob) => _header(blob, null).salt;
+  /// The salt named by [blob]'s header, read without opening it. Throws
+  /// [AppError.unsupportedFile] when the header isn't an envelope, or names
+  /// another ID than [expectedId].
+  static Uint8List saltOf(String blob, {String? expectedId}) =>
+      _header(blob, expectedId).salt;
 
   /// Opens [blob] with an already derived [key]. Throws
   /// [AppError.wrongCredential] when the key doesn't open it.

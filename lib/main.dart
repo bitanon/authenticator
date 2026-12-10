@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'app/app.dart';
-import 'shared/util.dart';
+import 'utils/app_ticker.dart';
 import 'vault/storage/secure_key_store.dart';
 
 Future<void> main() async {

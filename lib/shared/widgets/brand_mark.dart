@@ -30,8 +30,8 @@ class BrandMark extends StatelessWidget {
 }
 
 /// The b, [height] tall and centred in its box: a 1 with its flag fused to
-/// a 0. The same shape as `bit_b` in `brand/tools/shapes.py`, which draws
-/// the app icon; change both together.
+/// a 0. The same shape as `bit_b` in the brand-assets skill's `shapes.py`,
+/// which draws the app icon; change both together.
 class BrandMarkPainter extends CustomPainter {
   BrandMarkPainter(this.color, this.height);
 

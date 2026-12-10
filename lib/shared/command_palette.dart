@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../utils/match_rank.dart';
 import 'app_icons.dart';
 import 'theme/app_theme.dart';
 import 'theme/tokens.dart';
-import 'util.dart';
 
 /// One entry in the command palette.
 @immutable
@@ -45,14 +45,8 @@ class _PaletteState extends State<_Palette> {
   var _query = '';
   var _index = 0;
 
-  List<Command> get _matches {
-    final ranked = [
-      for (final (i, command) in widget.commands.indexed)
-        if (matchRank(_query, command.label) case final rank?)
-          (rank: rank, order: i, command: command),
-    ]..sort((a, b) => a.rank != b.rank ? a.rank - b.rank : a.order - b.order);
-    return [for (final item in ranked) item.command];
-  }
+  List<Command> get _matches =>
+      rankMatches(_query, widget.commands, (command) => command.label);
 
   void _move(int by, int count) {
     if (count == 0) return;

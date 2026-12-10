@@ -1,6 +1,6 @@
 import 'dart:math' show min;
 
-import '../model/lock_state.dart';
+import '../../models/lock_state.dart';
 
 /// The wait after wrong passphrases. It lasts 1 second after the first
 /// wrong passphrase, then twice as long each time, up to [max]. The app

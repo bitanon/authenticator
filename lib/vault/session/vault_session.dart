@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
+import '../../models/vault_data.dart';
 import '../crypto/vault_crypto.dart';
-import '../model/vault_data.dart';
 import '../storage/vault_codec.dart';
 
 /// The unlocked app: the key made from the passphrase, its salt and every

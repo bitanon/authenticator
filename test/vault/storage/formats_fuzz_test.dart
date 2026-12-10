@@ -1,13 +1,13 @@
 import 'dart:typed_data';
 
-import 'package:authenticator/shared/errors.dart';
+import 'package:authenticator/models/account_credential.dart';
+import 'package:authenticator/models/app_error.dart';
+import 'package:authenticator/models/lock_state.dart';
+import 'package:authenticator/models/vault_data.dart';
 import 'package:authenticator/vault/crypto/vault_crypto.dart';
-import 'package:authenticator/vault/model/account_merge.dart';
-import 'package:authenticator/vault/model/lock_state.dart';
-import 'package:authenticator/vault/model/vault_data.dart';
 import 'package:authenticator/vault/storage/backup_bundle.dart';
 import 'package:authenticator/vault/storage/vault_codec.dart';
-import 'package:authenticator/vault/storage/vault_storage.dart';
+import 'package:authenticator/vault/storage/vault_revision.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/harness.dart';
@@ -40,7 +40,9 @@ void main() {
     color: 3,
     accounts: [for (var n = 0; n < 4; n++) testAccount(n)],
     deleted: {accountCredentialFingerprint(testAccount(9))},
-    trash: [(account: testAccount(5), deletedAt: DateTime.utc(2026))],
+    archivedAccounts: [
+      (account: testAccount(5), archivedAt: DateTime.utc(2026)),
+    ],
   );
   final payload = VaultCodec.encode(
     VaultData(vaults: [vault], changedAt: DateTime.utc(2026, 3)),

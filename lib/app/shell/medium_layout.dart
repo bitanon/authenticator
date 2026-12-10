@@ -1,14 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/accounts/presentation/detail/detail_screen.dart';
-import '../../features/vault/presentation/accounts/vault_screen.dart';
-import '../../features/vault/presentation/vault_list/vaults_screen.dart';
+import '../../logic/state/app_scope.dart';
+import '../../logic/state/shell_state.dart';
+import '../../screens/account_detail/account_detail_screen.dart';
+import '../../screens/accounts/accounts_screen.dart';
+import '../../screens/vault_list/vault_list_screen.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/theme/tokens.dart';
 import '../../shared/widgets/empty_state.dart';
-import '../app_scope.dart';
 import 'shell.dart';
-import 'shell_state.dart';
+import 'shell_pages.dart';
 
 /// Tablets and mid-size windows: accounts and detail side by side, with a
 /// vault switcher in the header. With no vault chosen, the vault list
@@ -36,7 +37,7 @@ class MediumLayout extends StatelessWidget {
               if (!didPop) shell.selectVault(null);
             },
             child: vault == null
-                ? const VaultsScreen()
+                ? const VaultListScreen()
                 : AccountsAndDetail(key: ValueKey(vault.id), switcher: true),
           ),
           glow: glow,
@@ -83,7 +84,7 @@ class AccountsAndDetail extends StatelessWidget {
         children: [
           SizedBox(
             width: listPaneWidth(constraints.maxWidth),
-            child: VaultScreen(switcher: switcher, inPane: true),
+            child: AccountsScreen(switcher: switcher, inPane: true),
           ),
           const VerticalDivider(width: 1),
           Expanded(
@@ -93,7 +94,7 @@ class AccountsAndDetail extends StatelessWidget {
                     title: 'Choose an account',
                     message: 'Its code, details and actions show here.',
                   )
-                : DetailScreen(
+                : AccountDetailScreen(
                     key: ValueKey(account.id),
                     account: account,
                     inPane: true,

@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../../shared/errors.dart';
+import '../../models/app_error.dart';
+import '../../models/vault_data.dart';
 import '../crypto/vault_crypto.dart';
-import '../model/vault_data.dart';
 import 'vault_codec.dart';
 
 /// A backup: every vault, archived ones included, sealed under the app's

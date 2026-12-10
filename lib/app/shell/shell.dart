@@ -1,26 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/accounts/presentation/add_account_sheet.dart';
-import '../../features/backup/presentation/backup_actions.dart';
-import '../../features/backup/presentation/restore/restore_wizard.dart';
-import '../../features/settings/presentation/settings_commands.dart';
-import '../../features/settings/presentation/settings_screen.dart';
-import '../../features/vault/presentation/accounts/account_row.dart';
-import '../../features/vault/presentation/trash_screen.dart';
-import '../../features/vault/presentation/vault_name_prompt.dart';
+import '../../logic/state/app_pages.dart';
+import '../../logic/state/app_scope.dart';
+import '../../models/account.dart';
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/command_palette.dart';
+import '../../shared/copy_text.dart';
 import '../../shared/layout.dart';
-import '../../shared/widgets/pages.dart';
-import '../../vault/model/account.dart';
-import '../app_actions.dart';
-import '../app_scope.dart';
+import '../../shared/prompts/add_account_sheet.dart';
+import '../../shared/prompts/back_up.dart';
+import '../../shared/prompts/vault_name_prompt.dart';
 import 'compact_layout.dart';
 import 'expanded_layout.dart';
 import 'locked_layout.dart';
 import 'medium_layout.dart';
-import 'shell_state.dart';
+import 'settings_commands.dart';
 
 /// The app once storage is loaded: first run or the unlock screen while it
 /// is locked, otherwise one layout for the window size, with the app-wide
@@ -73,7 +68,7 @@ class _ShellState extends State<Shell> {
     final shell = AppScope.shellOf(context);
     return [
       (AppActions.palette, () => showCommandPalette(context, _commands())),
-      (AppActions.settings, () => shell.open(settingsPage)),
+      (AppActions.settings, () => shell.open(const AppPage.settings())),
       if (app.isUnlocked) ...[
         (AppActions.lock, app.session.lock),
         (AppActions.search, shell.searchFocus.requestFocus),
@@ -92,14 +87,20 @@ class _ShellState extends State<Shell> {
         command(AppActions.lock, app.session.lock),
         if (vault != null) ...[
           command(AppActions.addAccount, () => openAddAccount(context)),
-          command(AppActions.trash, () => shell.open(trashPage)),
+          command(
+            AppActions.archivedAccounts,
+            () => shell.open(const AppPage.archivedAccounts()),
+          ),
         ],
         command(AppActions.newVault, () => newVault(context)),
         command(AppActions.backUpAll, () => backUpAllVaults(context)),
       ],
-      command(AppActions.settings, () => shell.open(settingsPage)),
-      if (app.isUnlocked || !app.hasPassphrase)
-        command(AppActions.restoreBackup, () => shell.open(restorePage)),
+      command(AppActions.settings, () => shell.open(const AppPage.settings())),
+      if (app.canRestore)
+        command(
+          AppActions.restoreBackup,
+          () => shell.open(const AppPage.restore()),
+        ),
       for (final vault in app.vaults)
         Command(
           'Open ${vault.name}',
@@ -122,43 +123,6 @@ class _ShellState extends State<Shell> {
     ];
   }
 }
-
-/// The page for [child] in a shell navigator.
-Page<void> shellPage(
-  String name,
-  Widget child, {
-  Color? glow,
-  bool besideRail = false,
-  bool engraved = false,
-  Widget? floatingActionButton,
-  FloatingActionButtonLocation? floatingActionButtonLocation,
-}) => MaterialPage(
-  key: ValueKey(name),
-  name: name,
-  child: AppScaffold(
-    glow: glow,
-    besideRail: besideRail,
-    engraved: engraved,
-    floatingActionButton: floatingActionButton,
-    floatingActionButtonLocation: floatingActionButtonLocation,
-    body: child,
-  ),
-);
-
-/// The pages opened over the panes. A vault's pages glow in [glow].
-List<Page<void>> openPages(
-  ShellState shell, {
-  Color? glow,
-  bool besideRail = false,
-}) => [
-  for (final page in shell.pages)
-    shellPage(
-      page.name,
-      Builder(builder: page.builder),
-      glow: page.ofVault ? glow : null,
-      besideRail: besideRail,
-    ),
-];
 
 /// A navigator over [pages] that tells the shell when the user leaves one,
 /// and takes the system back gesture.
