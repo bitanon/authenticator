@@ -16,9 +16,11 @@ A deleted account goes to its vault's Trash and a deleted vault to Deleted vault
 
 ## A passphrase to delete a vault, confirmation to delete forever
 
-Moving a vault to Deleted vaults asks for its passphrase every time, with no grace period and no biometrics, so someone holding an unlocked device can't remove a vault. Delete forever, Empty trash and Restore inside a trash ask only for confirmation: the vault is already out of use, and asking twice adds little.
+Moving a vault to Deleted vaults asks for its passphrase every time, with no grace period, so someone holding an unlocked device can't remove a vault. Where the vault's biometric unlock is on, a biometric check can stand in for the passphrase, here and in every other passphrase prompt: the system releases the vault's key only to strong biometrics enrolled on the device (no device PIN), which proves the same person is there. Delete forever, Empty trash and Restore inside a trash ask only for confirmation: the vault is already out of use, and asking twice adds little.
 
-**Revisit if** deleted vaults become reachable without first passing the passphrase check.
+Turning biometric unlock off asks for the passphrase itself, never biometrics, so it can't be switched off with only the device and a finger.
+
+**Revisit if** deleted vaults become reachable without first passing the passphrase or biometric check, or the key store starts accepting the device PIN.
 
 ## The user always chooses the passphrase
 

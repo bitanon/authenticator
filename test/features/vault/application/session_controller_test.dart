@@ -74,7 +74,7 @@ void main() {
   });
 
   group('biometric unlock', () {
-    setUp(() => h.app.vaultActions.setBiometric(true));
+    setUp(() => h.app.vaultActions.enableBiometric());
 
     test('opens with the cached key', () async {
       expect(h.keys.keys[id], session().current!.key);
@@ -125,7 +125,7 @@ void main() {
     });
 
     test('passes with biometrics after the grace period', () async {
-      await h.app.vaultActions.setBiometric(true);
+      await h.app.vaultActions.enableBiometric();
       h.clock.advance(const Duration(minutes: 2));
       expect(await session().verifyAccess(), isTrue);
       h.clock.advance(const Duration(minutes: 2));

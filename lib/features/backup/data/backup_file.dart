@@ -43,9 +43,10 @@ abstract final class BackupFile {
     return uri != null || savesByDownload;
   }
 
-  /// Lets the user choose a backup. Returns its text and whether it is a
-  /// full backup, or null when nothing was chosen.
-  static Future<({String text, bool isBundle})?> pick() async {
+  /// Lets the user choose a backup. Returns its text, the ID it is sealed
+  /// under (its vault's, for a single vault) and whether it is a full
+  /// backup, or null when nothing was chosen.
+  static Future<({String text, String id, bool isBundle})?> pick() async {
     // Android and Apple pickers resolve extensions through system file types,
     // and file providers can omit the type for .anon, so the name is checked
     // after picking.
@@ -80,6 +81,7 @@ abstract final class BackupFile {
     } on FormatException {
       throw AppError.unsupportedFile;
     }
-    return (text: text, isBundle: VaultCrypto.envelopeId(text) == allVaultsId);
+    final id = VaultCrypto.envelopeId(text);
+    return (text: text, id: id, isBundle: id == allVaultsId);
   }
 }

@@ -5,6 +5,7 @@ import '../../../shared/app_icons.dart';
 import '../../../shared/forms.dart';
 import '../../../shared/overlays.dart';
 import '../../../shared/theme/tokens.dart';
+import '../../unlock/presentation/biometric_option.dart';
 import '../../unlock/presentation/credential_prompt.dart';
 import '../../unlock/presentation/new_passphrase_fields.dart';
 
@@ -51,19 +52,28 @@ class _ChangeFormState extends State<_ChangeForm> {
     super.dispose();
   }
 
+  /// Changes it once [current] opens the vault, or with a null [current]
+  /// once a biometric check passes.
+  Future<void> _change(String? current) async {
+    await AppScope.appOf(
+      context,
+    ).vaultActions.changePassphrase(current: current, next: _next.text);
+    if (mounted) Navigator.pop(context, true);
+  }
+
   @override
   Widget build(BuildContext context) => AppForm(
-    onSubmit: () async {
-      await AppScope.appOf(
-        context,
-      ).vaultActions.changePassphrase(current: _current.text, next: _next.text);
-      if (context.mounted) Navigator.pop(context, true);
-    },
+    onSubmit: () => _change(_current.text),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.md,
       children: [
         PassphraseField(controller: _current, label: 'Current passphrase'),
+        if (biometricsReady(context, AppScope.appOf(context).openId))
+          BiometricOption(
+            label: 'Change with biometrics',
+            onPassed: () => _change(null),
+          ),
         NewPassphraseFields(controller: _next, label: 'New passphrase'),
         const FormErrorText(),
         const PromptButtons(

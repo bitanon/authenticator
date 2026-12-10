@@ -55,7 +55,7 @@ void main() {
     test(
       'deleting locks the vault, keeps its data and drops its key',
       () async {
-        await actions().setBiometric(true);
+        await actions().enableBiometric();
         final blob = h.app.store.blob(id);
         await actions().trash(id, passphrase);
         expect(h.app.isUnlocked, isFalse);
@@ -133,12 +133,12 @@ void main() {
     test('from Settings asks once and keeps it off on failure', () async {
       h.keys.failChecks = true;
       await expectLater(
-        actions().setBiometric(true),
+        actions().enableBiometric(),
         throwsA(AppError.biometricCheckFailed),
       );
       expect(h.app.biometricEnabled, isFalse);
       h.keys.failChecks = false;
-      await actions().setBiometric(true);
+      await actions().enableBiometric();
       expect(h.keys.checks, 2);
       expect(h.app.biometricEnabled, isTrue);
     });
@@ -169,7 +169,7 @@ void main() {
     });
 
     test('replaces the cached biometric key', () async {
-      await actions().setBiometric(true);
+      await actions().enableBiometric();
       final oldKey = h.keys.keys[id];
       await actions().changePassphrase(
         current: passphrase,

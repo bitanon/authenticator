@@ -50,9 +50,15 @@ class VaultSection extends StatelessWidget {
             value: app.biometricEnabled,
             onChanged: (on) => on
                 ? offerBiometricUnlock(context, reportUnavailable: true)
-                : runAction(
+                : askPassphrase(
                     context,
-                    () => app.vaultActions.setBiometric(false),
+                    title: 'Turn off biometric unlock?',
+                    message:
+                        'Enter the passphrase of ${vault.name} to turn it '
+                        'off. The copy of its key is removed from this device.',
+                    action: 'Turn off',
+                    icon: AppIcon.biometric,
+                    onSubmit: app.vaultActions.disableBiometric,
                   ),
           ),
         row(

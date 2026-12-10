@@ -126,6 +126,8 @@ Future<bool> unlockBackupVault(BuildContext context, RestoreEntry entry) {
     message: 'Enter the passphrase it had when it was backed up.',
     action: 'Unlock',
     onSubmit: (p) => app.restores.unlockEntry(entry, passphrase: p),
+    biometricVault: entry.id,
+    onBiometric: () => app.restores.unlockEntryWithBiometrics(entry),
   );
 }
 
@@ -139,6 +141,8 @@ Future<bool> unlockMergeTarget(BuildContext context, RestoreEntry entry) {
     message: 'Enter the passphrase of the vault on this device.',
     action: 'Unlock',
     onSubmit: (p) => app.restores.unlockLocal(entry, p),
+    biometricVault: entry.id,
+    onBiometric: () => app.restores.unlockLocal(entry, null),
   );
 }
 

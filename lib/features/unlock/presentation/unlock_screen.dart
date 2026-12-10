@@ -73,11 +73,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
     }
     // A key that is gone was forgotten, so the record now says off.
     if (mounted && app.vaultById(widget.vault.id)?.biometric == false) {
-      showSnack(
-        context,
-        'Biometric unlock stopped working for this vault and is now off. '
-        'Enter the passphrase, then turn it on again in Settings.',
-      );
+      showSnack(context, AppError.biometricStopped.message);
     }
   }
 

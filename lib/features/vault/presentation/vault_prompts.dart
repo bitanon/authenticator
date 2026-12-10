@@ -8,11 +8,12 @@ import '../../../shared/overlays.dart';
 import '../../../shared/theme/tokens.dart';
 import '../../../shared/widgets/basics.dart';
 import '../../accounts/domain/account.dart';
+import '../../unlock/presentation/biometric_option.dart';
 import '../../unlock/presentation/credential_prompt.dart';
 import '../domain/vault.dart';
 
 /// Copies or moves [account] to another vault, once that vault's passphrase
-/// is entered.
+/// is entered or, when its biometric unlock is on, a biometric check passes.
 Future<void> moveOrCopyAccount(BuildContext context, Account account) async {
   final app = AppScope.appOf(context);
   final targets = [
@@ -53,12 +54,14 @@ class _TransferFormState extends State<_TransferForm> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  /// Copies or moves the account once [passphrase] opens the target, or
+  /// with a null [passphrase] once a biometric check passes.
+  Future<void> _transfer(String? passphrase) async {
     final app = AppScope.appOf(context);
     final done = await app.accountActions.transfer(
       widget.account.id,
       targetId: _target.id,
-      passphrase: _passphrase.text,
+      passphrase: passphrase,
       move: _move,
     );
     if (!done) {
@@ -71,7 +74,7 @@ class _TransferFormState extends State<_TransferForm> {
 
   @override
   Widget build(BuildContext context) => AppForm(
-    onSubmit: _submit,
+    onSubmit: () => _transfer(_passphrase.text),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.md,
@@ -106,6 +109,11 @@ class _TransferFormState extends State<_TransferForm> {
           controller: _passphrase,
           label: 'Passphrase of ${_target.name}',
         ),
+        if (biometricsReady(context, _target.id))
+          BiometricOption(
+            label: _move ? 'Move with biometrics' : 'Copy with biometrics',
+            onPassed: () => _transfer(null),
+          ),
         const FormErrorText(),
         PromptButtons(
           primary: SubmitButton(

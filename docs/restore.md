@@ -27,6 +27,8 @@ The file name of a one-vault backup holds part of the vault name, which anyone w
 4. **Choose accounts.** Once a vault is opened with the passphrase it had when it was backed up, its accounts appear with tick boxes. Accounts this device already holds are marked. Accounts the destination vault deleted are shown but can't be ticked: restore them from its Trash instead.
 5. **Review the summary and select Restore.** Any vault that still needs a passphrase asks for it then. A merge also needs the destination vault's passphrase, unless it's the open vault or still has the passphrase the backup's vault opened with.
 
+When the vault on this device with the same ID has biometric unlock on, its passphrase prompts also offer **Use biometrics**. That opens the destination for a merge, and opens the backup's vault too when the backup was made under the passphrase the vault still has. A backup made under an earlier passphrase still needs that passphrase.
+
 Everything is saved as one revision. If the vaults change while the wizard is open in a way that no longer fits your choices, nothing is saved and you start again. Cancelling any prompt saves nothing.
 
 A vault on this device that is in **Deleted vaults** can't be merged into. Restore it from Deleted vaults first, or add the backup's vault as a copy.
@@ -54,7 +56,7 @@ Each vault records the credential of every account it deleted, whether the accou
 
 ## Move or copy an account
 
-**Move or copy** in an account's details sends it to another vault after you enter that vault's passphrase. Both vaults are saved in one revision. A move records a deletion in the source vault without putting the account in its Trash. If the destination already holds the account, the app says so and changes nothing.
+**Move or copy** in an account's details sends it to another vault after you enter that vault's passphrase, or pass a biometric check when its biometric unlock is on. Both vaults are saved in one revision. A move records a deletion in the source vault without putting the account in its Trash. If the destination already holds the account, the app says so and changes nothing.
 
 ## Trash
 
@@ -64,7 +66,7 @@ Each vault records the credential of every account it deleted, whether the accou
 ## Deleted vaults
 
 - Deleted vaults opens only from Settings.
-- **Delete vault** asks for the vault's passphrase every time, with no grace period and no biometrics. The vault then moves to **Deleted vaults**, with **Undo** right after. If it was open, it locks first.
+- **Delete vault** asks for the vault's passphrase every time, with no grace period, or a biometric check when its biometric unlock is on. The vault then moves to **Deleted vaults**, with **Undo** right after. If it was open, it locks first.
 - A deleted vault stays encrypted with all its data. It can't be opened, isn't in full backups and can't be merged into. Its ID stays reserved.
 - Deleting removes the vault's cached biometric key. After restoring it, Undo included, turn biometric unlock on again.
 - **Restore** needs nothing. A name that is now taken gets " 2", " 3" and so on.

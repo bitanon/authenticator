@@ -127,14 +127,14 @@ class AccountActions {
     ));
   });
 
-  /// Copies account [id] into vault [targetId], opened with [passphrase],
-  /// or moves it there with [move]. Both vaults are saved as one revision.
+  /// Copies account [id] into vault [targetId], opened with [passphrase]
+  /// or, when it is null, with biometrics, or moves it there with [move]. Both vaults are saved as one revision.
   /// A move records the deletion in this vault without using its trash.
   /// Returns false when the target already holds the account.
   Future<bool> transfer(
     String id, {
     required String targetId,
-    required String passphrase,
+    required String? passphrase,
     bool move = false,
   }) => session.withSession((open) async {
     if (targetId == open.id) {
@@ -142,7 +142,7 @@ class AccountActions {
     }
     final account = _find(open.accounts, id) ?? (throw AppError.staleRevision);
     final target = VaultSession.open(
-      await session.checkPassphrase(targetId, passphrase),
+      await session.checkCredential(targetId, passphrase),
     );
     try {
       session.ensure(open);

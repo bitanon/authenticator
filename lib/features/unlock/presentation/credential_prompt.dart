@@ -7,6 +7,7 @@ import '../../../shared/forms.dart';
 import '../../../shared/overlays.dart';
 import '../../../shared/theme/tokens.dart';
 import '../data/secure_key_store.dart';
+import 'biometric_option.dart';
 
 /// A passphrase or password field that keeps other apps out: no password
 /// manager or autofill, no keyboard suggestions or learning, and no copy or
@@ -86,6 +87,9 @@ Widget _menuWithoutCopy(BuildContext context, EditableTextState state) =>
 
 /// Asks for a passphrase and passes it to [onSubmit]. A wrong one keeps the
 /// prompt open with its error. Resolves true once [onSubmit] succeeds.
+///
+/// With [biometricVault], whose biometric unlock is on, the prompt also
+/// offers Use biometrics, which runs [onBiometric] instead.
 Future<bool> askPassphrase(
   BuildContext context, {
   required String title,
@@ -94,6 +98,8 @@ Future<bool> askPassphrase(
   required Future<void> Function(String passphrase) onSubmit,
   String label = 'Passphrase',
   AppIcon icon = AppIcon.unlocked,
+  String? biometricVault,
+  Future<void> Function()? onBiometric,
 }) async {
   final done = await showAdaptive<bool>(
     context,
@@ -104,6 +110,8 @@ Future<bool> askPassphrase(
       action: action,
       icon: icon,
       onSubmit: onSubmit,
+      biometricVault: biometricVault,
+      onBiometric: onBiometric,
     ),
   );
   return done == true;
@@ -115,12 +123,16 @@ class _PassphrasePrompt extends StatefulWidget {
     required this.action,
     required this.icon,
     required this.onSubmit,
+    this.biometricVault,
+    this.onBiometric,
   });
 
   final String label;
   final String action;
   final AppIcon icon;
   final Future<void> Function(String passphrase) onSubmit;
+  final String? biometricVault;
+  final Future<void> Function()? onBiometric;
 
   @override
   State<_PassphrasePrompt> createState() => _PassphrasePromptState();
@@ -146,6 +158,14 @@ class _PassphrasePromptState extends State<_PassphrasePrompt> {
       spacing: Space.md,
       children: [
         PassphraseField(controller: _value, label: widget.label),
+        if (widget.onBiometric case final onBiometric?)
+          if (biometricsReady(context, widget.biometricVault))
+            BiometricOption(
+              onPassed: () async {
+                await onBiometric();
+                if (context.mounted) Navigator.pop(context, true);
+              },
+            ),
         const FormErrorText(),
         PromptButtons(
           primary: SubmitButton(widget.action, icon: widget.icon),
@@ -173,6 +193,11 @@ Future<bool> confirmVaultAccess(BuildContext context) async {
     onSubmit: (passphrase) async {
       if (!identical(open, session.current)) throw AppError.sessionChanged;
       await session.confirmPassphrase(passphrase);
+    },
+    biometricVault: open.id,
+    onBiometric: () async {
+      if (!identical(open, session.current)) throw AppError.sessionChanged;
+      if (!await session.verifyAccess()) throw AppError.biometricNotPassed;
     },
   );
   return confirmed && context.mounted;

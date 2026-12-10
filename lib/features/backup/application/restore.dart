@@ -20,10 +20,15 @@ class RestoreActions {
   final String Function() newId;
 
   /// Opens a backup file. A full backup opens with its [password]. A single
-  /// vault opens with the open vault's key when they match, or with its
-  /// passphrase as [password]. Throws [AppError.needsPassword] when a
-  /// password is needed, or [AppError.wrongCredential].
-  Future<OpenedBackup> openBackup(String text, {String? password}) async {
+  /// vault opens with the open vault's key when they match, with its
+  /// passphrase as [password], or with [biometric] with this device's key
+  /// for it. Throws [AppError.needsPassword] when a password is needed, or
+  /// [AppError.wrongCredential].
+  Future<OpenedBackup> openBackup(
+    String text, {
+    String? password,
+    bool biometric = false,
+  }) async {
     final id = VaultCrypto.envelopeId(text);
     if (id == allVaultsId) {
       if (password == null) throw AppError.needsPassword;
@@ -42,7 +47,10 @@ class RestoreActions {
       RestoreEntry(BackupVault(record: record, blob: text), store.record(id)),
     ]);
     try {
-      if (!await unlockEntry(opened.entries.single, passphrase: password)) {
+      final entry = opened.entries.single;
+      if (biometric) {
+        await unlockEntryWithBiometrics(entry);
+      } else if (!await unlockEntry(entry, passphrase: password)) {
         throw AppError.needsPassword;
       }
       return opened;
@@ -75,18 +83,27 @@ class RestoreActions {
     return true;
   }
 
-  /// Opens this device's vault matching [entry] with its [passphrase], so
-  /// [entry] can be merged into it. Throws [AppError.wrongCredential] or
-  /// [AppError.tooManyTries].
-  Future<void> unlockLocal(RestoreEntry entry, String passphrase) =>
+  /// Opens this device's vault matching [entry] with its [passphrase], or
+  /// with biometrics when it is null, so [entry] can be merged into it.
+  /// Throws what [SessionController.checkCredential] throws.
+  Future<void> unlockLocal(RestoreEntry entry, String? passphrase) =>
       store.queue(() async {
         if (!entry.needsLocalPassphrase) return;
         entry.useLocal(
           VaultSession.open(
-            await session.checkPassphrase(entry.id, passphrase),
+            await session.checkCredential(entry.id, passphrase),
           ),
         );
       });
+
+  /// Opens [entry] with this device's key for the same vault, released by
+  /// a biometric check. Throws [AppError.olderPassphrase] when the backup
+  /// was made under another passphrase, or what
+  /// [SessionController.checkCredential] throws.
+  Future<void> unlockEntryWithBiometrics(RestoreEntry entry) async {
+    await unlockLocal(entry, null);
+    if (!entry.tryLocalKey()) throw AppError.olderPassphrase;
+  }
 
   /// Saves [choices], keyed by entry ID, as one revision. Entries without a
   /// choice are skipped. Throws [AppError.needsPassword] when a choice needs

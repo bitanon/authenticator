@@ -66,6 +66,26 @@ final class AppError implements Exception {
     'unlock.',
   );
 
+  /// A biometric check that stands in for a vault's passphrase failed or
+  /// was cancelled.
+  static const biometricNotPassed = AppError._(
+    "The biometric check didn't pass. Try again, or enter the passphrase.",
+  );
+
+  /// The key cached for biometric unlock is gone or no longer opens the
+  /// vault, so biometric unlock was turned off.
+  static const biometricStopped = AppError._(
+    'Biometric unlock stopped working for this vault and is now off. '
+    'Enter the passphrase, then turn it on again in Settings.',
+  );
+
+  /// This device's key for a vault doesn't open its backup, which was made
+  /// under an earlier passphrase.
+  static const olderPassphrase = AppError._(
+    'This backup was made under an earlier passphrase. Enter the '
+    'passphrase the vault had then.',
+  );
+
   /// The vault was locked or switched while a change was waiting.
   static const sessionChanged = AppError._(
     'The vault was locked or changed. Open it and try again.',

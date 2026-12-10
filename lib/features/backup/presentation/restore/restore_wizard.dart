@@ -63,6 +63,12 @@ class _RestoreWizardState extends State<RestoreWizard> {
           file.text,
           password: password,
         ),
+        // A single vault in use here opens with this device's key for it.
+        biometricVault: file.isBundle ? null : file.id,
+        onBiometric: () async => opened = await app.restores.openBackup(
+          file.text,
+          biometric: true,
+        ),
       );
     }
     final backup = opened;

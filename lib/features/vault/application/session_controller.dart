@@ -92,30 +92,38 @@ class SessionController {
   }) {
     final start = _epoch;
     return store.queue(() async {
-      if (!store.activeRecord(id).biometric) return false;
-      final Uint8List? key;
-      try {
-        key = await keys.readKey(id);
-      } catch (_) {
-        return false; // A cancelled or failed biometric check.
-      }
-      if (key == null || key.length != VaultCrypto.keyLength) {
-        // Gone, such as after the device's biometrics changed, or damaged.
-        if (key != null) wipeKey(key);
-        await _forgetKey(id);
-        return false;
-      }
-      final DecryptedVault data;
-      try {
-        data = VaultCrypto.open(store.blob(id), key, expectedId: id);
-      } on AppError catch (error) {
-        wipeKey(key);
-        if (!identical(error, AppError.wrongCredential)) rethrow;
-        await _forgetKey(id);
-        return false;
-      }
+      final data = await _openWithCachedKey(id);
+      if (data == null) return false;
       return _adopt(data, start, stillRequested);
     });
+  }
+
+  /// Opens vault [id] with its cached key, after the biometric check that
+  /// reading it asks for. Null when the vault has no biometric unlock or
+  /// the check fails. A key that is gone, or no longer opens the vault, is
+  /// forgotten, which turns biometric unlock off.
+  Future<DecryptedVault?> _openWithCachedKey(String id) async {
+    if (!store.activeRecord(id).biometric) return null;
+    final Uint8List? key;
+    try {
+      key = await keys.readKey(id);
+    } catch (_) {
+      return null; // A cancelled or failed biometric check.
+    }
+    if (key == null || key.length != VaultCrypto.keyLength) {
+      // Gone, such as after the device's biometrics changed, or damaged.
+      if (key != null) wipeKey(key);
+      await _forgetKey(id);
+      return null;
+    }
+    try {
+      return VaultCrypto.open(store.blob(id), key, expectedId: id);
+    } on AppError catch (error) {
+      wipeKey(key);
+      if (!identical(error, AppError.wrongCredential)) rethrow;
+      await _forgetKey(id);
+      return null;
+    }
   }
 
   Future<bool> _adopt(
@@ -161,6 +169,21 @@ class SessionController {
       }
       rethrow;
     }
+  }
+
+  /// Opens vault [id] with [passphrase], or when it is null with the key
+  /// cached for biometric unlock, after a biometric check. Call it inside
+  /// the store's queue. Throws what [checkPassphrase] throws, or
+  /// [AppError.biometricNotPassed] or [AppError.biometricStopped].
+  Future<DecryptedVault> checkCredential(String id, String? passphrase) async {
+    if (passphrase != null) return checkPassphrase(id, passphrase);
+    final wasOn = store.activeRecord(id).biometric;
+    final data = await _openWithCachedKey(id);
+    if (data != null) return data;
+    // Off now, though on before the check: its key was forgotten.
+    throw wasOn && store.record(id)?.biometric == false
+        ? AppError.biometricStopped
+        : AppError.biometricNotPassed;
   }
 
   /// How long vault [id] waits before checking another passphrase.

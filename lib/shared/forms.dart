@@ -44,9 +44,20 @@ class AppFormState extends State<AppForm> {
       _error = null;
     });
     if (!(_key.currentState?.validate() ?? false)) return;
-    setState(() => _busy = true);
+    await run(widget.onSubmit);
+  }
+
+  /// Runs [action] as the form's submit, busy state and errors included,
+  /// without checking the fields: for another way to submit, such as a
+  /// biometric check in place of a passphrase.
+  Future<void> run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
-      await widget.onSubmit();
+      await action();
     } on AppError catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (error) {

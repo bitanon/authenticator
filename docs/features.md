@@ -16,7 +16,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Wrong passphrases.** Each wrong passphrase makes that vault wait before the next try: 1 second, then twice as long each time, up to 32 seconds. The wait belongs to the vault, so leaving the screen doesn't reset it.
 - **Lock button.** The header shows the time left before auto-lock, such as "1:42". Selecting it locks the vault.
 - **Auto-lock.** The open vault locks after 30 seconds, 1, 2 or 5 minutes without input or in the background. The default is 2 minutes. **Lock when leaving the app** locks as soon as you switch away.
-- **Biometric unlock** (Android 9 and later, iOS and macOS). The vault key is kept in the system's secure storage after you agree. Turning it on asks for one biometric check. At vault creation, the vault is created only once the check passes; if it doesn't finish, the form stays open with the error. In Settings, it stays off and the app says so. If the saved key is gone, such as after the device's biometrics change, it turns off and the unlock screen says so. The passphrase is never stored.
+- **Biometric unlock** (Android 9 and later, iOS and macOS). The vault key is kept in the system's secure storage after you agree. Turning it on asks for one biometric check. At vault creation, the vault is created only once the check passes; if it doesn't finish, the form stays open with the error. In Settings, it stays off and the app says so. If the saved key is gone, such as after the device's biometrics change, it turns off and the app says so. The passphrase is never stored. While it is on, every prompt for that vault's passphrase also offers **Use biometrics**: Delete vault, Change passphrase, Move or copy into it, the access re-check and restoring into it or from its backup. Turning it off asks for the passphrase.
 - **Access re-check.** Revealing or copying a setup key and exporting accounts ask for biometrics or the passphrase, unless you proved access in the last minute. Locking ends that minute.
 
 ## Accounts and codes
@@ -29,7 +29,7 @@ Bitanon keeps one-time codes for two-step sign-in in encrypted vaults on your de
 - **Edit in place.** Change the service and account name from the details pane.
 - **Pin.** Pinned accounts come first.
 - **Search.** Matches word starts, then any part of a name, then near misses, so "gihtub" still finds GitHub. Enter copies the code when the top result matches what you typed, or when only one result is left.
-- **Move or copy** an account to another vault, after entering that vault's passphrase.
+- **Move or copy** an account to another vault, after entering that vault's passphrase or, when its biometric unlock is on, a biometric check.
 - **Trash.** Deleting an account moves it to that vault's **Trash**, with **Undo** right after. Tapping an account there shows its details, with **Restore** and **Delete forever**, as in Deleted vaults. **Empty trash** removes every account in it for good after a confirmation.
 
 ## Adding accounts

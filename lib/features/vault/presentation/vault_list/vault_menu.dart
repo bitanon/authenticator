@@ -130,8 +130,9 @@ class _RenameFormState extends State<_RenameForm> {
   );
 }
 
-/// Moves [vault] to Deleted vaults once its passphrase is entered, and
-/// offers Undo.
+/// Moves [vault] to Deleted vaults once its passphrase is entered, or a
+/// biometric check passes when its biometric unlock is on, and offers
+/// Undo.
 Future<void> deleteVault(BuildContext context, VaultRecord vault) async {
   final app = AppScope.appOf(context);
   final root = Navigator.of(context, rootNavigator: true).context;
@@ -144,6 +145,8 @@ Future<void> deleteVault(BuildContext context, VaultRecord vault) async {
     action: 'Delete',
     icon: AppIcon.delete,
     onSubmit: (passphrase) => app.vaultActions.trash(vault.id, passphrase),
+    biometricVault: vault.id,
+    onBiometric: () => app.vaultActions.trash(vault.id, null),
   );
   if (!deleted || !root.mounted) return;
   showSnack(

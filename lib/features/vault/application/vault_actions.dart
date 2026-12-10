@@ -93,11 +93,12 @@ class VaultActions {
     changed();
   });
 
-  /// Moves vault [id] to Deleted vaults once [passphrase] opens it. Its data
+  /// Moves vault [id] to Deleted vaults once [passphrase] opens it, or with
+  /// a null passphrase once a biometric check releases its key. Its data
   /// is kept, still encrypted, and its biometric key is removed. Throws
-  /// [AppError.wrongCredential] or [AppError.tooManyTries].
-  Future<void> trash(String id, String passphrase) => store.queue(() async {
-    wipeKey((await session.checkPassphrase(id, passphrase)).key);
+  /// what [SessionController.checkCredential] throws.
+  Future<void> trash(String id, String? passphrase) => store.queue(() async {
+    wipeKey((await session.checkCredential(id, passphrase)).key);
     if (session.current?.id == id) session.lock();
     final record = store.activeRecord(id).copyWith(biometric: false);
     await store.commitCatalog(
@@ -145,14 +146,22 @@ class VaultActions {
   /// Caches the open vault's key for biometric unlock, after one biometric
   /// check, or removes it. Throws [AppError.biometricCheckFailed] when the
   /// check fails or is cancelled.
-  Future<void> setBiometric(bool enabled) => session.withSession((open) async {
-    if (enabled) {
-      await keys.enroll(open.id, open.key);
-    } else {
-      await _clearKey(open.id);
-    }
-    await _setBiometricFlag(open.id, enabled);
+  /// Turns on biometric unlock for the open vault, after one biometric
+  /// check. Throws [AppError.biometricCheckFailed] when it doesn't pass.
+  Future<void> enableBiometric() => session.withSession((open) async {
+    await keys.enroll(open.id, open.key);
+    await _setBiometricFlag(open.id, true);
   });
+
+  /// Turns off biometric unlock for the open vault once [passphrase] opens
+  /// it, and removes the cached key. Throws what
+  /// [SessionController.checkPassphrase] throws.
+  Future<void> disableBiometric(String passphrase) =>
+      session.withSession((open) async {
+        wipeKey((await session.checkPassphrase(open.id, passphrase)).key);
+        await _clearKey(open.id);
+        await _setBiometricFlag(open.id, false);
+      });
 
   /// Offers biometric unlock for the open vault, once [requestConsent]
   /// agrees.
@@ -160,20 +169,21 @@ class VaultActions {
     final open = session.current;
     if (open == null || (session.record?.biometric ?? false)) return;
     if (!await requestConsent()) return;
-    if (identical(open, session.current)) await setBiometric(true);
+    if (identical(open, session.current)) await enableBiometric();
   }
 
   /// Seals the open vault again under [next], with a fresh salt, once
-  /// [current] opens it. A cached biometric key is replaced, or removed if
+  /// [current] opens it, or with a null [current] once a biometric check
+  /// releases its key. A cached biometric key is replaced, or removed if
   /// that fails.
   Future<void> changePassphrase({
-    required String current,
+    required String? current,
     required String next,
   }) => session.withSession((old) async {
     if (!meetsPassphraseRule(next)) {
       throw const AppError.invalidInput(passphraseRule);
     }
-    wipeKey((await session.checkPassphrase(old.id, current)).key);
+    wipeKey((await session.checkCredential(old.id, current)).key);
     final fresh = await VaultSession.create(old.id, next, payload: old.payload);
     try {
       await store.commit(store.catalog, {...store.blobs, old.id: fresh.seal()});
