@@ -2,7 +2,7 @@
 
 Bitanon Authenticator keeps your accounts on your device. It has no accounts, no ads, no analytics and no tracking, and Bitanon never receives your vaults, your codes or anything about how you use the app.
 
-This policy covers the app on Android, iOS, macOS, Windows, Linux and the web, and the website it is published on. It takes effect on 10 December 2026.
+This policy covers the app on Android, iOS, macOS, Windows, Linux and the web, and the website it is published on. It takes effect on 11 December 2026.
 
 ## What the app stores
 
