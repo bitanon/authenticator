@@ -12,7 +12,7 @@ Bitanon runs on Android, iOS, macOS, Windows, Linux and the web. This page cover
 | Screen capture blocked | Yes | No | Yes | Yes | No | No |
 | Cover in the app switcher | Yes | Yes | No | No | No | No |
 | Network time with no request to another site | 13 and later | No | No | No | No | Yes |
-| Import from a file, back up and restore | Yes | Yes | Yes | Yes | Yes | Yes |
+| Paste a setup link, import from a file, back up and restore | Yes | Yes | Yes | Yes | Yes | Yes |
 
 The app needs Android 7, iOS 14 or macOS 10.15 at least. [Security](security.md) explains biometric unlock, screen capture and network time on each platform.
 
@@ -66,6 +66,8 @@ Every form submits with Enter and closes with Esc. Where you choose a new passph
 **Appearance** in Settings chooses the theme from small previews: **System** follows the device, or choose **Light** or **Dark**.
 
 The theme applies while the app is locked and survives a restart, since settings are stored unencrypted ([Security](security.md#what-is-stored-unencrypted)). While the app is locked, Settings opens from the button at the top right and holds only Appearance and About, plus Keyboard on desktop and the web.
+
+Text uses the Geist typeface, except in the Windows app, which uses the system's Segoe UI so text looks as sharp as in other Windows apps. Codes use Geist Mono everywhere.
 
 ## Accessibility
 

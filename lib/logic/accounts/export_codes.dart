@@ -12,3 +12,8 @@ import 'otpauth.dart';
   final encoded = GoogleAuthMigration.encode(accounts);
   return (codes: encoded.codes, skipped: encoded.skipped.length);
 }
+
+/// Whether [accounts] give at least one QR code. A transfer code leaves
+/// out accounts it can't hold, so some vaults give none.
+bool hasExportCodes(List<Account> accounts) =>
+    accounts.length == 1 || accounts.any(GoogleAuthMigration.fits);

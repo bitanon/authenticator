@@ -7,7 +7,7 @@ import '../../shared/theme/app_theme.dart';
 import '../../shared/theme/tokens.dart';
 import '../../shared/widgets/basics.dart';
 
-/// A vault with no accounts yet: the three ways to add one, large.
+/// A vault with no accounts yet: the ways to add one, large.
 class EmptyVault extends StatelessWidget {
   const EmptyVault({super.key});
 
@@ -32,10 +32,11 @@ class EmptyVault extends StatelessWidget {
               Text(
                 canScanQr
                     ? 'Scan the QR code a website shows when you turn on '
-                          'two-step sign-in, type its setup key, or import a '
-                          'file from another app.'
-                    : 'Type the setup key a website shows when you turn on '
-                          'two-step sign-in, or import a file from another app.',
+                          'two-step sign-in, paste its setup link, type its '
+                          'setup key, or import a file from another app.'
+                    : 'Paste the setup link or type the setup key a website '
+                          'shows when you turn on two-step sign-in, or import '
+                          'a file from another app.',
                 style: theme.body,
                 textAlign: TextAlign.center,
               ),

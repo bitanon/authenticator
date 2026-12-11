@@ -54,6 +54,17 @@ Future<void> pumpScreen(
   await tester.pump();
 }
 
+/// Lets storage work started by the widgets run on the real clock, then
+/// the widgets catch up.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 40; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 /// Runs [work] on the real clock, then lets the widgets catch up.
 Future<T?> runReal<T>(WidgetTester tester, Future<T> Function() work) async {
   final result = await tester.runAsync(work);

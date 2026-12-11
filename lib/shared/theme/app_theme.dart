@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 /// The app's design tokens for the current brightness: `context.theme`.
@@ -72,7 +73,13 @@ class AppTheme extends ThemeExtension<AppTheme> {
   );
 
   // Text styles.
-  static const sans = 'Geist';
+
+  /// Geist, except in the Windows app, which uses the system's Segoe UI:
+  /// Flutter draws text there without ClearType, which makes Geist's wide
+  /// letters look stretched beside other Windows apps. Codes keep Geist Mono.
+  static final sans = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+      ? 'Segoe UI'
+      : 'Geist';
   static const monoFamily = 'Geist Mono';
 
   TextStyle _style(

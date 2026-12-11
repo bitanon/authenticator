@@ -148,6 +148,7 @@ class _EnterSetupKeyScreenState extends State<EnterSetupKeyScreen> {
                       controller: _secret,
                       autocorrect: false,
                       enableSuggestions: false,
+                      enableIMEPersonalizedLearning: false,
                       style: context.theme.mono(15),
                       decoration: const InputDecoration(
                         labelText: 'Setup key',

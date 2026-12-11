@@ -61,7 +61,8 @@ class SecuritySection extends StatelessWidget {
 }
 
 /// Asks how long a vault stays open while idle or in the background, with
-/// [current] chosen. Choosing closes the prompt.
+/// [current] chosen. Choosing closes the prompt; choosing [current] again
+/// closes it with no change.
 Future<Duration?> _chooseLockAfter(BuildContext context, Duration current) =>
     showAdaptive<Duration>(
       context,
@@ -69,12 +70,14 @@ Future<Duration?> _chooseLockAfter(BuildContext context, Duration current) =>
       message: 'Locks every vault after this long idle or in the background.',
       builder: (context) => RadioGroup<Duration>(
         groupValue: current,
+        // Null when the current choice is tapped again.
         onChanged: (choice) => Navigator.pop(context, choice),
         child: Column(
           children: [
             for (final choice in AppSettings.lockChoices)
               RadioListTile<Duration>(
                 value: choice,
+                toggleable: true,
                 autofocus: choice == current,
                 title: Text(spokenDuration(choice)),
               ),

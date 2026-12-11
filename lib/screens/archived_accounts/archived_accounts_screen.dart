@@ -122,6 +122,7 @@ class _ArchivedRow extends StatelessWidget {
         restore: () async {
           final back = await app.accountActions.restore(vaultId, account.id);
           if (!back) throw AppError.duplicate;
+          return item.name;
         },
         deleteForever: () =>
             app.accountActions.deleteForever(vaultId, account.id),

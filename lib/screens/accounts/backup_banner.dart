@@ -17,6 +17,15 @@ class BackupBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.theme;
     final app = AppScope.appOf(context);
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+    final message = Text(
+      'Changes since the last backup.',
+      style: theme.secondary.copyWith(color: theme.text),
+    );
+    final backUp = TextButton(
+      onPressed: () => backUpAllVaults(context),
+      child: const Text('Back up'),
+    );
     return Panel(
       color: theme.remind,
       borderColor: theme.remindLine,
@@ -29,17 +38,17 @@ class BackupBanner extends StatelessWidget {
       child: Row(
         spacing: Space.md,
         children: [
-          const IconWell(icon: AppIcon.backup, size: 36),
+          if (!large) const IconWell(icon: AppIcon.backup, size: 36),
           Expanded(
-            child: Text(
-              'Changes since the last backup.',
-              style: theme.secondary.copyWith(color: theme.text),
-            ),
+            // Large text gives the message the room, with the button below.
+            child: large
+                ? Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [message, backUp],
+                  )
+                : message,
           ),
-          TextButton(
-            onPressed: () => backUpAllVaults(context),
-            child: const Text('Back up'),
-          ),
+          if (!large) backUp,
           IconButton(
             tooltip: 'Dismiss until the next change',
             icon: Icon(AppIcon.close.data),

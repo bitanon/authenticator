@@ -33,8 +33,13 @@ List<RestoreMode> restoreModes(VaultRecord? local) => switch (local) {
 };
 
 /// For a merge, which of a backup vault's accounts this device's vault
-/// holds already, and which it deleted, by ID.
-typedef MergeStatus = ({Set<String> held, Set<String> deleted});
+/// holds already, which it removed (archived, deleted or moved away), and
+/// which of those its Archived accounts holds, by ID.
+typedef MergeStatus = ({
+  Set<String> held,
+  Set<String> deleted,
+  Set<String> archived,
+});
 
 /// One vault in an opened backup, and this device's vault with the same ID
 /// when the backup was opened.
@@ -65,15 +70,25 @@ class RestoreEntry {
     final cached = _status;
     if (cached != null &&
         identical(_statusOf?.accounts, current.accounts) &&
-        identical(_statusOf?.deleted, current.deleted)) {
+        identical(_statusOf?.deleted, current.deleted) &&
+        identical(_statusOf?.archived, current.archived)) {
       return cached;
     }
     _statusOf = current;
+    final archived = {
+      for (final item in current.archived)
+        accountCredentialFingerprint(item.account),
+    };
     return _status = (
       held: heldAccountIds(current.accounts, accounts),
       deleted: {
         for (final account in accounts)
           if (current.deleted.contains(accountCredentialFingerprint(account)))
+            account.id,
+      },
+      archived: {
+        for (final account in accounts)
+          if (archived.contains(accountCredentialFingerprint(account)))
             account.id,
       },
     );

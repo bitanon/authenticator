@@ -54,16 +54,20 @@ Each wrong passphrase makes the app wait before the next try, and the wait grows
 
 ## Adding accounts
 
-**Add account**, in a vault, offers the ways below. Scanning and importing open a review list before anything is saved.
+**Add account**, in a vault, offers the ways below. Scanning, pasting a link and importing open a review list before anything is saved.
 
 ### Scan a QR code
 
 - **From the camera** on Android, iOS, macOS and the web.
-- **From an image**, with **Choose an image**, on Android, iOS and macOS.
+- **From an image** on Android, iOS and macOS, such as a screenshot of a website's setup page: **Choose a QR code image** in **Add account**, or **Choose an image** on the scan page. No camera is needed.
 
 It reads the setup QR code a website shows, and Google Authenticator export codes. To move accounts from Google Authenticator, open its menu, choose Transfer accounts, then Export, and scan each code it shows. When a code is one part of several, scan the other parts after adding the first.
 
-Windows and Linux can't scan. Enter the setup key or import a file there.
+Windows and Linux can't read QR codes. Paste the setup link, enter the setup key or import a file there.
+
+### Paste a setup link
+
+**Paste a setup link** takes the link behind a QR code: an `otpauth://` link from a website or another authenticator, or an `otpauth-migration://` link from a Google Authenticator export. Put each link on its own line; other lines are ignored. For an export in several parts, paste the parts you have, and add the others after.
 
 ### Enter a setup key
 
@@ -93,7 +97,7 @@ Files over 8 MiB are refused. A file with more than 1,000 accounts is refused to
 
 ### Review before saving
 
-Every scan and import opens **Review accounts**. Tick the accounts to add, and rename any of them first.
+Every scan, pasted link and import opens **Review accounts**. Tick the accounts to add, and rename any of them first.
 
 - Accounts already in this vault are marked and can't be ticked.
 - An account that appears twice in the list is marked the second time and can't be ticked.

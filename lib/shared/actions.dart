@@ -112,6 +112,11 @@ abstract final class AppActions {
   );
   static const newVault = AppAction('New vault', AppIcon.add);
   static const scan = AppAction('Scan a QR code', AppIcon.scan);
+  static const chooseQrImage = AppAction(
+    'Choose a QR code image',
+    AppIcon.image,
+  );
+  static const pasteLink = AppAction('Paste a setup link', AppIcon.paste);
   static const manual = AppAction('Enter a setup key', AppIcon.manual);
   static const importFile = AppAction('Import from a file', AppIcon.fileImport);
 }

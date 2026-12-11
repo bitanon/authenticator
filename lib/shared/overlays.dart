@@ -26,6 +26,9 @@ Future<T?> showAdaptive<T>(
   if (context.windowSize == WindowSize.compact) {
     return showModalBottomSheet<T>(
       context: context,
+      // On the app's navigator, as dialogs are, so a lock closes it: the
+      // shell's navigator keeps its first page through a lock.
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (context) => prompt(sheet: true),

@@ -88,7 +88,7 @@ void main() {
     test('a restored vault is renamed when its name is taken', () async {
       await actions().archive(id);
       await actions().create('personal');
-      await actions().restore(id);
+      expect(await actions().restore(id), 'Personal 2');
       expect(names(), ['Personal 2', 'personal']);
     });
 

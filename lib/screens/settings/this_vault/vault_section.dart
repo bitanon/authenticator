@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../logic/accounts/export_codes.dart';
 import '../../../logic/state/app_pages.dart';
 import '../../../logic/state/app_scope.dart';
 import '../../../models/vault_data.dart';
@@ -48,6 +49,14 @@ class VaultSection extends StatelessWidget {
             final accounts = vault.contents.accounts;
             if (accounts.isEmpty) {
               return showSnack(context, 'This vault has no accounts yet.');
+            }
+            if (!hasExportCodes(accounts)) {
+              return showSnack(
+                context,
+                "These accounts can't go in a transfer QR code, such as "
+                'Steam accounts or codes that don\'t change every 30 '
+                'seconds. Export them one at a time from their details.',
+              );
             }
             if (await confirmAccess(context, action: 'Export accounts')) {
               shell.open(AppPage.export(accounts));

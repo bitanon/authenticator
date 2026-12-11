@@ -47,25 +47,26 @@ abstract final class GoogleAuthMigration {
   static ({List<String> codes, List<Account> skipped}) encode(
     List<Account> accounts,
   ) {
-    final fits = [
+    final held = [
       for (final account in accounts)
-        if (_fits(account)) account,
+        if (fits(account)) account,
     ];
-    final total = (fits.length + perCode - 1) ~/ perCode;
+    final total = (held.length + perCode - 1) ~/ perCode;
     final batch = Random.secure().nextInt(0x7FFFFFFF);
     return (
       codes: [
         for (var index = 0; index < total; index++)
-          _code(fits.skip(index * perCode).take(perCode), index, total, batch),
+          _code(held.skip(index * perCode).take(perCode), index, total, batch),
       ],
       skipped: [
         for (final account in accounts)
-          if (!_fits(account)) account,
+          if (!fits(account)) account,
       ],
     );
   }
 
-  static bool _fits(Account account) => switch (account.kind) {
+  /// Whether a transfer code can hold [account].
+  static bool fits(Account account) => switch (account.kind) {
     OtpKind.steam => false,
     OtpKind.totp =>
       account.period == OtpRules.defaultPeriod && account.digits != 7,

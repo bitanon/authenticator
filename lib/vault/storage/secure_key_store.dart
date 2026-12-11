@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+    show TargetPlatform, defaultTargetPlatform, kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart'
+    show AppLifecycleListener, AppLifecycleState;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hashlib/codecs.dart';
 
@@ -114,7 +118,9 @@ class SecureKeyStore {
       throw UnsupportedError('Biometric key storage is unavailable');
     }
     try {
-      await _storage.write(key: _keyName, value: toBase64(key));
+      await answerOrClose(
+        () => _storage.write(key: _keyName, value: toBase64(key)),
+      );
     } catch (_) {
       await clear();
       rethrow;
@@ -126,7 +132,7 @@ class SecureKeyStore {
   /// check fails or is cancelled.
   Future<Uint8List?> readKey() async {
     if (!_supported) return null;
-    final value = await _storage.read(key: _keyName);
+    final value = await answerOrClose(() => _storage.read(key: _keyName));
     return value == null ? null : tryFromBase64(value);
   }
 
@@ -134,4 +140,51 @@ class SecureKeyStore {
     if (!_supported) return;
     await _storage.delete(key: _keyName);
   }
+}
+
+/// How long an answer may take to arrive after the biometric prompt closes.
+const promptAnswerGrace = Duration(seconds: 2);
+
+/// Runs [operation], which shows Android's biometric prompt, and fails it
+/// with [PromptClosed] when the prompt closes and no answer follows within
+/// [promptAnswerGrace]. The secure storage never answers when the prompt's
+/// Cancel button is pressed, which would leave the app waiting for good.
+/// The prompt covers the app, so its closing shows as the app resuming.
+@visibleForTesting
+Future<T> answerOrClose<T>(Future<T> Function() operation) {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+    return operation();
+  }
+  final answer = Completer<T>();
+  var covered = false;
+  Timer? closed;
+  final listener = AppLifecycleListener(
+    onStateChange: (state) {
+      closed?.cancel();
+      if (state != AppLifecycleState.resumed) {
+        covered = true;
+      } else if (covered) {
+        closed = Timer(promptAnswerGrace, () {
+          if (!answer.isCompleted) answer.completeError(const PromptClosed());
+        });
+      }
+    },
+  );
+  operation().then(
+    (value) {
+      if (!answer.isCompleted) answer.complete(value);
+    },
+    onError: (Object error, StackTrace stack) {
+      if (!answer.isCompleted) answer.completeError(error, stack);
+    },
+  );
+  return answer.future.whenComplete(() {
+    closed?.cancel();
+    listener.dispose();
+  });
+}
+
+/// The biometric prompt closed without an answer, as when it was cancelled.
+class PromptClosed implements Exception {
+  const PromptClosed();
 }

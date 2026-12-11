@@ -32,16 +32,8 @@ class _UnlockScreenState extends State<UnlockScreen> {
   /// open the app behind a lock that came meanwhile.
   bool _stillWanted() => mounted;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && AppScope.appOf(context).biometricReady) {
-        _unlockWithBiometrics();
-      }
-    });
-  }
-
+  // The biometric check waits for a tap: one that opened on its own would
+  // cover this screen right after a lock.
   @override
   void dispose() {
     _passphrase.dispose();

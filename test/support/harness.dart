@@ -29,6 +29,9 @@ class MemoryKeyStore implements SecureKeyStore {
   /// How many biometric checks turning it on asked for.
   int checks = 0;
 
+  /// How many times the cached key was read, each one a biometric check.
+  int reads = 0;
+
   /// Whether the platform can keep a key behind biometrics. Off by default,
   /// as on the desktop the widget tests run on.
   @override
@@ -55,6 +58,7 @@ class MemoryKeyStore implements SecureKeyStore {
 
   @override
   Future<Uint8List?> readKey() async {
+    reads++;
     if (failReads) throw StateError('Biometric check cancelled');
     final cached = key;
     return cached == null ? null : Uint8List.fromList(cached);

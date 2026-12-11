@@ -7,6 +7,8 @@ import '../actions.dart';
 import '../overlays.dart';
 import '../widgets/basics.dart';
 import 'import_file.dart';
+import 'paste_link_prompt.dart';
+import 'qr_image_import.dart';
 
 typedef AddWay = ({
   AppAction action,
@@ -22,6 +24,17 @@ final List<AddWay> addAccountWays = [
       detail: 'From a website, or a Google Authenticator export',
       run: (context) => AppScope.shellOf(context).open(const AppPage.scan()),
     ),
+  if (readsQrImages)
+    (
+      action: AppActions.chooseQrImage,
+      detail: 'A screenshot or photo of a setup QR code',
+      run: importQrImage,
+    ),
+  (
+    action: AppActions.pasteLink,
+    detail: 'A link that starts with otpauth:// or otpauth-migration://',
+    run: pasteSetupLinks,
+  ),
   (
     action: AppActions.manual,
     detail: 'Type the key a website shows instead of a QR code',

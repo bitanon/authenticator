@@ -44,7 +44,7 @@ Why so short: Argon2id already makes each guess slow. The wait stops fast guessi
 - **Where:** Android 9 and later, iOS and macOS. Windows, Linux and the web unlock with the passphrase only.
 - **What is kept:** the app's key, in the system keystore or keychain, which releases it only after a check of the fingerprints or faces enrolled on the device. The device PIN doesn't release it. The passphrase is never stored, and the app never sees your biometric data.
 - **Turning it on.** **Biometric unlock** on first run or in Settings asks for one biometric check. On first run, the passphrase is set only once the check passes; if it doesn't finish, the form stays open with the error. In Settings, it stays off and the app says so.
-- **Unlocking.** The unlock screen asks for biometrics as it opens, and **Use biometrics** asks again.
+- **Unlocking.** The unlock screen asks for biometrics only when you choose **Use biometrics**, so a lock always shows the unlock screen first. A cancelled check can be tried again with the same button.
 - **Android 9.** On Android 7 and 8, the secure storage releases a saved key without asking for a check, so biometric unlock there would open the vaults with no check at all. The switch is hidden there.
 - **When the key is gone.** Adding or removing fingerprints or faces on the device makes the system drop the key. Biometric unlock then turns off and the app says so. Unlock with the passphrase and turn it on again in Settings.
 - **Turning it off** asks for the passphrase, never biometrics, and removes the key from the device. Why: it can't be done with only the device and a finger.
@@ -67,7 +67,7 @@ Why the passphrase only: a new passphrase chosen after a biometric check would l
 
 ## Passphrase fields
 
-- Password managers, autofill, keyboard suggestions and keyboard learning are kept out of passphrase fields and import file passwords. Their text can't be copied or cut, even while shown. Pasting still works, since it is your own action.
+- Password managers, autofill, keyboard suggestions and keyboard learning are kept out of passphrase fields and import file passwords. Their text can't be copied or cut, even while shown. Pasting still works, since it is your own action. Keyboard suggestions and learning are also kept out of the setup key and setup link fields.
 - Why: a passphrase saved in another app is only as safe as that app, a save prompt that appears during a biometric prompt cancels the check, and other apps can read the clipboard.
 - On the web, the app also asks browser password-manager extensions to skip its fields. Most respect that, but a web page can't enforce it.
 - Passphrases are normalized to Unicode NFC before the key is derived. Why: the same accented letter can arrive composed or decomposed depending on the keyboard and platform, and without this a passphrase typed on one device would not open its vaults on another.
@@ -112,7 +112,7 @@ This is always on, with no setting. Why: codes and setup keys on screen are as s
 
 ## Imports and logs
 
-- Import files are read with limits on size (8 MiB), account count (1,000) and the key-derivation costs and password slots an encrypted file asks for, so a crafted file can't stall the device. Only the authenticator fields are read.
+- Import files are read with limits on size (8 MiB), account count (1,000) and the key-derivation costs and password slots an encrypted file asks for, so a crafted file can't stall the device. Only the authenticator fields are read. Pasted setup links have the same account limit.
 - Passphrases, setup keys, codes and vault contents are never logged.
 
 To report a vulnerability, see the [security policy](../../SECURITY.md).

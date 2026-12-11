@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/state/app_scope.dart';
 import '../models/app_error.dart';
 import 'app_icons.dart';
 import 'overlays.dart';
@@ -80,6 +81,8 @@ class AppFormState extends State<AppForm> {
             ? AutovalidateMode.onUserInteraction
             : AutovalidateMode.disabled,
         onChanged: () {
+          // Typing is activity, which an on-screen keyboard doesn't report.
+          AppScope.appOf(context).session.autoLock.touch();
           if (_error != null) setState(() => _error = null);
         },
         child: IgnorePointer(ignoring: _busy, child: widget.child),

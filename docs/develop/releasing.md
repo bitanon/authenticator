@@ -29,16 +29,17 @@ Install the packaged build on each shipping target and check:
 - **About** shows the version being released.
 - First run: set the passphrase, and on another install restore from a backup made on another platform, which then opens with the backup's passphrase.
 - Vault switching without a prompt, locking, auto-lock and the lock button's countdown.
-- **Enter a setup key**, and copying a live code.
+- **Enter a setup key**, **Paste a setup link** with an `otpauth://` and an `otpauth-migration://` link, and copying a live code.
 - Network time: with the device clock set 3 minutes off and automatic time turned off, a code still matches another authenticator after the app starts or returns. Turning automatic time back on while the app is open keeps the codes right.
-- Camera permission and scanning (Android, iOS, macOS and the web), and reading a QR code from an image (Android, iOS and macOS).
+- Camera permission and scanning (Android, iOS, macOS and the web), and reading a QR code from an image with **Choose a QR code image** and on the scan page (Android, iOS and macOS).
+- On Windows, text uses Segoe UI and codes Geist Mono.
 - Android sends nothing to Google: with a network capture running (for example a capture proxy or the emulator's `-tcpdump` option), launch, scan with the camera and from an image, and leave the app open for a few minutes. The only request is to cloudflare.com, and none on Android 13 and later with network time.
 - The macOS build signed ad hoc opens after **Open Anyway** and shows no biometric unlock switch. The Windows ZIP and installer start on a PC without the Visual C++ redistributable, such as a fresh Windows Sandbox.
 - On Linux, the Debian package installs on Ubuntu 24.04, and the running window shows the app's icon in the dock.
 - Biometric enrollment and unlock (Android, iOS and macOS):
   - Setting the passphrase with biometric unlock on and cancelling the check leaves the form open, with nothing set.
   - Android 7 and 8 show no biometric unlock switch, since the secure storage there releases the key without a check.
-  - With biometric unlock on, **Use biometrics** works on the unlock screen and in the access re-check, and cancelling it changes nothing.
+  - With biometric unlock on, the unlock screen waits for **Use biometrics**, also after a lock. It works there and in the access re-check, and cancelling it with its Cancel button, Back or a tap outside changes nothing and leaves **Unlock** and **Use biometrics** working.
   - Turning biometric unlock off asks for the passphrase.
   - On Android, after adding a fingerprint in the system settings, **Use biometrics** says biometric unlock was turned off, and turning it on again works.
 - Password managers and autofill don't offer to fill or save any passphrase or password, and Done or Enter in the first-run form only closes the keyboard.

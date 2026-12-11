@@ -74,7 +74,7 @@ class _TransferFormState extends State<_TransferForm> {
       spacing: Space.md,
       children: [
         ChoiceField<bool>(
-          label: 'Keep a copy here?',
+          label: 'Copy or move',
           value: _move,
           options: const {false: 'Copy', true: 'Move'},
           onChanged: (move) => setState(() => _move = move),

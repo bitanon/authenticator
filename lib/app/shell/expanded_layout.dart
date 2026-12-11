@@ -27,13 +27,20 @@ class ExpandedLayout extends StatelessWidget {
     final glow = vault == null
         ? null
         : vaultColor(vault.id, vault.record.color);
-    final Widget main = vault == null
-        ? const EmptyState(
-            icon: AppIcon.vault,
-            title: 'Choose a vault',
-            message: 'Choose a vault from the list to see its accounts.',
-          )
-        : AccountsAndDetail(key: ValueKey(vault.id), switcher: false);
+    final Widget main = switch (vault) {
+      null when AppScope.appOf(context).vaults.isEmpty => const EmptyState(
+        icon: AppIcon.vault,
+        title: 'No vaults in use',
+        message:
+            'Create a vault, or restore one from Archived vaults in Settings.',
+      ),
+      null => const EmptyState(
+        icon: AppIcon.vault,
+        title: 'Choose a vault',
+        message: 'Choose a vault from the list to see its accounts.',
+      ),
+      _ => AccountsAndDetail(key: ValueKey(vault.id), switcher: false),
+    };
     // A Material rather than a Scaffold, so each page's own Scaffold shows
     // the snackbars and keeps them clear of its Add account button.
     return Material(

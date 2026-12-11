@@ -47,13 +47,14 @@ class RestorableRow extends StatelessWidget {
 }
 
 /// Shows [item] with its details, Restore and Delete forever. Calls
-/// [restore] or [deleteForever] once the sheet has closed; Delete forever
+/// [restore], which returns the name the item came back under, or
+/// [deleteForever] once the sheet has closed; Delete forever
 /// asks a final time first, with [forgetWarning].
 Future<void> showRestorableSheet(
   BuildContext context, {
   required RestorableItem item,
   required String forgetWarning,
-  required Future<void> Function() restore,
+  required Future<String> Function() restore,
   required Future<void> Function() deleteForever,
 }) async {
   final choice = await showAdaptive<AppAction>(
@@ -65,7 +66,12 @@ Future<void> showRestorableSheet(
   );
   if (!context.mounted) return;
   if (choice == AppActions.restore) {
-    await runAction(context, restore, done: '${item.name} restored');
+    var name = item.name;
+    final restored = await runAction(
+      context,
+      () async => name = await restore(),
+    );
+    if (restored && context.mounted) showSnack(context, '$name restored');
   } else if (choice == AppActions.deleteForever) {
     final sure = await confirm(
       context,

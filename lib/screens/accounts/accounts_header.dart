@@ -144,6 +144,8 @@ class _SearchField extends StatelessWidget {
           controller: search,
           focusNode: shell.searchFocus,
           textInputAction: TextInputAction.search,
+          // Typing is activity, which an on-screen keyboard doesn't report.
+          onChanged: (_) => AppScope.appOf(context).session.autoLock.touch(),
           decoration: InputDecoration(
             // A label that never floats looks like a hint, and keeps the
             // field named for screen readers once it holds text.

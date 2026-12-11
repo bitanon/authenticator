@@ -21,4 +21,15 @@ void main() {
     expect(export.codes, everyElement(startsWith('otpauth-migration://')));
     expect(export.skipped, 1);
   });
+
+  test('accounts no transfer code can hold give no codes', () {
+    final steam = [
+      testAccount(1, kind: OtpKind.steam),
+      testAccount(2, kind: OtpKind.steam),
+    ];
+    expect(hasExportCodes(steam), isFalse);
+    expect(exportCodes(steam).codes, isEmpty);
+    expect(hasExportCodes(steam.take(1).toList()), isTrue);
+    expect(hasExportCodes([...steam, testAccount(3)]), isTrue);
+  });
 }

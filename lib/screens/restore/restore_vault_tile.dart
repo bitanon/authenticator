@@ -111,9 +111,12 @@ class _AccountList extends StatelessWidget {
                   ),
             title: Text(account.name),
             subtitle: Text(
-              isDeleted(account)
+              status?.archived.contains(account.id) ?? false
                   ? 'Archived here. Restore it from Archived accounts to get '
                         'it back.'
+                  : isDeleted(account)
+                  ? 'Removed from this vault, so a merge leaves it out. Add '
+                        'it again by hand, or choose Add as copy.'
                   : status?.held.contains(account.id) ?? false
                   ? 'Already here'
                   : account.label,

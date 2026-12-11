@@ -13,7 +13,9 @@ import 'passphrase_prompt.dart';
 /// when it is encrypted, and opens the review list.
 Future<void> importAccountFile(BuildContext context) async {
   final shell = AppScope.shellOf(context);
-  final autoLock = AppScope.appOf(context).session.autoLock;
+  final session = AppScope.appOf(context).session;
+  final autoLock = session.autoLock;
+  final epoch = session.epoch;
   String? text;
   await runAction(
     context,
@@ -47,7 +49,8 @@ Future<void> importAccountFile(BuildContext context) async {
     }
   });
   final opened = file;
-  if (opened == null) return;
+  // A lock meanwhile ends the import: its accounts must not show over it.
+  if (opened == null || session.epoch != epoch) return;
   shell.open(
     AppPage.review(
       opened.accounts,

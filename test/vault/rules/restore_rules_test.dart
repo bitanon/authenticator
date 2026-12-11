@@ -26,6 +26,17 @@ void main() {
       final status = entry.statusIn(contents([held]));
       expect(status.held, {held.id});
       expect(status.deleted, {deleted.id});
+      expect(status.archived, isEmpty);
+    });
+
+    test('tells archived accounts from ones deleted or moved away', () {
+      final status = entry.statusIn(
+        contents([held]).copyWith(
+          archived: [(account: deleted, archivedAt: DateTime.utc(2026))],
+        ),
+      );
+      expect(status.deleted, {deleted.id});
+      expect(status.archived, {deleted.id});
     });
 
     test('reuses its answer while the vault is the same', () {

@@ -52,16 +52,16 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await settle(tester);
     expect(find.text("Bitanon can't read its saved vaults"), findsOneWidget);
 
     await tester.tap(find.text('Set aside and start over'));
-    await _settle(tester);
+    await settle(tester);
     // The prompt's button, above the screen's own.
     await tester.tap(
       find.widgetWithText(FilledButton, 'Set aside and start over').last,
     );
-    await _settle(tester);
+    await settle(tester);
     expect(find.widgetWithText(FilledButton, 'Set passphrase'), findsOneWidget);
     final kept = (await tester.runAsync(
       () => directory.list().map((file) => file.uri.pathSegments.last).toList(),
@@ -86,7 +86,7 @@ void main() {
       const StartupScreen(ready: Shell()),
       harness: harness,
     );
-    await _settle(tester);
+    await settle(tester);
     expect(find.text('Bitanon needs an update'), findsOneWidget);
     expect(find.text(AppError.newerVersion.message), findsOneWidget);
     expect(find.text('Set aside and start over'), findsNothing);
@@ -96,14 +96,4 @@ void main() {
     ))!;
     expect(kept.where((name) => name.startsWith('unreadable-')), isEmpty);
   });
-}
-
-/// Lets storage work on the real clock, then the widgets catch up.
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 40; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-  }
 }

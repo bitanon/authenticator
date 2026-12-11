@@ -24,6 +24,7 @@ enum AppIcon {
   restoreBackup(Icons.settings_backup_restore_rounded),
   scan(Icons.qr_code_scanner_rounded),
   image(Icons.image_rounded),
+  paste(Icons.content_paste_rounded),
   fileImport(Icons.upload_file_rounded),
   export(Icons.qr_code_2_rounded),
   manual(Icons.keyboard_rounded),

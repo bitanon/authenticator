@@ -45,8 +45,8 @@ class VaultActions {
       _change(id, (vault, _) => vault.withArchivedAt(now()));
 
   /// Brings vault [id] back from Archived vaults, renamed if its name is
-  /// now taken.
-  Future<void> restore(String id) => session.withSession((open) async {
+  /// now taken, and returns the name it came back under.
+  Future<String> restore(String id) => session.withSession((open) async {
     final data = open.data;
     final vault = data.byId(id);
     if (vault == null || !vault.record.isArchived) {
@@ -59,6 +59,7 @@ class VaultActions {
       data.withVault(vault.withRecord(record)),
       accountsChanged: false,
     );
+    return name;
   });
 
   /// Removes vault [id] from Archived vaults for good. A vault in use is

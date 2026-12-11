@@ -45,10 +45,29 @@ final class AppError implements Exception {
     'backups up to 64 MB.',
   );
 
-  /// An import file with more accounts than one import may add.
+  /// An import file or pasted links with more accounts than one import may
+  /// add.
   static const tooManyAccounts = AppError._(
-    'This file holds more than 1,000 accounts. Split it into smaller files '
-    'and import each one.',
+    'This holds more than 1,000 accounts. Split it into smaller parts and '
+    'import each one.',
+  );
+
+  /// Pasted text with no setup link in it.
+  static const noSetupLink = AppError._(
+    'No setup link found. Paste a link that starts with otpauth:// or '
+    'otpauth-migration://.',
+  );
+
+  /// An image with no QR code the app can use.
+  static const noQrCode = AppError._(
+    'No QR code Bitanon can use was found in this image. Choose another '
+    'image, or paste the setup link instead.',
+  );
+
+  /// Pasted setup links that hold no account the app can add.
+  static const unusableLinks = AppError._(
+    "Bitanon can't add the accounts in this link. Check that it was copied "
+    'whole and try again.',
   );
 
   /// A change that would leave more vaults than the app holds.

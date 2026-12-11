@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:authenticator/shared/overlays.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,5 +62,42 @@ void main() {
     );
     expect(find.text('OK'), findsNothing);
     expect(find.text('Yes'), findsNothing);
+  });
+
+  testWidgets('a sheet opens on the app navigator, so a lock closes it', (
+    tester,
+  ) async {
+    final harness = await loadHarness(tester);
+    final inner = GlobalKey<NavigatorState>();
+    late BuildContext context;
+    await pumpScreen(
+      tester,
+      Navigator(
+        key: inner,
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          builder: (page) {
+            context = page;
+            return const Scaffold();
+          },
+        ),
+      ),
+      harness: harness,
+    );
+    unawaited(
+      showAdaptive<void>(
+        context,
+        title: 'Create vault',
+        builder: (_) => const SizedBox(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(inner),
+        matching: find.byType(BottomSheet),
+      ),
+      findsNothing,
+    );
   });
 }
