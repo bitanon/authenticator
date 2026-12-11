@@ -1,10 +1,12 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- QR scanning (mobile_scanner) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Biometric unlock (local_auth) -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <!-- Code time, from cloudflare.com when the system has no network time -->
+    <!-- Code time, from cloudflare.com when the system has no network time.
+         Nothing else may use it: ML Kit's usage reporting is removed below. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="Bitanon Authenticator"
@@ -35,6 +37,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- ML Kit, bundled by mobile_scanner, sends usage reports to Google
+             through this backend. Without it, the reports go nowhere. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

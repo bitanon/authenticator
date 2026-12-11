@@ -89,7 +89,8 @@ void main() {
     for (final text in [
       '',
       'hello',
-      'bitanon.2.vaults.${base64Url.encode(salt)}.AAAA',
+      'bitanon.0.vaults.${base64Url.encode(salt)}.${'A' * 40}',
+      'bitanon.x.vaults.${base64Url.encode(salt)}.${'A' * 40}',
       'bitanon.1..AAAA',
       'bitanon.1.vault-1.${base64Url.encode(salt)}.${'A' * 40}',
       'bitanon.1.Vaults.${base64Url.encode(salt)}.${'A' * 40}',
@@ -103,6 +104,24 @@ void main() {
         reason: text,
       );
     }
+  });
+
+  test('tells a later version of the envelope apart from damage', () async {
+    final blob = VaultCrypto.seal('{}', key, salt, id);
+    final later = blob.replaceFirst('bitanon.1.', 'bitanon.2.');
+    for (final text in [later, 'bitanon.12.anything', 'bitanon.2.']) {
+      expect(
+        () => VaultCrypto.envelopeId(text),
+        _throws(AppError.newerVersion),
+        reason: text,
+      );
+    }
+    expect(() => VaultCrypto.saltOf(later), _throws(AppError.newerVersion));
+    expect(() => VaultCrypto.open(later, key), _throws(AppError.newerVersion));
+    await expectLater(
+      VaultCrypto.openWithCredential(later, 'correct horse'),
+      _throws(AppError.newerVersion),
+    );
   });
 
   test('keeps envelopes to 64 MiB', () {

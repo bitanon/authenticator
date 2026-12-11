@@ -38,8 +38,9 @@ class AboutSection extends StatelessWidget {
               ? 'No account, no ads, no tracking. The only request is a '
                     'clock check with the server this page came from.'
               : 'No account, no ads, no tracking. The only request is a '
-                    'clock check with cloudflare.com, at most once an hour, '
-                    'when the system has no network time.',
+                    'clock check with cloudflare.com when the app starts, '
+                    'then at most once an hour. Android 13 and later skip it '
+                    'when the system has network time.',
         ),
         _Fact(
           AppIcon.encryption,

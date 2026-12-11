@@ -1,6 +1,6 @@
 # Backup and restore
 
-Vaults leave the device only in backups you save. This page explains backup files, the reminder, the restore wizard and how restored accounts merge. [Security](security.md) covers the passphrase and how files are sealed.
+The app sends your vaults nowhere: you move them with backups you save. This page explains backup files, the reminder, the restore wizard and how restored accounts merge. [Security](security.md) covers the passphrase and how files are sealed.
 
 ## Backup files
 
@@ -66,7 +66,7 @@ flowchart TB
   C -->|No| D["Saved as one revision"]
 ```
 
-1. **Choose a file.** A file that isn't a backup is refused before anything is asked.
+1. **Choose a file.** A file that isn't a backup is refused before anything is asked. A backup saved by a newer version of Bitanon is refused with a message to update the app first.
 2. **Open it.** A backup saved under the app's current key opens straight away. That is one saved here since first run or the last **Change passphrase**, or one saved on a device that shares this key (see [On first run](#on-first-run)). Otherwise the wizard asks for the passphrase the app had when the backup was saved, even when it is the same as now, since setting a passphrase on first run and each **Change passphrase** make a new key. That check is against the file, so a wrong guess doesn't make the app wait.
 3. **Choose what to do with each vault.** Each vault says whether it is on this device, in **Archived vaults** here, or archived in the backup. [Choices for each vault](#choices-for-each-vault) lists what each one offers.
 4. **Choose accounts.** Each vault's accounts appear with tick boxes. With Merge, accounts the vault on this device already holds are marked "Already here", and accounts it archived or deleted are shown but can't be ticked: restore them from its **Archived accounts**, or add them again by hand. Changing what to do with a vault keeps the accounts you unticked.

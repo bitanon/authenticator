@@ -117,7 +117,7 @@ void main() {
     final cases = <String, Object?>{
       'not JSON': '{',
       'a list': '[]',
-      'version 2': {...json(), 'version': 2},
+      'version as text': {...json(), 'version': '2'},
       'no changedAt': json()..remove('changedAt'),
       'odd changedAt': {...json(), 'changedAt': 'today'},
       'repeated vault': {
@@ -167,6 +167,21 @@ void main() {
       expect(
         () => VaultCodec.decode(text),
         throwsA(same(AppError.unsupportedFile)),
+        reason: reason,
+      );
+    });
+  });
+
+  test('tells a later version apart from damage', () {
+    final json = jsonDecode(VaultCodec.encode(data)) as Map<String, Object?>;
+    final cases = <String, Object?>{
+      'version 2': {...json, 'version': 2},
+      'version 3 in a new shape': {'version': 3, 'vaults': 'elsewhere'},
+    };
+    cases.forEach((reason, value) {
+      expect(
+        () => VaultCodec.decode(jsonEncode(value)),
+        throwsA(same(AppError.newerVersion)),
         reason: reason,
       );
     });

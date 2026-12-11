@@ -162,7 +162,7 @@ sequenceDiagram
 
 - **One queue, one revision per change.** Changes never interleave, and each one is saved whole or not at all.
 - **Two copies natively.** The revision is written to `vaults.json` and then `vaults.copy.json` in the app's support folder, each to a `.pending` file that is then renamed over the old one, under an exclusive file lock every window shares. A crash mid-write leaves at least one whole copy. On the web, one IndexedDB transaction reads the stored revision and writes its successor.
-- **Nothing stored is deleted in code.** When neither copy reads, the app offers **Set aside and start over**, which renames them to `unreadable-*` and keeps them.
+- **Nothing stored is deleted in code.** When neither copy reads, the app offers **Set aside and start over**, which renames them to `unreadable-*` and keeps them. Vaults saved by a newer version are never set aside: the app asks for an update instead ([formats](formats.md#versions-and-migrations)).
 
 ## Biometric unlock
 
@@ -262,11 +262,11 @@ Where each guard lives. The [security guide](../guide/security.md) says what eac
 
 | Guard | Code |
 | --- | --- |
-| [Clipboard](../guide/security.md#clipboard) | `copyText` (`shared/copy_text.dart`) is the only way to copy a code or setup key. It calls `copySensitive` (`services/clipboard.dart`), which each runner implements: Android marks the clip `EXTRA_IS_SENSITIVE` (`MainActivity.kt`), iOS copies it `localOnly` with a 30 second expiry (`AppDelegate.swift`), macOS adds `org.nspasteboard.ConcealedType` (`MainFlutterWindow.swift`), Windows adds the formats that keep it out of clipboard history, the cloud clipboard and monitors (`flutter_window.cpp`), and Linux adds `x-kde-passwordManagerHint` (`my_application.cc`). The app clears it after 30 seconds. |
+| [Clipboard](../guide/security.md#clipboard) | `copyText` (`shared/copy_text.dart`) is the only way to copy a code or setup key. It calls `copySensitive` (`services/clipboard.dart`), which each runner implements: Android marks the clip `EXTRA_IS_SENSITIVE` (`MainActivity.kt`), iOS copies it `localOnly` with a 30 second expiry (`AppDelegate.swift`), macOS copies it for this Mac only and adds `org.nspasteboard.ConcealedType` (`MainFlutterWindow.swift`), Windows adds the formats that keep it out of clipboard history, the cloud clipboard and monitors (`flutter_window.cpp`), and Linux adds `x-kde-passwordManagerHint` (`my_application.cc`). The app clears it after 30 seconds. |
 | [Screen capture](../guide/security.md#screen-capture) | `FLAG_SECURE` on Android (`MainActivity.kt`), `WDA_EXCLUDEFROMCAPTURE` on Windows (`win32_window.cpp`) and `sharingType = .none` on macOS (`MainFlutterWindow.swift`). While the app is inactive on iOS and Android, `app.dart` covers it, and on iOS `SceneDelegate.swift` puts up a cover before the system takes its snapshot. |
 | [Passphrase fields](../guide/security.md#passphrase-fields) | `PassphraseField` (`shared/widgets/passphrase/`) for every passphrase and password, and `NewPassphraseFields`, which submit only with their button. `web/no-autofill.js`, and the content security policy in `web/index.html`. |
 | [Imports](../guide/security.md#imports-and-logs) | `parseAccountFile` (`logic/import/account_file.dart`) caps a file at 8 MiB and `maxImportAccounts` (1,000) accounts. Each reader bounds the key derivation costs and key slots its file sets, and derives keys through `deriveKeyInBackground`. |
-| [Network time](../guide/security.md#network-time) | `TimeSync` (`services/time/time_sync.dart`) reads the system's network time first, and asks cloudflare.com only when there is none, at most once an hour. No other code makes a request. |
+| [Network time](../guide/security.md#network-time) | `TimeSync` (`services/time/time_sync.dart`) reads the system's network time first, and asks cloudflare.com only when there is none: at start, then at most once an hour. No other code makes a request, and the Android manifest leaves out ML Kit's usage reporting (`TransportBackendDiscovery`). |
 | Errors and logs | Every failure the user sees is an `AppError` (`models/app_error.dart`) with a fixed message, so none can carry a passphrase, a setup key, a code or decrypted data. Nothing logs them. |
 
 ## What it does not protect against

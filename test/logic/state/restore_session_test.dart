@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:authenticator/logic/state/restore_session.dart';
 import 'package:authenticator/models/app_error.dart';
+import 'package:authenticator/vault/crypto/vault_crypto.dart';
 import 'package:authenticator/vault/rules/restore_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,6 +42,27 @@ void main() {
 
   Future<void> noPrompt(Future<void> Function(String) _) =>
       fail('asked for a passphrase');
+
+  /// A backup a later version saved, under the same passphrase.
+  String laterBackup() {
+    final open = h.app.session.current!;
+    return VaultCrypto.seal(
+      jsonEncode({'version': 2, 'vaults': <Object?>[]}),
+      open.key,
+      open.salt,
+      VaultCrypto.backupId,
+    );
+  }
+
+  test('a backup from a later version asks for an update', () async {
+    final envelope = backup.replaceFirst('bitanon.1.', 'bitanon.2.');
+    for (final file in [laterBackup(), envelope]) {
+      final session = RestoreSession(h.app, pick: () async => file);
+      addTearDown(session.dispose);
+      await expectLater(session.open(noPrompt), throwsA(AppError.newerVersion));
+      expect(session.backup, isNull);
+    }
+  });
 
   test('opens with the app key and merges into vaults in use', () async {
     final session = sessionOn(h);
@@ -175,6 +198,17 @@ void main() {
       session.dispose();
       expect(key, everyElement(0));
       expect(fresh.app.session.autoLock.deadline, isNull);
+    });
+
+    test('a later version is refused once its passphrase opens it', () async {
+      final later = laterBackup();
+      final session = RestoreSession(fresh.app, pick: () async => later);
+      addTearDown(session.dispose);
+      await expectLater(
+        session.open(answer(passphrase)),
+        throwsA(AppError.newerVersion),
+      );
+      expect(session.backup, isNull);
     });
 
     test('a backup that opens after the prompt closed is wiped', () async {

@@ -20,13 +20,18 @@ typedef _Header = ({String id, String text, Uint8List salt, int end});
 /// Envelope: `bitanon.1.<id>.<salt>.<nonce | ciphertext | tag>`, with
 /// base64url fields. Everything up to the last dot is authenticated as
 /// associated data, so a payload can't be moved to another kind or salt.
-/// The app's vaults use the ID [dataId] and a backup file [backupId].
+/// The app's vaults use the ID [dataId] and a backup file [backupId]. An
+/// envelope from a later version, `bitanon.<n>.` with n above 1, is refused
+/// with [AppError.newerVersion].
 abstract final class VaultCrypto {
   static const saltLength = 16;
   static const keyLength = 32;
   static const _nonceLength = 12;
   static const _tagLength = 16;
   static const _prefix = 'bitanon.1.';
+
+  /// The start of an envelope of any version. Past [_prefix], a later one.
+  static final _anyVersion = RegExp(r'bitanon\.[1-9][0-9]*\.');
 
   /// The envelope ID of the vaults stored on this device.
   static const dataId = 'vaults';
@@ -78,7 +83,8 @@ abstract final class VaultCrypto {
 
   /// The salt named by [blob]'s header, read without opening it. Throws
   /// [AppError.unsupportedFile] when the header isn't an envelope, or names
-  /// another ID than [expectedId].
+  /// another ID than [expectedId], and [AppError.newerVersion] for a later
+  /// version's envelope.
   static Uint8List saltOf(String blob, {String? expectedId}) =>
       _header(blob, expectedId).salt;
 
@@ -137,7 +143,11 @@ abstract final class VaultCrypto {
   /// ID, its text (the associated data), its salt and where the body starts.
   static _Header _header(String blob, String? expectedId) {
     if (blob.length > maxLength) throw AppError.tooLarge;
-    if (!blob.startsWith(_prefix)) throw AppError.unsupportedFile;
+    if (!blob.startsWith(_prefix)) {
+      throw _anyVersion.matchAsPrefix(blob) == null
+          ? AppError.unsupportedFile
+          : AppError.newerVersion;
+    }
     final start = _prefix.length;
     final idEnd = blob.indexOf('.', start);
     final saltEnd = idEnd + 1 + _saltTextLength;

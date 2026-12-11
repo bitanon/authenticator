@@ -56,6 +56,7 @@ It edits `pubspec.yaml` and raises the build number by one, since the stores ref
 - For a signed release, create the ignored `android/key.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. The keystore path is absolute or relative to `android/app`. Build with `flutter build appbundle --release`.
 - Android cloud backup and device transfer are off for all app data. **Why:** vaults move between devices only in the app's own encrypted backups. After a move, turn on biometric unlock again on the new device.
 - The `INTERNET` permission serves only the time check against cloudflare.com, which runs when the system has no network time (always before Android 13).
+- The scanner bundles Google ML Kit, which reads codes on the device but would report usage to Google. The manifest removes the backend it reports through (`TransportBackendDiscovery`), so nothing is sent. **Why:** the privacy policy promises no request besides the time check. Check the release's merged manifest after updating `mobile_scanner`.
 
 ## Apple platforms
 
@@ -63,6 +64,7 @@ It edits `pubspec.yaml` and raises the build number by one, since the stores ref
 - The macOS sandbox grants access to the files the user selects. The network client entitlement allows any outgoing connection, but the app uses it only for the time check against cloudflare.com.
 - Both apps carry a privacy manifest (`PrivacyInfo.xcprivacy`) that declares no tracking and no collected data.
 - Biometric unlock on macOS keeps its key in the data protection keychain. If the signed app can't save a key, add a Developer ID provisioning profile that includes the keychain access group.
+- That keychain refuses an app signed without a team. Without a Developer ID, CI removes the `keychain-access-groups` entitlement and builds with `--dart-define=MACOS_KEYCHAIN=false`, which hides biometric unlock, and Xcode signs the app ad hoc. **Why:** an app that offers biometric unlock and then can't save the key is worse than one that doesn't offer it.
 
 ## Web
 
@@ -118,9 +120,15 @@ Geist and Geist Mono are bundled in `assets/fonts/` under the SIL Open Font Lice
 
 Install **C++ ATL for the x64/x86 build tools** for your MSVC version in Visual Studio Installer. The secure storage plugin needs the `atlstr.h` header from that component. Enable the nuget.org package source for native plugins, then run `flutter build windows --release`. CI builds the installer with Inno Setup from `windows/installer.iss`.
 
+- The build copies the Visual C++ runtime DLLs next to `authenticator.exe` (`InstallRequiredSystemLibraries` in `windows/CMakeLists.txt`), so the app starts on a PC without the redistributable. CI checks they are there before packaging.
+- `CompanyName` and `ProductName` in `windows/runner/Runner.rc` name the data folder, `%APPDATA%\Bitanon\Authenticator`. Changing either after a release moves the vaults, so it needs a migration.
+
 ## Linux
 
 Install the [Flutter Linux toolchain](https://docs.flutter.dev/platform-integration/linux/setup) and the native plugin dependencies the [package workflow](../../.github/workflows/build-packages.yml) installs. Run `flutter build linux --release` to produce the executable bundle. CI passes the bundle to [the Debian packaging script](../../packaging/linux/build-deb.sh).
+
+- CI builds on a fixed image, `ubuntu-24.04`. The packages need glibc 2.38 or later, and the script reads the floor from the binaries into the package's `libc6` dependency. **Why:** a newer image would raise the floor without any change here.
+- The desktop file is named after the app's ID, `dev.bitanon.authenticator.desktop`, with a matching `StartupWMClass`, so desktops match the window to its launcher.
 
 Linux and Windows unlock with the passphrase only and need no keyring.
 
@@ -138,14 +146,15 @@ Dependabot opens weekly pull requests for the pinned actions and the pub package
 
 | Platform | Packages |
 | --- | --- |
-| Android | ARMv7, ARM64 and x86-64 APKs, plus an Android App Bundle |
-| iOS | A signed IPA for TestFlight, or an unsigned app archive |
-| macOS | A universal Intel and Apple silicon ZIP and DMG |
-| Windows | An x64 installer and a portable ZIP |
-| Linux | An amd64 Debian package and a portable archive |
-| Web | A ZIP of the static site |
+| Android | `Authenticator-Android-armv7.apk`, `-arm64.apk` and `-x86_64.apk` |
+| macOS | `Authenticator-macOS.zip` and `.dmg`, universal for Intel and Apple silicon |
+| Windows | `Authenticator-Windows-Setup-x64.exe` and the portable `Authenticator-Windows-x64.zip` |
+| Linux | `Authenticator-Linux-amd64.deb` and the portable `.tar.gz` |
+| Web | `Authenticator-Web.zip`, the static site |
 
-On macOS, open the DMG and drag Authenticator into Applications. On Debian or Ubuntu, install the package with `sudo apt install ./Authenticator-Linux-*.deb`.
+The release job gives the packages these names, without the build number, so links to the latest release keep working. CI also builds an Android App Bundle and the iOS app, which stay out of the GitHub release: iOS ships through TestFlight and the App Store, and the App Bundle only goes to Google Play.
+
+On macOS, open the DMG and drag Authenticator into Applications. On Debian or Ubuntu, install the package with `sudo apt install ./Authenticator-Linux-amd64.deb`.
 
 ## Signing
 
@@ -153,10 +162,14 @@ Build packages signs each platform whose repository secrets are set and leaves t
 
 | Platform | Secrets | Result |
 | --- | --- | --- |
-| Android | `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Signed APKs and App Bundle |
+| Android | `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Signed APKs and App Bundle. A tag build fails without them |
 | iOS | `APPLE_TEAM_ID`, `IOS_DISTRIBUTION_CERTIFICATE_BASE64` and `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD` (an Apple Distribution `.p12`), `IOS_PROVISIONING_PROFILE_BASE64` (an App Store profile for `dev.bitanon.authenticator`) | A signed IPA. With the App Store Connect key below, tag builds also go to TestFlight |
 | macOS | `APPLE_TEAM_ID`, `MACOS_DEVELOPER_ID_CERTIFICATE_BASE64` and `MACOS_DEVELOPER_ID_CERTIFICATE_PASSWORD` (a Developer ID Application `.p12`), optionally `MACOS_PROVISIONING_PROFILE_BASE64` (a Developer ID profile) | An app signed with the hardened runtime, in both the ZIP and the DMG. With the App Store Connect key, the app is notarized and stapled, and the DMG is signed, notarized and stapled too |
 | Apple, shared | `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_BASE64` (the `.p8` file of an API key with the App Manager role) | TestFlight uploads and notarization |
 | Windows | `WINDOWS_CERTIFICATE_BASE64` and `WINDOWS_CERTIFICATE_PASSWORD` (a code signing `.pfx`) | The app, its DLLs and the installer signed with SHA-256 and a timestamp |
 
 Public code signing certificates for Windows now come with keys held in hardware or a cloud service, which a `.pfx` can't hold. With such a certificate, replace the two signtool steps with the provider's signing tool; the rest of the job stays.
+
+Without its secrets, macOS is signed ad hoc and Windows is left unsigned, and [installing](../guide/platforms.md#installing) tells users how to open them.
+
+**The Android key is permanent.** Android installs an update only when it is signed with the same key, and uninstalling erases the vaults, so every release is signed with the one key in the secrets. Make it once, for example with `keytool -genkeypair -v -keystore authenticator-release.jks -keyalg RSA -keysize 4096 -validity 36500 -alias authenticator`, choosing its passwords yourself, and keep the keystore and its passwords backed up offline: a secret can't be read back. If the app later goes to Google Play, upload this key as the app signing key when enrolling, and give the App Bundle version codes above the split APKs' (1000 times the ABI number plus the build number), so either channel can update the other.

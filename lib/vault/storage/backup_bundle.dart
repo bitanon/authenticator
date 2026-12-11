@@ -34,14 +34,16 @@ abstract final class BackupBundle {
   }
 
   /// Throws [AppError.unsupportedFile] unless every vault is well formed
-  /// and appears once.
+  /// and appears once, or [AppError.newerVersion] when a later version
+  /// saved the backup.
   static List<Vault> decode(String json) {
-    if (VaultCodec.parseJson(json) case {
+    final parsed = VaultCodec.parseJson(json);
+    if (parsed case {
       'version': BackupBundle.version,
       'vaults': final List<Object?> list,
     }) {
       return VaultCodec.decodeVaults(list);
     }
-    throw AppError.unsupportedFile;
+    throw VaultCodec.refusal(parsed, version);
   }
 }

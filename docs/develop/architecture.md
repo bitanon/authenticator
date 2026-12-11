@@ -148,7 +148,7 @@ Each screen has a folder under `lib/screens/` with an entry file named after it,
 
 | Folder | Shows | Opened by |
 | --- | --- | --- |
-| `startup` | Loading the stored vaults, then the shell. **Set aside and start over** when they can't be read | `app/app.dart`, as the app's home |
+| `startup` | Loading the stored vaults, then the shell. **Set aside and start over** when they can't be read, and a request to update when a newer version saved them | `app/app.dart`, as the app's home |
 | `first_run` | Setting the passphrase, or **Restore from backup** | The locked layout, until a passphrase is set |
 | `unlock` | The passphrase field, **Use biometrics** and the wrong-passphrase wait | The locked layout, once a passphrase is set |
 | `vault_list` | The vault cards, or the vault rail on wide windows, with **New vault** and each vault's menu | The shell's root page, and its rail from 1100 px |
@@ -247,7 +247,7 @@ import 'x_native.dart' if (dart.library.js_interop) 'x_web.dart';
 | Pair | Native | Web |
 | --- | --- | --- |
 | `utils/kdf/background_kdf_native.dart`, `background_kdf_web.dart` | Key derivation in an isolate | Key derivation in `web/kdf-worker.js` |
-| `services/time/network_time_io.dart`, `network_time_web.dart` | The network time Android 13 and later already has, otherwise the `Date` header of cloudflare.com, at most once an hour | The `Date` header of the app's own server, and no other request |
+| `services/time/network_time_io.dart`, `network_time_web.dart` | The network time Android 13 and later already has, otherwise the `Date` header of cloudflare.com, at start and then at most once an hour | The `Date` header of the app's own server, and no other request |
 | `vault/storage/vault_repository_native.dart`, `vault_repository_web.dart` | Two files ([formats](formats.md#where-the-revision-is-kept)) | IndexedDB |
 | `vault/storage/save_options.dart`, `save_options_web.dart` | The system save dialog | A save dialog, or a download where the browser has none |
 

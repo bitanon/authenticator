@@ -23,9 +23,10 @@ class MainFlutterWindow: NSWindow {
     super.awakeFromNib()
   }
 
-  /// Copies a code or setup key with the concealed marker that clipboard
-  /// managers honour (nspasteboard.org), so they keep it out of their
-  /// history.
+  /// Copies a code or setup key for this Mac only, so Universal Clipboard
+  /// doesn't hand it to the user's other devices, with the concealed marker
+  /// that clipboard managers honour (nspasteboard.org), so they keep it out
+  /// of their history.
   private func copySensitive(call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard call.method == "copySensitive" else {
       result(FlutterMethodNotImplemented)
@@ -37,7 +38,7 @@ class MainFlutterWindow: NSWindow {
     }
     let concealed = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
     let pasteboard = NSPasteboard.general
-    pasteboard.declareTypes([.string, concealed], owner: nil)
+    _ = pasteboard.prepareForNewContents(with: .currentHostOnly)
     guard pasteboard.setString(text, forType: .string) else {
       result(FlutterError(code: "copy_failed", message: "Clipboard unavailable", details: nil))
       return

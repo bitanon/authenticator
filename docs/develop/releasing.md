@@ -16,7 +16,7 @@ How a release is cut and checked before it is published. Work through the steps 
 3. **Commit** as "Release 1.2.3", with no attribution lines.
 4. **Tag** `v1.2.3` on that commit, and push the commit and the tag. Build packages runs; follow it with `gh run watch`. Its release job stops when the tag doesn't match `pubspec.yaml`.
 5. **Draft.** The release job stages every package as a GitHub release draft, with `SHA256SUMS` and a build provenance attestation for every package. Signing ran only for the platforms whose secrets are set: list the packages left unsigned.
-6. **Sign and verify.** Every package should be signed before publication. CI signs the Android, iOS, macOS and Windows packages when their secrets are set. Sign the rest by hand, replace them in the draft and update their lines in `SHA256SUMS`. A file signed by hand has a new digest that no attestation covers, so say so in the release notes. Verify the signatures on the files that will be distributed, check each against `SHA256SUMS` (`sha256sum -c SHA256SUMS`), and check each file CI built and nobody changed with `gh attestation verify <file> -R bitanon/authenticator`.
+6. **Sign and verify.** CI always signs Android, since a tag fails without its key, and signs macOS and Windows when their secrets are set. Without them, macOS is signed ad hoc and Windows is unsigned: say so in the release notes and link to [installing](../guide/platforms.md#installing). To sign a package by hand, replace them in the draft and update their lines in `SHA256SUMS`. A file signed by hand has a new digest that no attestation covers, so say so in the release notes. Verify the signatures on the files that will be distributed, check each against `SHA256SUMS` (`sha256sum -c SHA256SUMS`), and check each file CI built and nobody changed with `gh attestation verify <file> -R bitanon/authenticator`.
 7. **Smoke check** each shipping target, below, and list the checks still to do on devices you can't reach.
 8. **Publish** the draft: `gh release edit v1.2.3 --draft=false`.
 
@@ -32,6 +32,9 @@ Install the packaged build on each shipping target and check:
 - **Enter a setup key**, and copying a live code.
 - Network time: with the device clock set 3 minutes off and automatic time turned off, a code still matches another authenticator after the app starts or returns. Turning automatic time back on while the app is open keeps the codes right.
 - Camera permission and scanning (Android, iOS, macOS and the web), and reading a QR code from an image (Android, iOS and macOS).
+- Android sends nothing to Google: with a network capture running (for example a capture proxy or the emulator's `-tcpdump` option), launch, scan with the camera and from an image, and leave the app open for a few minutes. The only request is to cloudflare.com, and none on Android 13 and later with network time.
+- The macOS build signed ad hoc opens after **Open Anyway** and shows no biometric unlock switch. The Windows ZIP and installer start on a PC without the Visual C++ redistributable, such as a fresh Windows Sandbox.
+- On Linux, the Debian package installs on Ubuntu 24.04, and the running window shows the app's icon in the dock.
 - Biometric enrollment and unlock (Android, iOS and macOS):
   - Setting the passphrase with biometric unlock on and cancelling the check leaves the form open, with nothing set.
   - Android 7 and 8 show no biometric unlock switch, since the secure storage there releases the key without a check.
@@ -40,8 +43,8 @@ Install the packaged build on each shipping target and check:
   - On Android, after adding a fingerprint in the system settings, **Use biometrics** says biometric unlock was turned off, and turning it on again works.
 - Password managers and autofill don't offer to fill or save any passphrase or password, and Done or Enter in the first-run form only closes the keyboard.
 - Screen capture: screenshots are blocked on Android, and the window is missing from screenshots and screen sharing on Windows and macOS. On iOS and Android, the app switcher shows a cover.
-- Clipboard: a copied code is gone from the clipboard after 30 seconds. It is missing from Windows clipboard history (Win+V) and from the Android clipboard preview, and on iOS it doesn't reach a Mac through Universal Clipboard.
-- Storage: on a desktop build, damage `vaults.json` and `vaults.copy.json` in the app's data folder. The app offers **Set aside and start over**, and a restore from a backup brings the vaults back.
+- Clipboard: a copied code is gone from the clipboard after 30 seconds. It is missing from Windows clipboard history (Win+V) and from the Android clipboard preview, and on iOS and macOS it doesn't reach another Apple device through Universal Clipboard.
+- Storage: on a desktop build, damage `vaults.json` and `vaults.copy.json` in the app's data folder. The app offers **Set aside and start over**, and a restore from a backup brings the vaults back. With `"version": 2` in both files instead, the app asks for an update and leaves the files alone.
 - On desktop, the window opens centered at 1200 by 800 and can't shrink below 380 by 600. The launch screen uses the theme's background color.
 - The system file picker: cancel, save, and choosing a file.
 

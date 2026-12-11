@@ -69,12 +69,20 @@ class SecureKeyStore {
   Future<bool> biometricAvailable() async =>
       _supported && await Biometric.instance.isAvailable();
 
+  /// False in a macOS build signed without a team, which the keychain
+  /// refuses: `--dart-define=MACOS_KEYCHAIN=false`.
+  static const _macKeychain = bool.fromEnvironment(
+    'MACOS_KEYCHAIN',
+    defaultValue: true,
+  );
+
   // Other platforms unlock with the passphrase only and need no OS keyring.
   static bool get _supported =>
       !kIsWeb &&
       switch (defaultTargetPlatform) {
         TargetPlatform.android => _androidChecks,
-        TargetPlatform.iOS || TargetPlatform.macOS => true,
+        TargetPlatform.iOS => true,
+        TargetPlatform.macOS => _macKeychain,
         _ => false,
       };
 

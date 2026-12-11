@@ -87,7 +87,8 @@ void main() {
     test('rejects a damaged bundle', () {
       final cases = <String, Object?>{
         'not JSON': '{',
-        'unknown version': {...json(), 'version': 2},
+        'version 0': {...json(), 'version': 0},
+        'version as text': {...json(), 'version': '2'},
         'no vaults': json()..remove('vaults'),
         'repeated ID': {
           ...json(),
@@ -118,6 +119,20 @@ void main() {
         expect(
           () => BackupBundle.decode(text),
           _throws(AppError.unsupportedFile),
+          reason: reason,
+        );
+      });
+    });
+
+    test('tells a later version apart from damage', () {
+      final cases = <String, Object?>{
+        'version 2': {...json(), 'version': 2},
+        'version 2 in a new shape': {'version': 2, 'vaults': 'elsewhere'},
+      };
+      cases.forEach((reason, value) {
+        expect(
+          () => BackupBundle.decode(jsonEncode(value)),
+          _throws(AppError.newerVersion),
           reason: reason,
         );
       });

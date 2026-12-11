@@ -27,9 +27,11 @@ abstract final class VaultCodec {
   }
 
   /// Rejects the whole document with [AppError.unsupportedFile] if any part
-  /// is malformed, so damaged or forged data never opens partly.
+  /// is malformed, so damaged or forged data never opens partly, or with
+  /// [AppError.newerVersion] when a later version wrote it.
   static VaultData decode(String json) {
-    if (parseJson(json) case {
+    final parsed = parseJson(json);
+    if (parsed case {
       'version': VaultCodec.version,
       'vaults': final List<Object?> vaults,
       'changedAt': final Object? changedAt,
@@ -39,7 +41,7 @@ abstract final class VaultCodec {
         changedAt: _optionalTime(changedAt),
       );
     }
-    throw AppError.unsupportedFile;
+    throw refusal(parsed, version);
   }
 
   /// [json] parsed, or [AppError.unsupportedFile] when it isn't JSON. The
@@ -51,6 +53,15 @@ abstract final class VaultCodec {
       throw AppError.unsupportedFile;
     }
   }
+
+  /// Why a parsed document that isn't version [known] was refused:
+  /// [AppError.newerVersion] when it names a later version, so an older
+  /// build never takes it for damage, otherwise [AppError.unsupportedFile].
+  static AppError refusal(Object? json, int known) => switch (json) {
+    {'version': final int version} when version > known =>
+      AppError.newerVersion,
+    _ => AppError.unsupportedFile,
+  };
 
   /// A vault as the app's data and a backup hold it.
   static Map<String, Object?> vaultToJson(Vault vault) => {

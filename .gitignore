@@ -37,6 +37,16 @@ migrate_working_dir/
 /web/fallback-fonts/
 /coverage/
 
+# Signing keys and profiles, wherever they are left
+*.jks
+*.keystore
+key.properties
+*.p12
+*.p8
+*.pfx
+*.mobileprovision
+*.provisionprofile
+
 # Symbolication related
 app.*.symbols
 

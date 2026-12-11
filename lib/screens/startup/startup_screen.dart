@@ -8,7 +8,8 @@ import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/pages.dart';
 
 /// Loads the stored revision, then shows [ready]. When the stored vaults
-/// can't be read, offers to set them aside and start over.
+/// can't be read, offers to set them aside and start over, unless a later
+/// version saved them: then it asks for an update and offers nothing else.
 class StartupScreen extends StatefulWidget {
   const StartupScreen({super.key, required this.ready});
 
@@ -43,6 +44,13 @@ class _StartupScreenState extends State<StartupScreen> {
           null => const Center(child: CircularProgressIndicator()),
           final error when identical(error, AppError.storageDamaged) =>
             _Damaged(onSetAside: () => _retry(app.setAsideStorage)),
+          // Only a newer build reads them, so trying again here can't help.
+          final error when identical(error, AppError.newerVersion) =>
+            EmptyState(
+              icon: AppIcon.warning,
+              title: 'Bitanon needs an update',
+              message: AppError.newerVersion.message,
+            ),
           _ => EmptyState(
             icon: AppIcon.warning,
             title: "Bitanon can't reach its storage",

@@ -28,7 +28,9 @@ class VaultRepository {
 
   /// The stored revision: the main file, or the copy when the main file is
   /// missing or can't be read. Empty when neither exists. Throws
-  /// [AppError.storageDamaged] when neither can be read.
+  /// [AppError.storageDamaged] when neither can be read, and
+  /// [AppError.newerVersion] at the first file a later version saved,
+  /// without trying the other, so an older copy never stands in for it.
   Future<VaultRevision> _read(Directory directory) async {
     var found = false;
     for (final name in const [_main, _copy]) {
@@ -37,7 +39,8 @@ class VaultRepository {
       found = true;
       try {
         return VaultRevision.decode(utf8.decode(await file.readAsBytes()));
-      } on AppError {
+      } on AppError catch (error) {
+        if (identical(error, AppError.newerVersion)) rethrow;
         // Damaged: try the other file.
       } on FormatException {
         // Not UTF-8: try the other file.

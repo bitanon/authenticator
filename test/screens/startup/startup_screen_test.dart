@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:authenticator/app/shell/shell.dart';
 import 'package:authenticator/logic/state/app_controller.dart';
 import 'package:authenticator/logic/state/app_scope.dart';
 import 'package:authenticator/logic/state/shell_state.dart';
+import 'package:authenticator/models/app_error.dart';
 import 'package:authenticator/screens/startup/startup_screen.dart';
 import 'package:authenticator/shared/theme/app_theme.dart';
 import 'package:authenticator/shared/theme/material_theme.dart';
@@ -65,6 +67,34 @@ void main() {
       () => directory.list().map((file) => file.uri.pathSegments.last).toList(),
     ))!;
     expect(kept.where((name) => name.startsWith('unreadable-')), hasLength(2));
+  });
+
+  testWidgets('a later version asks for an update and sets nothing aside', (
+    tester,
+  ) async {
+    final harness = await loadHarness(tester);
+    final directory = harness.directory;
+    await tester.runAsync(() async {
+      for (final name in ['vaults.json', 'vaults.copy.json']) {
+        await File(
+          '${directory.path}/$name',
+        ).writeAsString(jsonEncode({'version': 2, 'revision': 1}));
+      }
+    });
+    await pumpScreen(
+      tester,
+      const StartupScreen(ready: Shell()),
+      harness: harness,
+    );
+    await _settle(tester);
+    expect(find.text('Bitanon needs an update'), findsOneWidget);
+    expect(find.text(AppError.newerVersion.message), findsOneWidget);
+    expect(find.text('Set aside and start over'), findsNothing);
+    expect(find.byType(FilledButton), findsNothing);
+    final kept = (await tester.runAsync(
+      () => directory.list().map((file) => file.uri.pathSegments.last).toList(),
+    ))!;
+    expect(kept.where((name) => name.startsWith('unreadable-')), isEmpty);
   });
 }
 

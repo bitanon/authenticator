@@ -1,7 +1,7 @@
 ![Bitanon Authenticator](brand/banners/readme-banner-1280x320.png)
 
 Two-step sign-in codes, sealed on your device.
-Your accounts stay in encrypted vaults. They leave the device only in encrypted backups you save, or in export QR codes you choose to show.
+Your accounts stay in encrypted vaults on your device, and the app sends them nowhere. You move them with encrypted backups you save, or export QR codes you choose to show.
 
 - TOTP, HOTP and Steam Guard codes
 - Encrypted vaults under one passphrase
@@ -12,16 +12,17 @@ Your accounts stay in encrypted vaults. They leave the device only in encrypted 
 
 ## Download
 
-Get the latest packages from [Releases](https://github.com/bitanon/authenticator/releases).
+Get the latest packages from [Releases](https://github.com/bitanon/authenticator/releases/latest).
 
-| Platform | Packages                                                 |
-| -------- | -------------------------------------------------------- |
-| Android  | ARMv7, ARM64 and x86-64 APKs, plus an Android App Bundle |
-| iOS      | Signed IPA for TestFlight, or an unsigned app archive    |
-| macOS    | Universal Intel and Apple silicon ZIP and DMG            |
-| Windows  | x64 installer and portable ZIP                           |
-| Linux    | amd64 Debian package and portable archive                |
-| Web      | ZIP containing the static site                           |
+| Platform | Packages                                                         |
+| -------- | ---------------------------------------------------------------- |
+| Android  | ARMv7, ARM64 and x86-64 APKs                                     |
+| macOS    | Universal Intel and Apple silicon ZIP and DMG                    |
+| Windows  | x64 installer and portable ZIP                                   |
+| Linux    | amd64 Debian package and portable archive, for glibc 2.38 and up |
+| Web      | ZIP containing the static site                                   |
+
+The macOS and Windows packages aren't signed by Apple or Microsoft yet: [installing](docs/guide/platforms.md#installing) explains the first launch. iOS comes later, through the App Store.
 
 ## Documentation
 

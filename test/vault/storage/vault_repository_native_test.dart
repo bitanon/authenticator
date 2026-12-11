@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:authenticator/models/app_error.dart';
@@ -50,6 +51,29 @@ void main() {
       repository.save(revision(2)),
       throwsA(AppError.storageDamaged),
     );
+  });
+
+  test('leaves a later version as it is and never reads past it', () async {
+    final newer = jsonEncode({
+      ...jsonDecode(revision(2).encode()) as Map<String, Object?>,
+      'version': 2,
+    });
+    final older = file('vaults.copy.json').readAsStringSync();
+    file('vaults.json').writeAsStringSync(newer);
+    // The copy still reads, but never stands in for the newer main file.
+    await expectLater(repository.load(), throwsA(AppError.newerVersion));
+    await expectLater(
+      repository.save(revision(2)),
+      throwsA(AppError.newerVersion),
+    );
+    expect(file('vaults.json').readAsStringSync(), newer);
+    expect(file('vaults.copy.json').readAsStringSync(), older);
+    // Past a damaged main file, a newer copy stops loading the same way.
+    file('vaults.json').writeAsStringSync('damaged');
+    file('vaults.copy.json').writeAsStringSync(newer);
+    await expectLater(repository.load(), throwsA(AppError.newerVersion));
+    final names = directory.listSync().map((e) => e.uri.pathSegments.last);
+    expect(names.where((name) => name.startsWith('unreadable-')), isEmpty);
   });
 
   test('setting damaged files aside keeps them and starts over', () async {

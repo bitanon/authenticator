@@ -4,7 +4,8 @@ import 'network_time_io.dart'
 
 /// Keeps [CodeTime] in step with network time in the background, with no
 /// button. It prefers time the system or the app's own server already has,
-/// and asks a public server only when there is none, at most once an hour.
+/// and asks a public server only when there is none: at start, then at most
+/// once an hour while the app runs.
 /// When nothing answers, the last offset stays.
 class TimeSync {
   TimeSync({

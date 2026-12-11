@@ -78,8 +78,9 @@ Why the passphrase only: a new passphrase chosen after a biometric check would l
 - Each platform keeps the copy as private as it can:
   - Android hides it from its clipboard preview.
   - iOS keeps it off your other devices and removes it itself after 30 seconds.
+  - macOS keeps it off your other devices and asks clipboard managers to skip it.
   - Windows keeps it out of clipboard history and the cloud clipboard.
-  - macOS and Linux ask clipboard managers to skip it.
+  - Linux asks clipboard managers to skip it.
   - The web can only clear it.
 - Why: other apps can read the clipboard, and clipboard history and sync keep copies of what it held.
 
@@ -96,7 +97,7 @@ This is always on, with no setting. Why: codes and setup keys on screen are as s
 
 - Time-based codes follow network time, so they still work when the device clock is off. The app checks the time when it starts and whenever you return to it. Why: a device clock a minute off gives codes that servers refuse, and people rarely know their clock is wrong.
 - Android 13 and later use the network time the system already has, with no request. The web asks the server the app came from, which already sees every visit, so it contacts no other site.
-- Elsewhere (iOS, macOS, Windows, Linux, Android 12 and earlier, and later Android when the system has no network time yet), the app reads the time from cloudflare.com over HTTPS, at most once an hour. Why: these give the app no network time to read.
+- Elsewhere (iOS, macOS, Windows, Linux, Android 12 and earlier, and later Android when the system has no network time yet), the app reads the time from cloudflare.com over HTTPS when it starts, then at most once an hour while it runs. Why: these give the app no network time to read.
 - That request is the only one the app makes to another site. It carries no cookies, no user agent and nothing from your vaults, but Cloudflare sees the device's IP address. HTTPS keeps anyone on the network from shifting the time.
 - A difference under half a second is ignored. If the device clock is set back, or set right, while the app runs, codes keep the right time. If it is moved forward any other way, codes follow it until the next check, since the app can't tell that from the device waking from sleep.
 - **Clock** in Settings shows the last check: in step, how far the device clock is off, or not checked yet.
@@ -105,9 +106,9 @@ This is always on, with no setting. Why: codes and setup keys on screen are as s
 ## Storage
 
 - **Two copies.** On Android, iOS and desktop, the app keeps two copies of its vaults, each written to a temporary file and then renamed into place. It reads the second when the first is damaged. Why: an interrupted write or a damaged file still leaves one copy that reads.
-- **Set aside and start over.** If neither copy can be read, the app says so and offers **Set aside and start over**. It renames the files, never deletes them, and starts empty, so you can restore your vaults from a backup. Why: renamed files can still be recovered by hand.
+- **Set aside and start over.** If neither copy can be read, the app says so and offers **Set aside and start over**. It renames the files, never deletes them, and starts empty, so you can restore your vaults from a backup. Why: renamed files can still be recovered by hand. Vaults saved by a newer version of the app are never set aside: the app asks you to update it instead.
 - **The web** keeps the vaults in the browser's storage for the page's address, and sets damaged data aside the same way. Clearing the site's data removes the vaults.
-- **On the device only.** Vaults leave the device only in backups you save. Android cloud backup and device transfer are turned off, so the vaults are never copied to a cloud account.
+- **System backups.** The app sends your vaults nowhere, but the system's own backups can copy its data folder: Time Machine on macOS, a roaming profile on Windows, iCloud or a computer backup on iOS, or a backup of your home folder on Linux. Those copies hold the sealed vaults and the unencrypted settings. Android cloud backup and device transfer are turned off. Why this matters: a copy away from the device can be guessed at without the wrong-passphrase wait, so only the passphrase's strength protects it.
 
 ## Imports and logs
 

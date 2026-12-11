@@ -58,9 +58,12 @@ class VaultRevision {
   });
 
   /// Throws [AppError.unsupportedFile] unless the stored vaults, when there
-  /// are any, are an envelope of the app's own kind.
+  /// are any, are an envelope of the app's own kind, or
+  /// [AppError.newerVersion] when a later version wrote the revision or its
+  /// envelope.
   static VaultRevision decode(String text) {
-    if (VaultCodec.parseJson(text)
+    final json = VaultCodec.parseJson(text);
+    if (json
         case {
           'version': VaultRevision.version,
           'revision': final int number,
@@ -81,6 +84,6 @@ class VaultRevision {
         data: data,
       );
     }
-    throw AppError.unsupportedFile;
+    throw VaultCodec.refusal(json, version);
   }
 }

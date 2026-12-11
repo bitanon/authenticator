@@ -139,11 +139,25 @@ Every field is required.
 
 **Why:** a write cut short leaves the other copy whole, and renaming rather than deleting keeps the files for recovery by hand. Never delete stored vaults in code.
 
+`path_provider` finds the app support directory from names in each platform's project. Changing one after a release moves the data, so it needs a migration.
+
+| Platform | The `bitanon` folder | Named by |
+| --- | --- | --- |
+| Android | `files/bitanon` in the app's private storage | The application ID |
+| iOS | `Library/Application Support/bitanon` in the app's container | The bundle ID |
+| macOS | `~/Library/Containers/dev.bitanon.authenticator/Data/Library/Application Support/dev.bitanon.authenticator/bitanon` | The bundle ID |
+| Windows | `%APPDATA%\Bitanon\Authenticator\bitanon` | `CompanyName` and `ProductName` in `windows/runner/Runner.rc` |
+| Linux | `~/.local/share/dev.bitanon.authenticator/bitanon` | `APPLICATION_ID` in `linux/CMakeLists.txt` |
+
+System backups copy these folders: iCloud and computer backups on iOS, Time Machine on macOS, roaming profiles on Windows (the folder is under Roaming), and home folder backups on Linux. Android turns its cloud backup off ([security](../guide/security.md#storage)).
+
 **The web** keeps the revision in IndexedDB: the database `bitanon`, the object store `vaults` and the key `revision`. One transaction reads the stored revision and writes its successor. Set aside moves it to the key `unreadable-<milliseconds>`. The app asks the browser once per visit to keep the site's storage.
 
 ## Versions and migrations
 
 The stored revision, the sealed vaults and the backup each carry `"version": 1`, and the envelope's version is the `1` in `bitanon.1.`. Nothing reads older data.
+
+An older build that meets a higher version, in any of the three or as `bitanon.<n>.`, throws `AppError.newerVersion`, which asks for an update, instead of `unsupportedFile`. Loading stops at the first newer copy without trying the other, and the startup screen offers no **Set aside and start over**, so a newer build's data is never renamed or saved over.
 
 - Until the first release, formats may change freely.
 - After it, any change to a stored format bumps its version and adds a migration with tests. **Why:** vaults on devices and backups people keep must open in every later build.

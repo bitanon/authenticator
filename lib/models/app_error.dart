@@ -32,6 +32,13 @@ final class AppError implements Exception {
     "Bitanon can't read this file. Choose a supported file and try again.",
   );
 
+  /// A file, or stored data, saved by a later version of the app. It is
+  /// left as it is, never taken for damage, so an update can open it.
+  static const newerVersion = AppError._(
+    'This was saved by a newer version of Bitanon. Update the app, then '
+    'try again.',
+  );
+
   /// More data than an import file, the vaults or a backup may hold.
   static const tooLarge = AppError._(
     "It's too large. Import files can be up to 8 MB, and your vaults and "

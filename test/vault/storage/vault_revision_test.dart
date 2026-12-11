@@ -58,7 +58,8 @@ void main() {
     final cases = <String, Object?>{
       'not JSON': '{',
       'a list': '[]',
-      'version 2': {...json(), 'version': 2},
+      'version 0': {...json(), 'version': 0},
+      'version as text': {...json(), 'version': '2'},
       'no version': json()..remove('version'),
       'negative': {...json(), 'revision': -1},
       'no settings': json()..remove('settings'),
@@ -71,6 +72,24 @@ void main() {
     cases.forEach((reason, value) {
       final text = value is String ? value : jsonEncode(value);
       expect(() => VaultRevision.decode(text), _unsupported, reason: reason);
+    });
+  });
+
+  test('tells a later version apart from damage', () {
+    final cases = <String, Object?>{
+      'version 2': {...json(), 'version': 2},
+      'version 2 in a new shape': {'version': 2, 'vaults': 'elsewhere'},
+      'a later envelope': {
+        ...json(),
+        'data': data.replaceFirst('bitanon.1.', 'bitanon.2.'),
+      },
+    };
+    cases.forEach((reason, value) {
+      expect(
+        () => VaultRevision.decode(jsonEncode(value)),
+        throwsA(same(AppError.newerVersion)),
+        reason: reason,
+      );
     });
   });
 }

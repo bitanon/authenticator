@@ -63,7 +63,7 @@ class VaultRepository {
   }
 
   /// Throws [AppError.storageDamaged] when the stored revision can't be
-  /// read.
+  /// read, and [AppError.newerVersion] when a later version saved it.
   Future<VaultRevision> load() => _transact(null);
 
   /// Throws [AppError.staleRevision] unless [next] follows the stored one.
@@ -141,7 +141,9 @@ class VaultRepository {
           if (stored != null) {
             try {
               current = VaultRevision.decode((stored as JSString).toDart);
-            } on AppError {
+            } on AppError catch (error) {
+              // A later version's revision stays as it is, never set aside.
+              if (identical(error, AppError.newerVersion)) rethrow;
               throw AppError.storageDamaged;
             }
           }

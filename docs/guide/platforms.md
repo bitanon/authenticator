@@ -8,13 +8,23 @@ Bitanon runs on Android, iOS, macOS, Windows, Linux and the web. This page cover
 | --- | --- | --- | --- | --- | --- | --- |
 | Scan a QR code with the camera | Yes | Yes | Yes | No | No | Yes |
 | Scan a QR code from an image | Yes | Yes | Yes | No | No | No |
-| Biometric unlock | 9 and later | Yes | Yes | No | No | No |
+| Biometric unlock | 9 and later | Yes | Signed builds | No | No | No |
 | Screen capture blocked | Yes | No | Yes | Yes | No | No |
 | Cover in the app switcher | Yes | Yes | No | No | No | No |
 | Network time with no request to another site | 13 and later | No | No | No | No | Yes |
 | Import from a file, back up and restore | Yes | Yes | Yes | Yes | Yes | Yes |
 
 The app needs Android 7, iOS 14 or macOS 10.15 at least. [Security](security.md) explains biometric unlock, screen capture and network time on each platform.
+
+## Installing
+
+Download the packages from [Releases](https://github.com/bitanon/authenticator/releases/latest). Each release lists their checksums in `SHA256SUMS`.
+
+- **Android:** the ARM64 APK suits most phones, ARMv7 older ones, and x86-64 emulators and Chromebooks.
+- **macOS:** the download isn't signed by Apple yet, so macOS stops its first launch. Open **System Settings**, then **Privacy & Security**, and choose **Open Anyway**. Biometric unlock needs a signed build, so this one unlocks with the passphrase.
+- **Windows:** the download isn't signed yet, so SmartScreen may warn about an unknown publisher. Choose **More info**, then **Run anyway**.
+- **Linux:** the packages need glibc 2.38 or later, as in Ubuntu 24.04, Debian 13 and later.
+- **iOS** comes later, through the App Store.
 
 ## Layouts
 
