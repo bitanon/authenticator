@@ -1,0 +1,56 @@
+name: Store screenshots
+
+# Captures the app's screens and frames them for Google Play. The images are
+# not tracked in git: run this by hand, then download them from the run.
+on:
+  workflow_dispatch:
+    inputs:
+      skills-ref:
+        description: Branch, tag or commit of bitanon/agent-skills that frames them
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Capture and frame
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        name: Check out the brand kit
+        with:
+          repository: bitanon/agent-skills
+          ref: ${{ inputs.skills-ref }}
+          path: agent-skills
+
+      - uses: ./.github/actions/setup-flutter
+      - name: Capture the app's screens
+        run: flutter test tool/screenshots/store_screenshots_test.dart
+
+      # The runner's Python refuses packages outside a virtual environment.
+      - name: Install Pillow
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install pillow==12.1.1
+
+      # Chrome, already on the runner, draws the frames and captions.
+      - name: Frame the screenshots
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" agent-skills/plugins/brand/skills/brand-assets/scripts/build.py brand --only screenshots
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        name: Upload the screenshots
+        with:
+          name: play-store-screenshots
+          path: brand/play-store/screenshots
+          if-no-files-found: error
+          retention-days: 90

@@ -2,5 +2,88 @@
   "product": "Authenticator",
   "tagline": "Your codes, sealed under one passphrase.",
   "fonts": "../assets/fonts",
-  "outputs": ["logo", "stores", "banners", "flutter"]
+  "outputs": ["logo", "stores", "banners", "flutter", "screenshots"],
+  "screenshots": {
+    "captures": "captures",
+    "sets": [
+      {
+        "folder": "play-store/screenshots/phone",
+        "size": [2160, 3840],
+        "screen": 412,
+        "corner": 34,
+        "shots": [
+          ["accounts", "Your codes, sealed\nunder one passphrase"],
+          ["first-run", "No sign-up. Just one\npassphrase you choose"],
+          ["detail", "Big, clear codes,\nthe next one ready"],
+          ["vaults", "Separate vaults for\nwork, home and family"],
+          ["add", "Bring your accounts\nfrom the app you use now"],
+          ["security", "Locks itself, and backs\nup to one encrypted file"],
+          ["unlock", "Works offline.\nCollects nothing."],
+          ["accounts-light", "Dark or light,\nyour choice"]
+        ]
+      },
+      {
+        "folder": "play-store/screenshots/foldable",
+        "size": [2160, 2160],
+        "screen": 880,
+        "shots": [["fold-open", "Your codes and their\ndetails, side by side"]]
+      },
+      {
+        "folder": "play-store/screenshots/foldable",
+        "size": [2880, 2160],
+        "screen": 1200,
+        "shots": [["fold-wide", "Vaults, accounts and codes\nin one view"]]
+      },
+      {
+        "folder": "play-store/screenshots/foldable",
+        "size": [2160, 3456],
+        "screen": 400,
+        "shots": [["fold-outer", "Your codes, sealed\nunder one passphrase"]]
+      },
+      {
+        "folder": "play-store/screenshots/tablet-7",
+        "size": [3840, 2160],
+        "screen": 1024,
+        "shots": [
+          ["tablet7-accounts", "Your codes and their details, side by side"],
+          ["tablet7-work", "Separate vaults for work, home and family"],
+          ["tablet7-add", "Bring your accounts from the app you use now"],
+          ["tablet7-light", "Dark or light, your choice"]
+        ]
+      },
+      {
+        "folder": "play-store/screenshots/tablet-10",
+        "size": [3840, 2160],
+        "screen": 1280,
+        "shots": [
+          ["tablet10-accounts", "Every vault, account and code in one view"],
+          ["tablet10-work", "Separate vaults for work, home and family"],
+          ["tablet10-add", "Bring your accounts from the app you use now"],
+          ["tablet10-light", "Dark or light, your choice"]
+        ]
+      },
+      {
+        "folder": "play-store/screenshots/chromebook",
+        "size": [3840, 2160],
+        "screen": 1440,
+        "shots": [
+          ["chromebook-accounts", "Every vault, account and code in one view"],
+          ["chromebook-palette", "Find any account or command with Ctrl+K"],
+          ["chromebook-settings", "Locks itself, and backs up to one encrypted file"],
+          ["chromebook-light", "Dark or light, your choice"]
+        ]
+      },
+      {
+        "folder": "play-store/screenshots/android-xr",
+        "size": [3840, 2160],
+        "screen": 1280,
+        "shots": [
+          ["xr-accounts", "Every vault, account and code in one view"],
+          ["xr-work", "Separate vaults for work, home and family"],
+          ["xr-add", "Bring your accounts from the app you use now"],
+          ["xr-light", "Dark or light, your choice"]
+        ]
+      }
+    ]
+  }
 }

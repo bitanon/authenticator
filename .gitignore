@@ -60,3 +60,8 @@ app.*.map.json
 /android/build/
 # Widget Preview related
 .widget_preview/
+
+# Store screenshots and the captures they frame: rebuilt on demand by the
+# Store screenshots workflow or the commands in brand/README.md
+/brand/captures/
+/brand/play-store/screenshots/

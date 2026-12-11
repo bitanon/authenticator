@@ -10,11 +10,10 @@ Authenticator is the first Bitanon product, so its icon set the brand's style.
 
 ## Store screenshots
 
-Not made yet: they wait until the owner asks, when the screens are final before release. Capture the real app rather than mockups:
+`tool/screenshots/store_screenshots_test.dart` captures the app into `brand/captures`, and `brand.json` frames them into `brand/play-store/screenshots`. Run it with `flutter test tool/screenshots/store_screenshots_test.dart`; it is not part of the test suite. Neither folder is tracked in git: the owner keeps the repository small, so the images are rebuilt on demand, here or by the manual Store screenshots workflow (`.github/workflows/screenshots.yml`), which uploads them as a download.
 
-- Write a Flutter test that pumps `Shell` with `loadHarness` and `pumpScreen` from `test/support/widget_harness.dart`, with sample vaults and accounts imported through `accountActions.import` inside `runReal`.
-- Load every font in `FontManifest.json` with `FontLoader`, or the test draws boxes for text and icons.
-- Turn the backup reminder off, so its banner stays out of the shots.
-- Wrap the app in a `RepaintBoundary` and save `toImage(pixelRatio: 3)` from inside `tester.runAsync`.
-
-Then frame the captures with captions, as a new master in the kit. The App Store takes iPhone shots at 1290 by 2796 and iPad shots at 2752 by 2064. Google Play takes 9:16 or 16:9 with sides from 320 to 3840 px, and at least two phone shots.
+- It pumps `Shell` on each device in `screenshot_app.dart` (a Pixel 8, a foldable open and folded, 7-inch and 10-inch tablets, a Chromebook window and an Android XR panel), with the sample vaults in `sample_vaults.dart`: made-up people at services a reader knows.
+- It loads every font in `FontManifest.json`, turns shadows back on (tests draw them flat), and draws Android's status bar and gesture handle, which a test has none of.
+- Before each capture it sets code time early in a 30-second period, so no code shows red as about to change, and marks a time check so the Clock row reads "In step".
+- The backup reminder is off for the account lists, so its banner stays out, and on in the settings shot.
+- A new screen to show needs a scene in the test, then its capture name and caption in `brand.json`.

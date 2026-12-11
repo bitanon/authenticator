@@ -1,0 +1,16 @@
+An offline-first authenticator with separate encrypted vaults for work, personal and family accounts. One passphrase unlocks them all.
+
+# Organize your accounts with multiple vaults
+Give each vault a name and color so you can spot it at a glance. Move or copy accounts between vaults, pin the ones you use most and find accounts by name even if you mistype it. Archive accounts you rarely use and restore them when you need them again.
+
+# Two-factor codes, even offline
+Generate two-factor authentication (2FA) codes on your device without an internet connection. The app supports time-based (TOTP), counter-based (HOTP) and Steam Guard codes. Tap an account to copy its code and check the countdown to see when a time-based code will refresh.
+
+# Add accounts or bring them with you
+Scan a setup QR code with your camera, choose an image with a QR code or enter a setup key. If you’re switching apps, scan a Google Authenticator transfer code or import a supported export from Aegis, 2FAS, Bitwarden, andOTP or Ente Auth. Review the accounts and choose which ones to add to your vault.
+
+# Privacy on your device
+Your vaults stay on your device, protected by AES-256-GCM encryption. Set the app to lock automatically and enable biometric unlock on supported Android devices. The app is ad-free and requires no sign-up.
+
+# Backups you control
+Choose where to save a single encrypted backup of all your vaults. When you move to a new device, open the backup with the passphrase you used to create it and choose which vaults and accounts to restore.
