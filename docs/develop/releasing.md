@@ -18,7 +18,7 @@ How a release is cut and checked before it is published. Work through the steps 
 5. **Draft.** The release job stages every package as a GitHub release draft, with `SHA256SUMS` and a build provenance attestation for every package. Signing ran only for the platforms whose secrets are set: list the packages left unsigned.
 6. **Sign and verify.** CI always signs Android, since a tag fails without its key, and signs macOS and Windows when their secrets are set. Without them, macOS is signed ad hoc and Windows is unsigned: say so in the release notes and link to [installing](../guide/platforms.md#installing). To sign a package by hand, replace them in the draft and update their lines in `SHA256SUMS`. A file signed by hand has a new digest that no attestation covers, so say so in the release notes. Verify the signatures on the files that will be distributed, check each against `SHA256SUMS` (`sha256sum -c SHA256SUMS`), and check each file CI built and nobody changed with `gh attestation verify <file> -R bitanon/authenticator`.
 7. **Smoke check** each shipping target, below, and list the checks still to do on devices you can't reach.
-8. **Publish** the draft: `gh release edit v1.2.3 --draft=false`.
+8. **Publish** the draft: `gh release edit v1.2.3 --draft=false`. Update site runs and rebuilds bitanon.dev, which then offers the new downloads.
 
 **Why checksums and attestations:** anyone can check that a download matches `SHA256SUMS`, and that a package CI built came from this repository's workflow. Attestations need a public repository, or GitHub Enterprise Cloud for a private one.
 

@@ -1,0 +1,25 @@
+name: Update site
+
+# Starts a bitanon.dev build when a release draft is published, so the site
+# shows the new version within minutes. Without the SITE_DISPATCH_TOKEN secret
+# it only warns, and the site's own scheduled check picks the release up later.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  site:
+    name: Rebuild bitanon.dev
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rebuild bitanon.dev
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::SITE_DISPATCH_TOKEN is not set; the site picks up this release at its next scheduled check"
+            exit 0
+          fi
+          gh api -X POST repos/bitanon/bitanon.github.io/actions/workflows/deploy.yml/dispatches -f ref=main

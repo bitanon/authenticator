@@ -139,6 +139,7 @@ Linux and Windows unlock with the passphrase only and need no keyring.
 | **Test** | On pushes and pull requests, except those that change only Markdown, `docs/` or `.claude/`; by hand; and from Build packages | Checks the locked packages for advisories, formatting, analysis and the guard, runs the tests on Linux, Windows and macOS, and builds the web app |
 | **Check docs** | On pushes and pull requests that change Markdown, `docs/` or `.claude/` | Runs the guard, for the plain-text rules |
 | **Build packages** | By hand, or from a version tag such as `v1.0.0` | Runs Test, builds every platform with the pinned SDK and lockfile, and signs each platform whose secrets are set. From a tag, it stages a release draft with `SHA256SUMS` and build provenance |
+| **Update site** | When a release draft is published | Starts a bitanon.dev build, so the site shows the new version within minutes. Needs the `SITE_DISPATCH_TOKEN` organization secret; without it, it only warns and the site catches up on its own schedule |
 
 Dependabot opens weekly pull requests for the pinned actions and the pub packages. Read each package's changelog and the `flutter pub outdated` advisories before merging.
 
