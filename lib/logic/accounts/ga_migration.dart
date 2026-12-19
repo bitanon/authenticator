@@ -1,8 +1,7 @@
-import 'dart:convert';
 import 'dart:math' show Random;
 import 'dart:typed_data';
 
-import 'package:hashlib/codecs.dart' show toBase32;
+import 'package:hashlib/codecs.dart' show fromBase64, toBase32, toBase64;
 
 import '../../models/account.dart';
 import '../../models/otp_rules.dart';
@@ -35,7 +34,7 @@ abstract final class GoogleAuthMigration {
       // A plus sign that wasn't escaped reads as a space in a query.
       final data = uri.queryParameters['data']?.replaceAll(' ', '+');
       if (data == null || data.isEmpty) return null;
-      return _payload(base64.decode(data));
+      return _payload(fromBase64(data));
     } on FormatException {
       return null;
     }
@@ -101,7 +100,9 @@ abstract final class GoogleAuthMigration {
     return Uri(
       scheme: 'otpauth-migration',
       host: 'offline',
-      queryParameters: {'data': base64.encode(payload.takeBytes())},
+      queryParameters: {
+        'data': toBase64(payload.takeBytes()),
+      },
     ).toString();
   }
 

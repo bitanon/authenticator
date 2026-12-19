@@ -47,31 +47,51 @@ class AccountsHeader extends StatelessWidget {
             children: [
               Expanded(
                 child: switcher
-                    ? Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            foregroundColor: theme.text,
-                            padding: EdgeInsets.zero,
-                          ),
-                          iconAlignment: IconAlignment.end,
-                          icon: Icon(AppIcon.expand.data, color: theme.muted),
-                          // No container: the name is the button's label.
-                          label: Semantics(
-                            header: true,
-                            hint: 'Switch vault',
-                            child: title,
-                          ),
-                          onPressed: () => _switchVault(context),
-                        ),
-                      )
-                    : Semantics(container: true, header: true, child: title),
+                    ? _VaultSwitcherButton(title)
+                    : Semantics(
+                        container: true,
+                        header: true,
+                        child: title,
+                      ),
               ),
               const HeaderButtons(),
             ],
           ),
           _SearchField(search, onSearchSubmitted),
         ],
+      ),
+    );
+  }
+}
+
+class _VaultSwitcherButton extends StatelessWidget {
+  const _VaultSwitcherButton(this.title);
+
+  final Widget title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.theme;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        iconAlignment: IconAlignment.end,
+        icon: Icon(
+          AppIcon.expand.data,
+          color: theme.muted,
+          opticalSize: 2,
+        ),
+        // No container: the name is the button's label.
+        label: Semantics(
+          header: true,
+          hint: 'Switch vault',
+          child: title,
+        ),
+        style: TextButton.styleFrom(
+          foregroundColor: theme.text,
+          padding: const EdgeInsets.all(8.0),
+        ),
+        onPressed: () => _switchVault(context),
       ),
     );
   }
@@ -89,6 +109,7 @@ class AccountsHeader extends StatelessWidget {
         }
 
         return Column(
+          spacing: Space.md,
           children: [
             for (final vault in app.vaults)
               ListTile(

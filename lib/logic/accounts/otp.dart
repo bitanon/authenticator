@@ -1,28 +1,16 @@
 import 'dart:typed_data';
 
 import 'package:hashlib/hashlib.dart'
-    show BlockHashBase, HMAC, sha1, sha256, sha512;
+    show BlockHashBase, HOTP, sha1, sha256, sha512;
 
 import '../../models/account.dart';
 import '../../models/otp_rules.dart';
 import '../../services/time/code_time.dart';
 
-/// Makes the codes for all three kinds of account. Each code is an HMAC of
-/// an 8-byte counter, cut down by dynamic truncation (RFC 4226). Time-based
-/// kinds count periods since the epoch (RFC 6238).
+/// Makes codes with hashlib's HOTP (RFC 4226). Time-based kinds count periods
+/// since the epoch (RFC 6238), and Steam encodes the value in its own alphabet.
 abstract final class Otp {
   static const _steamAlphabet = '23456789BCDFGHJKMNPQRTVWXY';
-  static const _powers = [
-    1,
-    10,
-    100,
-    1000,
-    10000,
-    100000,
-    1000000,
-    10000000,
-    100000000,
-  ];
 
   // Weak keys let the cache go with its account when the vault closes.
   static final _caches = Expando<_CodeCache>();
@@ -35,16 +23,17 @@ abstract final class Otp {
     required int digits,
     required int counter,
   }) {
-    final mac = HMAC(_hash(algorithm)).by(key).convert(_bytes(counter)).bytes;
-    final offset = mac.last & 0x0F;
-    var value =
-        (mac[offset] & 0x7F) << 24 |
-        mac[offset + 1] << 16 |
-        mac[offset + 2] << 8 |
-        mac[offset + 3];
-    if (kind != OtpKind.steam) {
-      return (value % _powers[digits]).toString().padLeft(digits, '0');
-    }
+    final isSteam = kind == OtpKind.steam;
+    final hotp = HOTP(
+      key,
+      counter: _bytes(counter),
+      algo: _hash(algorithm),
+      // Ten decimal digits preserve the full 31-bit value Steam encodes.
+      digits: isSteam ? 10 : digits,
+    );
+    if (!isSteam) return hotp.valueString();
+
+    var value = hotp.value();
     final out = StringBuffer();
     for (var i = 0; i < OtpRules.steamDigits; i++) {
       out.write(_steamAlphabet[value % _steamAlphabet.length]);

@@ -19,7 +19,11 @@ import 'empty_vault.dart';
 /// The accounts of the vault on screen: the header with search, the backup
 /// reminder, the rows and the Add account button.
 class AccountsScreen extends StatefulWidget {
-  const AccountsScreen({super.key, this.switcher = true, this.inPane = false});
+  const AccountsScreen({
+    super.key,
+    this.switcher = true,
+    this.inPane = false,
+  });
 
   /// Whether the vault name opens the vault switcher.
   final bool switcher;

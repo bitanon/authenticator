@@ -1,7 +1,7 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cipherlib/cipherlib.dart' show AES;
+import 'package:hashlib/codecs.dart';
 import 'package:hashlib/random.dart' show randomBytes;
 
 import '../../models/app_error.dart';
@@ -47,6 +47,8 @@ abstract final class VaultCrypto {
 
   static Uint8List newSalt() => randomBytes(saltLength);
 
+  static Uint8List newNonce() => randomBytes(_nonceLength);
+
   /// Derives a key off the UI thread.
   static Future<Uint8List> deriveKey(String credential, Uint8List salt) =>
       deriveKeyInBackground(vaultKeyRequest(credential, salt));
@@ -64,16 +66,18 @@ abstract final class VaultCrypto {
         salt.length != saltLength) {
       throw ArgumentError('Invalid envelope parameters');
     }
-    final header = '$_prefix$id.${base64Url.encode(salt)}.';
-    final nonce = randomBytes(_nonceLength);
-    final ciphertext = AES(
-      key,
-    ).gcm(nonce, aad: utf8.encode(header)).encrypt(utf8.encode(plaintext));
+    final header = '$_prefix$id.${toBase64(salt, url: true)}.';
+    final nonce = newNonce();
+    final ciphertext = AES(key)
+        .gcm(nonce, aad: toUtf8(header))
+        .encrypt(toUtf8(plaintext));
     final body = BytesBuilder(copy: false)
       ..add(nonce)
       ..add(ciphertext);
-    final result = '$header${base64Url.encode(body.takeBytes())}';
-    if (result.length > maxLength) throw AppError.tooLarge;
+    final result = '$header${toBase64(body.takeBytes(), url: true)}';
+    if (result.length > maxLength) {
+      throw AppError.tooLarge;
+    }
     return result;
   }
 
@@ -95,7 +99,7 @@ abstract final class VaultCrypto {
     final header = _header(blob, expectedId);
     final Uint8List body;
     try {
-      body = base64Url.decode(blob.substring(header.end));
+      body = fromBase64(blob.substring(header.end));
     } on FormatException {
       throw AppError.unsupportedFile;
     }
@@ -108,13 +112,13 @@ abstract final class VaultCrypto {
     try {
       plaintext = AES(
         key,
-      ).gcm(nonce, aad: utf8.encode(header.text)).decrypt(ciphertext);
+      ).gcm(nonce, aad: toUtf8(header.text)).decrypt(ciphertext);
     } on StateError {
       throw AppError.wrongCredential;
     }
     final String json;
     try {
-      json = utf8.decode(plaintext);
+      json = fromUtf8(plaintext);
     } on FormatException {
       throw AppError.unsupportedFile;
     }
@@ -163,7 +167,7 @@ abstract final class VaultCrypto {
     }
     final Uint8List salt;
     try {
-      salt = base64Url.decode(blob.substring(idEnd + 1, saltEnd));
+      salt = fromBase64(blob.substring(idEnd + 1, saltEnd));
     } on FormatException {
       throw AppError.unsupportedFile;
     }
