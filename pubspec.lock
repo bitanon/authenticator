@@ -45,10 +45,10 @@ packages:
     dependency: "direct main"
     description:
       name: cipherlib
-      sha256: "805749099ca8b49e63c015edc0c5b671e402b43ce77e6d0521597ccead1d49a1"
+      sha256: "667e16a94f26edccdd1c1f2cc75e370c89c1518639015c216a7deaa6f8b7989f"
       url: "https://pub.dev"
     source: hosted
-    version: "0.9.0"
+    version: "0.11.0"
   clock:
     dependency: transitive
     description:
@@ -77,10 +77,10 @@ packages:
     dependency: transitive
     description:
       name: convertlib
-      sha256: c8f1c18bb13440b4921b41c5cf21dabd6c9718657d2d98e3451e917cd3185f20
+      sha256: "57c9536bb6d413ce0724494e0aa8cadeae564b4dc3524b8df583689f897beaf2"
       url: "https://pub.dev"
     source: hosted
-    version: "4.0.0"
+    version: "4.4.4"
   cross_file:
     dependency: transitive
     description:
@@ -265,10 +265,10 @@ packages:
     dependency: "direct main"
     description:
       name: hashlib
-      sha256: a81b08e0ff0c58ab6a7e649d73d8874a63679855d289e9bca92b5ef58c1a06b4
+      sha256: "25a1cfafa2452f3d8a7ba9ba9468d800a08110bcf98ae28d8d94d085e4dbc877"
       url: "https://pub.dev"
     source: hosted
-    version: "4.0.0"
+    version: "4.2.5"
   hooks:
     dependency: transitive
     description:
